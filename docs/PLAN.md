@@ -66,6 +66,11 @@ GitHub Actions: lint → test → build → push til GHCR → SSH-deploy · UFW:
 | `api.booking.<campus-domæne>` | NestJS API + Swagger på `/api/docs` |
 | `app.booking.<campus-domæne>` | Expo web-build af elev-appen |
 
+**CPU-arkitektur (åbent emne, Dag 2):** Lokalt kører vi ARM64 (Apple M1), på Hetzner CX23 AMD64.
+Produktions-images bygges derfor i GitHub Actions til `linux/amd64` og aldrig på Mac'en. Native moduler som `bcrypt`
+installeres inde i image'et (`npm ci` i Dockerfile), og en lokal `node_modules` kopieres ikke ind (`.dockerignore`).
+Lokale images (ARM64) bruges kun til udvikling.
+
 Dev vs prod: dev kører `docker compose up` med hot reload og lokal `.env`; prod kører færdige images, secrets fra
 GitHub Secrets → `.env` på serveren (`chmod 600`), migrations ved deploy, generiske fejlbeskeder.
 
@@ -102,5 +107,6 @@ Er en dag færdig tidligt, går vi videre.
 | Samtidige bookinger | Transaktion + `FOR UPDATE` + constraints + test |
 | Secrets i Git | `.gitignore`, GitHub Secrets, secret scanning |
 | Deploy for sent | Health endpoint live Dag 2 |
+| ARM64-image på AMD64-server ("exec format error") | Byg kun i Actions med `--platform linux/amd64`; `npm ci` i Dockerfile; `.dockerignore` |
 | AI-kode der ikke kan forklares | PR-review + daglige forståelsesspørgsmål |
 | Påvirkning af køreskolens hjemmeside/e-mail | Kun nye A/AAAA-records; intet andet i DNS ændres |
