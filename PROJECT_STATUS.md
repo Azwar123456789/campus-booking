@@ -37,22 +37,14 @@ _Sidst opdateret: 2026-11-25 (Dag 0 færdig, bootstrap gennemført)_
 
 ## Mangler / åbne punkter
 
-Fra gennemgangen af projektfilerne 2026-11-25 (afklares senest den angivne dag):
+Beslutning 1-10 er afklaret i ADR-012-020 (2026-11-25). Tilbage:
 
-- **Dag 1:** ADR'er mangler for Next.js 16, Expo Router og TanStack Query. CLAUDE.md kræver en begrundelse for hvert library.
-- **Dag 2:** Værdierne i status-ENUM'erne for `lessons` og `bookings` er ikke defineret. Det er uklart, om "markér lektion som
-  gennemført" ændrer lektionens eller bookingernes status, og hvordan fremmøde på teorihold registreres.
-- **Dag 2:** ADR-007 lag 3 kræver Postgres-extensionen `btree_gist`, og constraintet bør se bort fra aflyste lektioner.
+- **Dag 2:** Domænenavn (ADR-009) og endelig CX23-pris før bestilling. CX23 er godkendt som udgangspunkt.
 - **Dag 2:** ARM64 lokalt mod AMD64 på Hetzner. Images bygges i Actions til `linux/amd64` (se `docs/PLAN.md`, Deployment).
 - **Dag 2:** OrbStack startes, og `DOCKER_CONTEXT=orbstack` sættes i projektets scripts. Den globale context ændres ikke.
-- **Dag 3:** Expo web-buildet kan ikke bruge `expo-secure-store` (ADR-005), så elev-appen på web skal have en anden token-lagring.
 - Lille fejl i `scripts/check-env.sh`: den viser en tom linje for nvm i stedet for "NOT INSTALLED".
-
-- Det præcise navn på Campus Køreskole-domænet uden æ/ø/å (noteres i ADR-009). Behøves først Dag 2.
-- Hetzner CX23: aktuel pris og opsætning gennemgås med udvikleren før bestilling (Dag 2).
-- Eksamensdato og afleveringsfrist.
-- Refresh tokens i MVP? Token-lagring på web (httpOnly-cookie eller header)? Besluttes Dag 3.
-- Bookingregler fra den rigtige køreskole (aflysningsfrist, maks. aktive bookinger).
+- Eksamensdato og afleveringsfrist (udvikleren tilføjer).
+- Bookingregler fra den rigtige køreskole. Indtil da bruges foreløbige standardværdier (ADR-018).
 
 ## Kendte fejl
 
