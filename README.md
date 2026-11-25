@@ -37,8 +37,16 @@ gennemførte lektioner. Administratorer styrer elever og lærere.
 
 ## For udviklere
 
-- Lokal installation: _(udfyldes Dag 1-2)_
-- Arkitektur og teknologivalg: [`docs/DECISIONS.md`](docs/DECISIONS.md), `docs/ARCHITECTURE.md` _(udfyldes)_
+- Lokal installation (kræver Node 24 og npm 11):
+  ```bash
+  git clone https://github.com/Azwar123456789/campus-booking.git
+  cd campus-booking
+  npm install
+  npm run check          # samme kvalitetstjek som CI
+  npm run dev:api        # http://localhost:3000
+  ```
+  Database og Docker Compose tilføjes Dag 2.
+- Arkitektur og teknologivalg: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) (C4) og [`docs/DECISIONS.md`](docs/DECISIONS.md)
 - Naming conventions og mappestruktur: se [`CLAUDE.md`](CLAUDE.md)
 - Endpoints (metode, route, login): _(udfyldes Dag 4)_
 - Brugere og roller: `admin`, `instructor`, `student` _(rettighedstabel udfyldes Dag 3)_
