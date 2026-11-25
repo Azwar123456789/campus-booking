@@ -10,7 +10,7 @@ udviklerens beslutninger og installation af `gh`. Ingen secrets eller nøgleindh
 | Node | Node 24 (LTS) og npm 11 genbruges. `.nvmrc` = `24`. Den globale Node-version ændres ikke. |
 | Docker | OrbStack er Docker-motoren. Projektet bruger en **projektspecifik** context (`DOCKER_CONTEXT=orbstack`) og ændrer ikke den globale context. Docker og Compose testes Dag 2. |
 | Xcode | Installeres ikke. Mobil afprøves med Expo Go på iPhone, web-build og Android APK (ADR-010). |
-| GitHub CLI | `gh` installeres med Homebrew. Udvikleren logger selv ind med sin eksisterende GitHub-konto. |
+| GitHub CLI | `gh` er installeret med Homebrew. Udvikleren loggede selv ind med sin eksisterende konto via HTTPS (gennemført 2026-11-25). |
 | Claude Code | Installeret af udvikleren (2.1.332) og bruges i projektmappen. |
 
 ## Resultat
@@ -29,7 +29,7 @@ udviklerens beslutninger og installation af `gh`. Ingen secrets eller nøgleindh
 | git | 2.39.5 (Apple Git) | ✅ |
 | git user.name / user.email | sat | ✅ |
 | git init.defaultBranch | ikke sat | ✅ vi bruger `git init -b main` |
-| GitHub CLI (`gh`) | 2.105.0 (installeret 2026-11-25 via `brew install gh`) | ✅ login mangler |
+| GitHub CLI (`gh`) | 2.105.0 (installeret 2026-11-25 via `brew install gh`) | ✅ logget ind som `Azwar123456789` (HTTPS) |
 | SSH-nøgle | `id_ed25519.pub` findes | ✅ (bruges til Hetzner Dag 2) |
 | Docker CLI | 29.8.2 | ✅ |
 | Docker Compose | v2.39.1 | ✅ klient; testes mod daemon Dag 2 |
@@ -53,6 +53,8 @@ udviklerens beslutninger og installation af `gh`. Ingen secrets eller nøgleindh
   ændres noget. En genstart af desktop-appen giver agentens shell den nye PATH.
 - **Projektspecifik Docker-context:** `DOCKER_CONTEXT=orbstack` sættes i projektets scripts (fx npm-scripts til
   `docker compose`), når Compose-filen oprettes Dag 2. `docker context use` (globalt) bruges ikke.
+- **CPU-arkitektur:** Mac'en er ARM64 (Apple M1), mens Hetzner CX23 er AMD64 (x86). Det er et deployment-emne,
+  som håndteres i `docs/PLAN.md` (Deployment) senest Dag 2.
 - `brew install gh` kørte automatisk `brew cleanup`, som slettede gamle download-caches i `~/Library/Caches/Homebrew`.
   Det rører ikke installerede programmer.
 - `scripts/check-env.sh` viser en tom linje for nvm, når nvm ikke er installeret (i stedet for "NOT INSTALLED"). Det er en lille fejl i scriptet.
