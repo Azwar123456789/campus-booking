@@ -9,7 +9,7 @@ mobilapp til elever og et fælles REST API.
 
 | Navn | GitHub |
 | --- | --- |
-| _(fulde navn)_ | _(github-brugernavn)_ |
+| Azwar Zarar | [Azwar123456789](https://github.com/Azwar123456789) |
 
 Eksamensprojekt i valgfaget *Full-stack Applikationsudvikling med AI og Moderne Frontends*. Individuelt projekt.
 

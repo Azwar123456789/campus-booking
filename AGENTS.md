@@ -16,7 +16,7 @@ Kort version:
 ## Opsætning af en agent på projektet
 
 ```bash
-git clone git@github.com:<github-brugernavn>/campus-booking.git
+git clone https://github.com/Azwar123456789/campus-booking.git
 cd campus-booking
 claude            # Claude Code læser CLAUDE.md automatisk
 ```

@@ -19,7 +19,7 @@ Status opdateres løbende: ☐ ikke startet · ◐ i gang · ☑ færdig og veri
 | R12 | Mobil-app kan afprøves af censor | E | Web-build + APK + iPhone-demo | 6, 8 | ☐ |
 | R13 | CI/CD og containerisering | U, P | Actions → GHCR → Hetzner | 2, 8 | ☐ |
 | R14 | Database ikke offentlig | P | Ingen DB-port ude, SSH-tunnel | 8 | ☐ |
-| R15 | README: navn + GitHub-brugernavn | E | README "For eksaminator og censor" | 1 | ◐ |
+| R15 | README: navn + GitHub-brugernavn | E | README "For eksaminator og censor" | 1 | ☑ |
 | R16 | README: formål, live-links, demo-brugere | E | README "For brugere" | 1, 9 | ◐ |
 | R17 | README: installation, arkitektur, naming, mappestruktur | E | README "For udviklere" | 1, 9 | ◐ |
 | R18 | README: alle endpoints + brugere/roller | E | Endpoint-tabel | 4, 9 | ☐ |
