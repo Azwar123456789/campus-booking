@@ -5,7 +5,7 @@ Status opdateres løbende: ☐ ikke startet · ◐ i gang · ☑ færdig og veri
 
 | # | Krav | Kilde | Bevis i projektet | Dag | Status |
 | --- | --- | --- | --- | --- | --- |
-| R1 | Web i Next.js, mobil i React Native, backend i Nest.js | E | apps/web, apps/mobile, apps/api | 1-7 | ☐ |
+| R1 | Web i Next.js, mobil i React Native, backend i Nest.js | E | apps/web, apps/mobile, apps/api | 1-7 | ◐ |
 | R2 | Frontends med forskellige roller | E | Web: admin + instructor. Mobil: student | 3-6 | ☐ |
 | R3 | Login + oprette/redigere data som andre bruger | E | Lærere opretter tider, elever booker, lærere ser bookinger | 3-6 | ☐ |
 | R4 | Database modelleret professionelt | E, U | ER i 3NF, migrations, constraints, seed | 2 | ☐ |
@@ -23,11 +23,11 @@ Status opdateres løbende: ☐ ikke startet · ◐ i gang · ☑ færdig og veri
 | R16 | README: formål, live-links, demo-brugere | E | README "For brugere" | 1, 9 | ◐ |
 | R17 | README: installation, arkitektur, naming, mappestruktur | E | README "For udviklere" | 1, 9 | ◐ |
 | R18 | README: alle endpoints + brugere/roller | E | Endpoint-tabel | 4, 9 | ☐ |
-| R19 | README: opsætning af AI-agenter | E | AGENTS.md, CLAUDE.md | 1 | ◐ |
+| R19 | README: opsætning af AI-agenter | E | AGENTS.md, CLAUDE.md | 1 | ☑ |
 | R20 | Struktureret AI-proces med kvalitetssikring | E | AI_COLLABORATION.md, PR'er, CI | alle | ◐ |
 | R21 | Praktiske ændringer i kørende kode til eksamen | E | Træning Dag 10 | 10 | ☐ |
 | R22 | Navigere og forklare arkitekturen | E | ARCHITECTURE.md, daglige spørgsmål | alle | ☐ |
-| R23 | Git-workflow | U | Issues, branches, PR'er, tags | alle | ☐ |
-| R24 | Tests og statisk analyse | U | Jest, Supertest, ESLint, typecheck i CI | 4, 7 | ☐ |
+| R23 | Git-workflow | U | Issues, branches, PR'er, tags | alle | ◐ |
+| R24 | Tests og statisk analyse | U | Jest, Supertest, ESLint, typecheck i CI | 4, 7 | ◐ |
 | R25 | Kun fiktive data | P | Seed-script | 2 | ☐ |
 | R26 | Realtime (Should) | U | WebSocket gateway | 7 | ☐ |

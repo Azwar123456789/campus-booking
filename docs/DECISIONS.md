@@ -90,6 +90,7 @@ CSS Modules eller et komponentbibliotek (mere kode, eller mere "magi" at forsvar
 **Beslutning:** Expo (nyeste SDK, 58 ved oprettelsen) med Expo Router (filbaseret routing, tabs). Ved test i Expo Go
 skal SDK-versionen matche Expo Go-appen.
 **Alternativer:** React Navigation direkte (mere opsætningskode; Expo Router bygger selv ovenpå det).
+**Web-build:** `web.output = "single"` (en statisk single-page app), så Nginx kan servere den som statiske filer uden en Node-server.
 **Konsekvens:** Samme filbaserede routing-tankegang som i Next.js. SDK-opgraderinger kan blive nødvendige før eksamen.
 
 ## ADR-014 – Validering af input
@@ -165,8 +166,9 @@ test-database i Docker Compose. Samtidighed testes med `Promise.all` over parall
 **Beslutning:**
 - **Prettier** (én fælles konfiguration i roden) formaterer al kode, så diffs kun viser reelle ændringer.
 - **ESLint** pr. app med den konfiguration, som NestJS-, Next.js- og Expo-skabelonerne leverer (hver platform har sine regler).
-- **TypeScript** 5.9 (`strict`). Hver workspace har et `typecheck`-script (`tsc --noEmit`). TypeScript 7 fravælges
-  indtil videre, fordi værktøjerne (typescript-eslint, ts-jest) endnu ikke understøtter det fuldt ud.
+- **TypeScript** (`strict`) i den version, hver skabelon pinner: 5.9 i api, web og shared, 6.0 i mobile (Expo SDK 58).
+  Hver workspace har et `typecheck`-script (`tsc --noEmit`). TypeScript 7 fravælges indtil videre, fordi værktøjerne
+  (typescript-eslint, ts-jest) endnu ikke understøtter det fuldt ud.
 - **`packages/shared`** (`@campus-booking/shared`) kompileres med `tsc` til CommonJS og `.d.ts` i `dist/`, så NestJS
   (CommonJS), Next.js og Metro kan bruge den uden ekstra konfiguration. Den bygges før typecheck og test.
   Roller defineres som `as const`-objekt og union-type i stedet for TypeScript-`enum`, så værdierne også kan bruges i TypeORM.

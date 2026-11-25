@@ -1,0 +1,9 @@
+node_modules
+dist
+.next
+.expo
+coverage
+package-lock.json
+*.md
+next-env.d.ts
+expo-env.d.ts

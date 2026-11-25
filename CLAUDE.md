@@ -89,4 +89,15 @@ Nye beslutninger → `docs/DECISIONS.md`. Commit dokumentationen.
 
 ## Kommandoer
 
-Udfyldes, efterhånden som apps oprettes (Dag 1-2).
+Køres fra roden. Node 24 (`.nvmrc`).
+
+| Kommando | Formål |
+| --- | --- |
+| `npm install` | Installerer alle workspaces (én `package-lock.json` i roden) |
+| `npm run dev:api` / `dev:web` / `dev:mobile` | Starter API (NestJS watch), web (Next.js) og mobil (Expo) |
+| `npm run check` | Det samme som CI: format:check, lint, typecheck, test, test:e2e |
+| `npm run format` | Formaterer al kode med Prettier |
+| `npm run lint` · `typecheck` · `test` · `test:e2e` | Enkelte kvalitetstjek |
+| `npm run build:shared` | Bygger `@campus-booking/shared` (sker automatisk før typecheck/test) |
+
+Mobil: tilføj pakker med `npx expo install <pakke>` (i `apps/mobile`), så versionerne passer til Expo SDK.

@@ -1,13 +1,13 @@
 # PROJECT_STATUS
 
-_Sidst opdateret: 2026-11-25 (Dag 0 færdig, bootstrap gennemført)_
+_Sidst opdateret: 2026-11-25 (Dag 1 implementeret, afventer review af PR)_
 
 ## Overblik
 
 | Dag | Fokus | Status |
 | --- | --- | --- |
 | 0 | Analyse, beslutninger, projektmappe, bootstrap | Færdig |
-| 1 | Krav, arkitektur, repo-skelet, GitHub issues/milestones | Ikke startet |
+| 1 | Krav, arkitektur, repo-skelet, GitHub issues/milestones | Afventer review (PR #12, #13) |
 | 2 | Database + første deploy (health endpoint live på HTTPS) | Ikke startet |
 | 3 | Auth + RBAC | Ikke startet |
 | 4 | Bookingmotor, transaktioner, Swagger, tests | Ikke startet |
@@ -31,9 +31,18 @@ _Sidst opdateret: 2026-11-25 (Dag 0 færdig, bootstrap gennemført)_
   - Git-repo på `main` og privat GitHub-repo https://github.com/Azwar123456789/campus-booking (HTTPS).
   - Navn og GitHub-brugernavn udfyldt i README og AGENTS.
 
-## I gang
+## I gang – Dag 1
 
-- Intet. Dag 1 starter, når udvikleren har gennemgået miljørapporten og arkitekturen.
+- GitHub: milestones Dag 1-10 og issues #1-#11 (ét pr. Dag 1-opgave og ét pr. senere dag).
+- PR #12 (issue #1): ADR-012-020 og `docs/ARCHITECTURE.md` (C4 niveau 1-3 og bookingflow).
+- PR #13 (issue #2, bygger oven på #12): monorepo-skelet, oprettet med de officielle generatorer:
+  - `apps/api` (NestJS 11.x), `apps/web` (Next.js 16.4, Tailwind 4), `apps/mobile` (Expo SDK 58, Expo Router)
+    og `packages/shared` (roller, ADR-020).
+  - Fælles Prettier, ESLint pr. app, `typecheck` i alle workspaces, root-script `npm run check`.
+  - GitHub Actions CI kører format:check, lint, typecheck, test og test:e2e.
+- **Verificeret lokalt:** `npm run check` er grøn. Det dækker format, lint, typecheck i alle fire workspaces,
+  1 unit-test og 1 e2e-test (NestJS' standardtests). `next build` (produktion) er grøn. CI er grøn på #13.
+- Merge-rækkefølge: #12 først, derefter #13.
 
 ## Mangler / åbne punkter
 
@@ -42,6 +51,10 @@ Beslutning 1-10 er afklaret i ADR-012-020 (2026-11-25). Tilbage:
 - **Dag 2:** Domænenavn (ADR-009) og endelig CX23-pris før bestilling. CX23 er godkendt som udgangspunkt.
 - **Dag 2:** ARM64 lokalt mod AMD64 på Hetzner. Images bygges i Actions til `linux/amd64` (se `docs/PLAN.md`, Deployment).
 - **Dag 2:** OrbStack startes, og `DOCKER_CONTEXT=orbstack` sættes i projektets scripts. Den globale context ændres ikke.
+- **Udvikleren:** npm-cachen `~/.npm` indeholder 187 filer ejet af root, sandsynligvis fra en tidligere `sudo npm`.
+  Derfor fejler `npm install` med EACCES. Agenten brugte en midlertidig cache. Ret det selv med
+  `sudo chown -R $(id -u):$(id -g) ~/.npm`.
+- `npm audit`: 21 moderate fund, ingen i produktion for api/web/shared (se `docs/SECURITY.md`). Gennemgås igen Dag 9.
 - Lille fejl i `scripts/check-env.sh`: den viser en tom linje for nvm i stedet for "NOT INSTALLED".
 - Eksamensdato og afleveringsfrist (udvikleren tilføjer).
 - Bookingregler fra den rigtige køreskole. Indtil da bruges foreløbige standardværdier (ADR-018).
@@ -71,6 +84,4 @@ efter fælles gennemgang. DNS: tre nye A/AAAA-records hos Simply.com; eksisteren
 
 ## Næste konkrete opgave
 
-Udvikleren gennemgår `docs/ENVIRONMENT.md`, arkitekturen og de åbne punkter. Derefter **Dag 1**: issues og milestones
-på GitHub, monorepo-skelet (apps/api, apps/web, apps/mobile, packages/shared), lint/format/typecheck, CI med lint og test,
-ARCHITECTURE.md med C4 samt ADR'er for Next.js, Expo Router og TanStack Query. Fra Dag 1 går alt via branch og PR.
+Review og merge PR #12 og derefter #13, og tjek, at CI er grøn. Derefter Dag 2 (issue #3).
