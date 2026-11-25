@@ -1,13 +1,13 @@
 # PROJECT_STATUS
 
-_Sidst opdateret: 2026-11-25 (Dag 1 implementeret, afventer review af PR)_
+_Sidst opdateret: 2026-11-25 (Dag 1 færdig)_
 
 ## Overblik
 
 | Dag | Fokus | Status |
 | --- | --- | --- |
 | 0 | Analyse, beslutninger, projektmappe, bootstrap | Færdig |
-| 1 | Krav, arkitektur, repo-skelet, GitHub issues/milestones | Afventer review (PR #12, #13) |
+| 1 | Krav, arkitektur, repo-skelet, GitHub issues/milestones | Færdig |
 | 2 | Database + første deploy (health endpoint live på HTTPS) | Ikke startet |
 | 3 | Auth + RBAC | Ikke startet |
 | 4 | Bookingmotor, transaktioner, Swagger, tests | Ikke startet |
@@ -31,29 +31,26 @@ _Sidst opdateret: 2026-11-25 (Dag 1 implementeret, afventer review af PR)_
   - Git-repo på `main` og privat GitHub-repo https://github.com/Azwar123456789/campus-booking (HTTPS).
   - Navn og GitHub-brugernavn udfyldt i README og AGENTS.
 
-## I gang – Dag 1
+- **Dag 1** (issue #1 og #2, PR #12 og #13 merget af udvikleren):
+  - Milestones Dag 1-10 og issues #1-#11 på GitHub.
+  - ADR-012-020 og `docs/ARCHITECTURE.md` (C4 niveau 1-3 og bookingflow).
+  - Monorepo: `apps/api` (NestJS 11), `apps/web` (Next.js 16.4, Tailwind 4), `apps/mobile` (Expo SDK 58)
+    og `packages/shared`.
+  - Prettier, ESLint, typecheck og CI (format, lint, typecheck, test, e2e, `next build`).
+  - `docs/SECURITY.md` med audit-vurdering.
 
-- GitHub: milestones Dag 1-10 og issues #1-#11 (ét pr. Dag 1-opgave og ét pr. senere dag).
-- PR #12 (issue #1): ADR-012-020 og `docs/ARCHITECTURE.md` (C4 niveau 1-3 og bookingflow).
-- PR #13 (issue #2, bygger oven på #12): monorepo-skelet, oprettet med de officielle generatorer:
-  - `apps/api` (NestJS 11.x), `apps/web` (Next.js 16.4, Tailwind 4), `apps/mobile` (Expo SDK 58, Expo Router)
-    og `packages/shared` (roller, ADR-020).
-  - Fælles Prettier, ESLint pr. app, `typecheck` i alle workspaces, root-script `npm run check`.
-  - GitHub Actions CI kører format:check, lint, typecheck, test og test:e2e.
-- **Verificeret lokalt:** `npm run check` er grøn. Det dækker format, lint, typecheck i alle fire workspaces,
-  1 unit-test og 1 e2e-test (NestJS' standardtests). `next build` (produktion) er grøn. CI er grøn på #13.
-- Merge-rækkefølge: #12 først, derefter #13.
+## I gang
+
+- Intet. Dag 2 starter, når beslutningerne til Dag 2 er afklaret.
 
 ## Mangler / åbne punkter
 
-Beslutning 1-10 er afklaret i ADR-012-020 (2026-11-25). Tilbage:
+Tilbage efter ADR-012-026:
 
-- **Dag 2:** Domænenavn (ADR-009) og endelig CX23-pris før bestilling. CX23 er godkendt som udgangspunkt.
+- **Før PR (b) på Dag 2:** domænenavn (ADR-009), e-mail til Let's Encrypt (ADR-025) og godkendelse af CX23-prisen (ADR-026).
+- **Dag 8:** hvor backup opbevares uden for serveren, og hvordan den krypteres (ADR-026).
 - **Dag 2:** ARM64 lokalt mod AMD64 på Hetzner. Images bygges i Actions til `linux/amd64` (se `docs/PLAN.md`, Deployment).
 - **Dag 2:** OrbStack startes, og `DOCKER_CONTEXT=orbstack` sættes i projektets scripts. Den globale context ændres ikke.
-- **Udvikleren:** npm-cachen `~/.npm` indeholder 187 filer ejet af root, sandsynligvis fra en tidligere `sudo npm`.
-  Derfor fejler `npm install` med EACCES. Agenten brugte en midlertidig cache. Ret det selv med
-  `sudo chown -R $(id -u):$(id -g) ~/.npm`.
 - `npm audit`: 21 moderate fund, ingen i produktion for api/web/shared (se `docs/SECURITY.md`). Gennemgås igen Dag 9.
 - Lille fejl i `scripts/check-env.sh`: den viser en tom linje for nvm i stedet for "NOT INSTALLED".
 - Eksamensdato og afleveringsfrist (udvikleren tilføjer).
@@ -65,7 +62,10 @@ Ingen endnu.
 
 ## Testresultater
 
-Ingen endnu.
+2026-11-25, `main` @ `0a3d8b8`:
+- CI-run 45717408395 er grøn.
+- Lokalt: `npm ci` med normal cache (npm-cachen er rettet af udvikleren), `npm run check` og `next build` er grønne.
+- 1 unit-test og 1 e2e-test (NestJS' standardtests). Der er endnu ingen tests af egen forretningslogik (de kommer Dag 3-4).
 
 ## Deploymentstatus
 
@@ -77,6 +77,18 @@ efter fælles gennemgang. DNS: tre nye A/AAAA-records hos Simply.com; eksisteren
 - Eksamen bedømmer forståelse, struktur og kodedesign – ikke produktet.
 - En shell læser PATH-ændringer i `~/.zshrc` først ved næste start. Derfor fandt agentens shell ikke `claude`.
 - `.nvmrc` og en projektspecifik Docker-context holder projektet adskilt fra andre projekter på samme Mac.
+- Dag 1:
+  - npm workspaces giver én lockfile og ét `node_modules` med links mellem pakkerne.
+  - Stacked PR'er skal merges med merge commit i rækkefølge.
+  - Generatorkode skal også gennemgå lint og typecheck.
+  - `npm audit --omit=dev` skelner mellem produktions- og udviklingsrisiko.
+
+## Skal kunne forklares til eksamen (Dag 1)
+
+- C4 niveau 1-3, og hvorfor arkitekturen er en modulær monolit frem for microservices (ADR-003).
+- Hvad npm workspaces gør, og hvorfor `shared` bygges til CommonJS (ADR-002, ADR-020).
+- Hvad CI kører, og hvorfor `main` kun ændres via PR.
+- ADR-016 (låserækkefølge) og ADR-017 (cookie, CSRF, `sessionStorage`) på idéniveau.
 
 ## Hvad udvikleren endnu ikke forstår / skal øve
 
@@ -84,4 +96,5 @@ efter fælles gennemgang. DNS: tre nye A/AAAA-records hos Simply.com; eksisteren
 
 ## Næste konkrete opgave
 
-Review og merge PR #12 og derefter #13, og tjek, at CI er grøn. Derefter Dag 2 (issue #3).
+Dag 2 (issue #3), del (a) efter merge af denne PR: entities, første migration, seed,
+Docker Compose lokalt via OrbStack og derefter server, DNS, HTTPS og `/api/health` live via Actions.

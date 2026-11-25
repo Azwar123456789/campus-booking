@@ -174,3 +174,63 @@ test-database i Docker Compose. Samtidighed testes med `Promise.all` over parall
   Roller defineres som `as const`-objekt og union-type i stedet for TypeScript-`enum`, så værdierne også kan bruges i TypeORM.
 **Alternativer:** Én fælles ESLint-konfiguration for alle tre platforme (mange undtagelser); kildekode-import af
 `shared` via path aliases (kræver opsætning i tre forskellige build-værktøjer).
+
+## ADR-021 – Datamodel: nøgler, deaktivering og PostgreSQL 18
+**Status:** Besluttet 2026-11-26 (D1-D3)
+**Beslutning:**
+- Primærnøgler er UUID'er genereret i databasen (`gen_random_uuid()`), så ID'er i URL'er ikke kan gættes ved at tælle op.
+- `users.is_active` (boolean) bruges til at deaktivere brugere. Brugere med bookinghistorik slettes ikke.
+- PostgreSQL 18 (`postgres:18`). Volumen monteres på **`/var/lib/postgresql`** og ikke på `/var/lib/postgresql/data`.
+  Fra version 18 ligger data i en versionsbestemt undermappe (`/var/lib/postgresql/18/docker`), og imagets `VOLUME`
+  er `/var/lib/postgresql`. En forkert mount ville placere data uden for volumen, så de forsvinder med containeren.
+- Alle tidspunkter er `timestamptz` (UTC).
+**Alternativer:** Heltals-ID'er (enklere at læse, men kan gættes); hård sletning (mister historik og fremskridt);
+PostgreSQL 17 (understøttes længe, men 18 er nyeste stabile).
+
+## ADR-022 – Migrations og seed-data
+**Status:** Besluttet 2026-11-26 (D4-D5)
+**Beslutning:**
+- TypeORM-migrations er den eneste måde at ændre skemaet på (`synchronize: false` overalt, ADR-004).
+  `EXCLUDE`-constraint, partial unique index og `btree_gist` skrives i hånden i migrationen, fordi TypeORM ikke kan generere dem.
+- Ved deploy kører en engangscontainer `migration:run`, før API'et starter. Fejler migrationen, startes den nye version ikke.
+- Seed-data er udelukkende fiktive og køres kun med en manuel kommando: lokalt efter behov og én gang i produktion til
+  demo-brugere. Seed køres aldrig automatisk ved deploy.
+
+## ADR-023 – Serverhærdning
+**Status:** Besluttet 2026-11-26 (D7)
+**Beslutning:** En `deploy`-bruger med sudo og login kun med SSH-nøgle. Password-login og root-login slås fra.
+UFW tillader kun 22, 80 og 443. Automatiske sikkerhedsopdateringer (`unattended-upgrades`). Ingen fail2ban, fordi
+login kun med nøgle er tilstrækkeligt.
+**Krav til rækkefølgen:** `deploy`-brugerens SSH-login og `sudo` verificeres i en **ny** session, mens root-sessionen
+stadig er åben. Først derefter slås root- og password-login fra. Til sidst verificeres det, at root-login nu afvises.
+**Konsekvens:** Udvikleren kan ikke låse sig selv ude. Hetzners webkonsol er nødadgang.
+
+## ADR-024 – Deploy-pipeline, GHCR og rollback
+**Status:** Besluttet 2026-11-26 (D6, D8, D9)
+**Beslutning:**
+- Dag 2 deles i to PR'er: (a) database, seed og Compose lokalt; (b) server, Nginx, HTTPS og deploy.
+- GitHub Actions bruger et separat ed25519-nøglepar kun til deploy. Den private nøgle ligger i GitHub Secrets.
+- Images forbliver private i GHCR. Deploy-jobbet logger serveren ind med jobbets kortlivede `GITHUB_TOKEN`
+  (`packages: read`). Der ligger ingen permanent token på serveren.
+- Images tagges med commit-SHA (og `latest`). Rollback betyder at deploye et tidligere SHA-tag igen.
+**Verifikation (PR b):** (1) Et pull fra serveren uden login afvises, og et pull i deploy-jobbet lykkes.
+(2) Der gennemføres en rigtig rollback til et tidligere tag, og `/api/health` viser den gamle version.
+**Alternativer:** Offentlige images (enklere, men koden bliver synlig); en permanent PAT på serveren (en hemmelighed med lang levetid).
+
+## ADR-025 – HTTPS med Let's Encrypt
+**Status:** Besluttet 2026-11-26 (D10)
+**Beslutning:** Certbot i en container med webroot-metoden udsteder et certifikat, der dækker `booking.`, `api.booking.`
+og `app.booking.`. Fornyelse kører automatisk to gange i døgnet, og Nginx genindlæses efter en fornyelse.
+**Verifikation (PR b):** `certbot renew --dry-run` skal lykkes, og fornyelsesjobbet skal være aktivt.
+**Åbent:** e-mail til Let's Encrypt (afklares inden PR b).
+
+## ADR-026 – Server, DNS og backup uden for serveren
+**Status:** Besluttet 2026-11-26 (D11-D12). Supplerer ADR-008 og ADR-009.
+**Beslutning:**
+- Hetzner CX23 med Ubuntu 24.04, placering Falkenstein eller Nürnberg, udviklerens `id_ed25519.pub` tilføjet ved
+  oprettelsen og både IPv4 og IPv6. Udvikleren bestiller selv, efter at den aktuelle pris er godkendt.
+- Hetzners egen server-backup fravælges. I stedet laves `pg_dump` (Dag 8), og backuppen **skal også opbevares uden for
+  serveren**, så den overlever, hvis serveren går tabt. Hvor den opbevares (fx Hetzner Storage Box eller udviklerens Mac)
+  besluttes Dag 8 sammen med pris og kryptering. Gendannelse testes.
+- DNS: Udvikleren tager først et skærmbillede af de nuværende records hos Simply.com og opretter derefter A- og AAAA-records
+  for de tre subdomæner. Ingen andre records røres.
