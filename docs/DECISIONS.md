@@ -192,6 +192,9 @@ PostgreSQL 17 (understøttes længe, men 18 er nyeste stabile).
 **Beslutning:**
 - TypeORM-migrations er den eneste måde at ændre skemaet på (`synchronize: false` overalt, ADR-004).
   `EXCLUDE`-constraint, partial unique index og `btree_gist` skrives i hånden i migrationen, fordi TypeORM ikke kan generere dem.
+  _Præcisering 2026-11-26 (Dag 2a):_ TypeORM kan faktisk beskrive `EXCLUDE` (`@Exclusion`) og partial indexes (`@Index({ where })`),
+  men ikke extensions. Den første migration er alligevel skrevet helt i hånden, så hver constraint er læsbar.
+  Entities erklærer de samme constraints, og `migration:check` (også i CI) fejler, hvis entities og migrations er uenige.
 - Ved deploy kører en engangscontainer `migration:run`, før API'et starter. Fejler migrationen, startes den nye version ikke.
 - Seed-data er udelukkende fiktive og køres kun med en manuel kommando: lokalt efter behov og én gang i produktion til
   demo-brugere. Seed køres aldrig automatisk ved deploy.

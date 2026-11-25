@@ -51,6 +51,12 @@ udviklerens beslutninger og installation af `gh`. Ingen secrets eller nøgleindh
   Linjen blev tilføjet kl. 22:57, efter at Claude desktop-appen havde indlæst sit shell-miljø. Agentens shell har
   derfor en ældre PATH. En ny interaktiv zsh finder `claude` 2.1.332. Installationen er i orden, og der skal ikke
   ændres noget. En genstart af desktop-appen giver agentens shell den nye PATH.
+- **OrbStack ændrede den globale context (2026-11-26):** Da OrbStack blev startet første gang, satte den selv
+  `currentContext` til `orbstack` i `~/.docker/config.json` (før: `desktop-linux`). Projektets scripts er upåvirkede,
+  fordi de altid sætter `DOCKER_CONTEXT=orbstack`. Udvikleren beslutter, om den globale context skal sættes tilbage.
+- **OrbStack og mappen Dokumenter:** Ved første start hang Postgres-containeren i et par minutter ved læsning af
+  bind mountet fra `~/Documents`. Sandsynligvis ventede macOS på, at OrbStack fik adgang til mappen. Bagefter startede
+  den normalt.
 - **Projektspecifik Docker-context:** `DOCKER_CONTEXT=orbstack` sættes i projektets scripts (fx npm-scripts til
   `docker compose`), når Compose-filen oprettes Dag 2. `docker context use` (globalt) bruges ikke.
 - **CPU-arkitektur:** Mac'en er ARM64 (Apple M1), mens Hetzner CX23 er AMD64 (x86). Det er et deployment-emne,

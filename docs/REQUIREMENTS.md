@@ -8,7 +8,7 @@ Status opdateres løbende: ☐ ikke startet · ◐ i gang · ☑ færdig og veri
 | R1 | Web i Next.js, mobil i React Native, backend i Nest.js | E | apps/web, apps/mobile, apps/api | 1-7 | ◐ |
 | R2 | Frontends med forskellige roller | E | Web: admin + instructor. Mobil: student | 3-6 | ☐ |
 | R3 | Login + oprette/redigere data som andre bruger | E | Lærere opretter tider, elever booker, lærere ser bookinger | 3-6 | ☐ |
-| R4 | Database modelleret professionelt | E, U | ER i 3NF, migrations, constraints, seed | 2 | ☐ |
+| R4 | Database modelleret professionelt | E, U | ER i 3NF, migrations, constraints, seed | 2 | ◐ |
 | R5 | Authentication | E, U | bcrypt + JWT | 3 | ☐ |
 | R6 | RBAC i backend + ejerskabstjek | P, U | JwtAuthGuard, RolesGuard, @Roles() | 3 | ☐ |
 | R7 | REST efter HTTP-principper | U | Ressource-URL'er, statuskoder, DTO-validering | 4 | ☐ |
@@ -29,5 +29,5 @@ Status opdateres løbende: ☐ ikke startet · ◐ i gang · ☑ færdig og veri
 | R22 | Navigere og forklare arkitekturen | E | ARCHITECTURE.md, daglige spørgsmål | alle | ☐ |
 | R23 | Git-workflow | U | Issues, branches, PR'er, tags | alle | ◐ |
 | R24 | Tests og statisk analyse | U | Jest, Supertest, ESLint, typecheck i CI | 4, 7 | ◐ |
-| R25 | Kun fiktive data | P | Seed-script | 2 | ☐ |
+| R25 | Kun fiktive data | P | Seed-script | 2 | ☑ |
 | R26 | Realtime (Should) | U | WebSocket gateway | 7 | ☐ |

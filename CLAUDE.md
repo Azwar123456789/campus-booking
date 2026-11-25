@@ -98,6 +98,11 @@ Køres fra roden. Node 24 (`.nvmrc`).
 | `npm run check` | Det samme som CI: format:check, lint, typecheck, test, test:e2e |
 | `npm run format` | Formaterer al kode med Prettier |
 | `npm run lint` · `typecheck` · `test` · `test:e2e` | Enkelte kvalitetstjek |
-| `npm run build:shared` | Bygger `@campus-booking/shared` (sker automatisk før typecheck/test) |
+| `npm run build:shared` | Bygger `@campus-booking/shared` (sker automatisk før lint/typecheck/test) |
+| `npm run db:up` · `db:stop` · `db:psql` | Lokal Postgres 18 i OrbStack (`DOCKER_CONTEXT=orbstack` er sat i scriptet) |
+| `npm run db:migrate` · `db:seed` | Kør migrations · indsæt fiktive demodata (se `docs/DATABASE.md`) |
+| `npm run migration:check -w @campus-booking/api` | Fejler, hvis entities og migrations er uenige |
+
+Skemaændringer: altid en ny migration, aldrig `synchronize`. Kør `npm run test:e2e`, før migrationen pushes.
 
 Mobil: tilføj pakker med `npx expo install <pakke>` (i `apps/mobile`), så versionerne passer til Expo SDK.
