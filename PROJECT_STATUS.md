@@ -45,9 +45,10 @@ _Sidst opdateret: 2026-11-25 (Dag 1 færdig)_
 
 ## Mangler / åbne punkter
 
-Tilbage efter ADR-012-020:
+Tilbage efter ADR-012-026:
 
-- **Dag 2:** Domænenavn (ADR-009) og endelig CX23-pris før bestilling. CX23 er godkendt som udgangspunkt.
+- **Før PR (b) på Dag 2:** domænenavn (ADR-009), e-mail til Let's Encrypt (ADR-025) og godkendelse af CX23-prisen (ADR-026).
+- **Dag 8:** hvor backup opbevares uden for serveren, og hvordan den krypteres (ADR-026).
 - **Dag 2:** ARM64 lokalt mod AMD64 på Hetzner. Images bygges i Actions til `linux/amd64` (se `docs/PLAN.md`, Deployment).
 - **Dag 2:** OrbStack startes, og `DOCKER_CONTEXT=orbstack` sættes i projektets scripts. Den globale context ændres ikke.
 - `npm audit`: 21 moderate fund, ingen i produktion for api/web/shared (se `docs/SECURITY.md`). Gennemgås igen Dag 9.
@@ -95,5 +96,5 @@ efter fælles gennemgang. DNS: tre nye A/AAAA-records hos Simply.com; eksisteren
 
 ## Næste konkrete opgave
 
-Dag 2 (issue #3) efter afklaring af beslutningerne til Dag 2: entities, første migration, seed,
+Dag 2 (issue #3), del (a) efter merge af denne PR: entities, første migration, seed,
 Docker Compose lokalt via OrbStack og derefter server, DNS, HTTPS og `/api/health` live via Actions.
