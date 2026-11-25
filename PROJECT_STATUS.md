@@ -41,7 +41,7 @@ _Sidst opdateret: 2026-11-25 (Dag 1 implementeret, afventer review af PR)_
   - Fælles Prettier, ESLint pr. app, `typecheck` i alle workspaces, root-script `npm run check`.
   - GitHub Actions CI kører format:check, lint, typecheck, test og test:e2e.
 - **Verificeret lokalt:** `npm run check` er grøn. Det dækker format, lint, typecheck i alle fire workspaces,
-  1 unit-test og 1 e2e-test (NestJS' standardtests). CI på GitHub er ikke set grøn endnu.
+  1 unit-test og 1 e2e-test (NestJS' standardtests). `next build` (produktion) er grøn. CI er grøn på #13.
 - Merge-rækkefølge: #12 først, derefter #13.
 
 ## Mangler / åbne punkter
@@ -54,8 +54,7 @@ Beslutning 1-10 er afklaret i ADR-012-020 (2026-11-25). Tilbage:
 - **Udvikleren:** npm-cachen `~/.npm` indeholder 187 filer ejet af root, sandsynligvis fra en tidligere `sudo npm`.
   Derfor fejler `npm install` med EACCES. Agenten brugte en midlertidig cache. Ret det selv med
   `sudo chown -R $(id -u):$(id -g) ~/.npm`.
-- `npm audit`: 21 moderate sårbarheder, alle i udviklingsværktøjer fra skabelonerne. Gennemgås ved sikkerhedstjekket Dag 9,
-  ikke med `audit fix --force`.
+- `npm audit`: 21 moderate fund, ingen i produktion for api/web/shared (se `docs/SECURITY.md`). Gennemgås igen Dag 9.
 - Lille fejl i `scripts/check-env.sh`: den viser en tom linje for nvm i stedet for "NOT INSTALLED".
 - Eksamensdato og afleveringsfrist (udvikleren tilføjer).
 - Bookingregler fra den rigtige køreskole. Indtil da bruges foreløbige standardværdier (ADR-018).
