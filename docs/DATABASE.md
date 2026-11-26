@@ -86,7 +86,7 @@ for altid. `down()` i den første migration sletter alle tabeller, så `migratio
 Det, der faktisk beskytter data:
 1. **Review af SQL'en** i hver migration, også de genererede. Se særligt efter `DROP`, `ALTER … TYPE` og `RENAME`.
 2. **Test** mod testdatabasen (`npm run test:e2e`) og mod en kopi af rigtige data, før produktion.
-3. **Backup før migration** ved deploy: `pg_dump` køres før `migration:run` (Dag 2b). Nattlig backup uden for serveren kommer Dag 8 (ADR-026).
+3. **Backup før migration** ved deploy: `pg_dump` køres før `migration:run` (Dag 2b). Natlig backup uden for serveren kommer Dag 8 (ADR-026).
 4. **Ændringer i små, bagudkompatible trin** ("expand/contract"): tilføj en ny kolonne, flyt data, og fjern først den gamle i en senere release.
 5. **Ingen `migration:revert` i produktion** uden en frisk backup og udviklerens ok (destruktiv handling, CLAUDE.md).
 
