@@ -33,8 +33,8 @@ udviklerens beslutninger og installation af `gh`. Ingen secrets eller nøgleindh
 | SSH-nøgle | `id_ed25519.pub` findes | ✅ (bruges til Hetzner Dag 2) |
 | Docker CLI | 29.8.2 | ✅ |
 | Docker Compose | v2.39.1 | ✅ klient; testes mod daemon Dag 2 |
-| Docker daemon | kører ikke | ⏳ OrbStack startes Dag 2 |
-| Docker-context | global: `desktop-linux` (røres ikke); projektet: `orbstack` | ✅ besluttet |
+| Docker daemon | OrbStack kører (29.8.2, aarch64) | ✅ verificeret 2026-11-26 |
+| Docker-context | global: `orbstack` (sat af OrbStack, beholdt af udvikleren); projektet: `orbstack` via `DOCKER_CONTEXT` | ✅ besluttet |
 | OrbStack | 2.2.5 | ✅ installeret |
 | Docker Desktop | installeret | ℹ️ bruges ikke af projektet |
 | Port 5432 | fri | ✅ |
@@ -51,6 +51,13 @@ udviklerens beslutninger og installation af `gh`. Ingen secrets eller nøgleindh
   Linjen blev tilføjet kl. 22:57, efter at Claude desktop-appen havde indlæst sit shell-miljø. Agentens shell har
   derfor en ældre PATH. En ny interaktiv zsh finder `claude` 2.1.332. Installationen er i orden, og der skal ikke
   ændres noget. En genstart af desktop-appen giver agentens shell den nye PATH.
+- **OrbStack ændrede den globale context (2026-11-26):** Da OrbStack blev startet første gang, satte den selv
+  `currentContext` til `orbstack` i `~/.docker/config.json` (før: `desktop-linux`). Projektets scripts er upåvirkede,
+  fordi de altid sætter `DOCKER_CONTEXT=orbstack`. _Beslutning 2026-11-26:_ Udvikleren beholder `orbstack` som global context. Projektets scripts sætter fortsat
+  `DOCKER_CONTEXT=orbstack`, så projektet ikke afhænger af den globale indstilling.
+- **OrbStack og mappen Dokumenter:** Ved første start hang Postgres-containeren i et par minutter ved læsning af
+  bind mountet fra `~/Documents`. Sandsynligvis ventede macOS på, at OrbStack fik adgang til mappen. Bagefter startede
+  den normalt.
 - **Projektspecifik Docker-context:** `DOCKER_CONTEXT=orbstack` sættes i projektets scripts (fx npm-scripts til
   `docker compose`), når Compose-filen oprettes Dag 2. `docker context use` (globalt) bruges ikke.
 - **CPU-arkitektur:** Mac'en er ARM64 (Apple M1), mens Hetzner CX23 er AMD64 (x86). Det er et deployment-emne,

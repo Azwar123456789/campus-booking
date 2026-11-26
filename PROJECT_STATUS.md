@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-_Sidst opdateret: 2026-11-25 (Dag 1 færdig)_
+_Sidst opdateret: 2026-11-26 (Dag 2a implementeret, afventer review af PR)_
 
 ## Overblik
 
@@ -8,7 +8,7 @@ _Sidst opdateret: 2026-11-25 (Dag 1 færdig)_
 | --- | --- | --- |
 | 0 | Analyse, beslutninger, projektmappe, bootstrap | Færdig |
 | 1 | Krav, arkitektur, repo-skelet, GitHub issues/milestones | Færdig |
-| 2 | Database + første deploy (health endpoint live på HTTPS) | Ikke startet |
+| 2 | Database + første deploy (health endpoint live på HTTPS) | Del (a) afventer review; del (b) ikke startet |
 | 3 | Auth + RBAC | Ikke startet |
 | 4 | Bookingmotor, transaktioner, Swagger, tests | Ikke startet |
 | 5 | Web (Next.js) | Ikke startet |
@@ -39,9 +39,21 @@ _Sidst opdateret: 2026-11-25 (Dag 1 færdig)_
   - Prettier, ESLint, typecheck og CI (format, lint, typecheck, test, e2e, `next build`).
   - `docs/SECURITY.md` med audit-vurdering.
 
-## I gang
+## I gang – Dag 2 (a), branch `feat/database-local` (del af issue #3)
 
-- Intet. Dag 2 starter, når beslutningerne til Dag 2 er afklaret.
+- **Database:** PostgreSQL 18 i Docker Compose (`infra/docker-compose.yml`) via OrbStack. Volumen ligger på
+  `/var/lib/postgresql` (verificeret mod imaget: `PGDATA=/var/lib/postgresql/18/docker`). Porten er kun bundet
+  til `127.0.0.1`, og testdatabasen `campus_booking_test` oprettes automatisk.
+- **API:**
+  - TypeORM-entities: `users`, `student_profiles`, `lessons`, `bookings`.
+  - En håndskrevet første migration med alle constraints.
+  - `@nestjs/config` med validering af miljøvariabler.
+  - `GET /api/health` (200, eller 503 hvis databasen er nede) og global `ValidationPipe`.
+  - `strict` TypeScript i api.
+- **Seed:** Fiktive data (1 admin, 2 lærere, 4 elever, 47 lektioner, 10 bookinger). Kører i én transaktion og
+  springer over, hvis der allerede findes brugere.
+- **CI:** Postgres 18-service, e2e-tests og `migration:check` (entities skal svare til migrations).
+- **Docs:** `docs/DATABASE.md` med ER-diagram, constraints, DataGrip-guide og demo-brugere.
 
 ## Mangler / åbne punkter
 
@@ -62,10 +74,15 @@ Ingen endnu.
 
 ## Testresultater
 
-2026-11-25, `main` @ `0a3d8b8`:
-- CI-run 45717408395 er grøn.
-- Lokalt: `npm ci` med normal cache (npm-cachen er rettet af udvikleren), `npm run check` og `next build` er grønne.
-- 1 unit-test og 1 e2e-test (NestJS' standardtests). Der er endnu ingen tests af egen forretningslogik (de kommer Dag 3-4).
+2026-11-26, lokalt på `feat/database-local`:
+- `npm run check` er grøn. Unit: 2 tests (HealthController). E2e: 10 tests (9 database-constraints og 1 health mod testdatabasen).
+- Migration up, down og up igen virker. `migration:check` viser ingen forskel mellem entities og migration.
+- Seed virker, og en ny kørsel springer korrekt over.
+- Det byggede API (`node dist/main.js`): `/api/health` gav 200, derefter 503 med databasen stoppet og 200 igen efter genstart.
+- Migrations findes også fra `dist/`, hvilket skal bruges ved deploy.
+- CI kører, når PR'en er oprettet.
+
+2026-11-25, `main` @ `0a3d8b8`: CI og lokalt `npm ci`, `npm run check` og `next build` er grønne.
 
 ## Deploymentstatus
 
@@ -83,6 +100,16 @@ efter fælles gennemgang. DNS: tre nye A/AAAA-records hos Simply.com; eksisteren
   - Generatorkode skal også gennemgå lint og typecheck.
   - `npm audit --omit=dev` skelner mellem produktions- og udviklingsrisiko.
 
+## Skal kunne forklares til eksamen (Dag 2a)
+
+- Migrations frem for `synchronize`, og hvordan `migration:check` holder entities og skema ens. Migrations er kontrollerede, men
+  beskytter ikke selv mod datatab. Det gør review, tests, backup før migration og ændringer i små trin.
+- Hver constraint i `docs/DATABASE.md`: hvad den forhindrer, og hvilken fejlkode Postgres giver.
+- Hvorfor `EXCLUDE` kræver `btree_gist`, og hvad `[)` betyder.
+- Partial unique index: hvorfor kun aktive bookinger skal være unikke.
+- 3NF: hvorfor fremskridt beregnes og ikke gemmes, og hvorfor `student_profiles` er en separat tabel.
+- Docker-volumen og hvorfor mount-stien ændrede sig i PostgreSQL 18.
+
 ## Skal kunne forklares til eksamen (Dag 1)
 
 - C4 niveau 1-3, og hvorfor arkitekturen er en modulær monolit frem for microservices (ADR-003).
@@ -96,5 +123,4 @@ efter fælles gennemgang. DNS: tre nye A/AAAA-records hos Simply.com; eksisteren
 
 ## Næste konkrete opgave
 
-Dag 2 (issue #3), del (a) efter merge af denne PR: entities, første migration, seed,
-Docker Compose lokalt via OrbStack og derefter server, DNS, HTTPS og `/api/health` live via Actions.
+Review og merge PR for Dag 2 (a). Derefter Dag 2 (b) (server, Nginx, HTTPS, deploy), når domæne, e-mail og pris er afklaret.

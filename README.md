@@ -27,7 +27,7 @@ gennemførte lektioner. Administratorer styrer elever og lærere.
 | API-dokumentation (Swagger) | _(https://api.booking.…/api/docs)_ |
 | Android APK | _(link)_ |
 
-**Demo-brugere** (kun fiktive data): _(udfyldes efter seed, Dag 2)_
+**Demo-brugere** (kun fiktive data): lokalt se [`docs/DATABASE.md`](docs/DATABASE.md). Live-adgang udfyldes, når systemet er deployet.
 
 | Rolle | E-mail | Password |
 | --- | --- | --- |
@@ -41,11 +41,14 @@ gennemførte lektioner. Administratorer styrer elever og lærere.
   ```bash
   git clone https://github.com/Azwar123456789/campus-booking.git
   cd campus-booking
+  cp .env.example .env   # ret passwords
   npm install
+  npm run db:up          # PostgreSQL 18 i Docker (OrbStack)
+  npm run db:migrate && npm run db:seed
   npm run check          # samme kvalitetstjek som CI
-  npm run dev:api        # http://localhost:3000
+  npm run dev:api        # http://localhost:3000/api/health
   ```
-  Database og Docker Compose tilføjes Dag 2.
+  Database, demo-brugere og DataGrip: [`docs/DATABASE.md`](docs/DATABASE.md).
 - Arkitektur og teknologivalg: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) (C4) og [`docs/DECISIONS.md`](docs/DECISIONS.md)
 - Naming conventions og mappestruktur: se [`CLAUDE.md`](CLAUDE.md)
 - Endpoints (metode, route, login): _(udfyldes Dag 4)_

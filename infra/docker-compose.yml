@@ -1,0 +1,28 @@
+# Local development stack (Dag 2a): PostgreSQL only. The API runs on the host with `npm run dev:api`.
+# Always run through the root npm scripts, which set DOCKER_CONTEXT=orbstack (see docs/ENVIRONMENT.md).
+name: campus-booking
+
+services:
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DATABASE_USER:?set DATABASE_USER in .env}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?set DATABASE_PASSWORD in .env}
+      POSTGRES_DB: ${DATABASE_NAME:?set DATABASE_NAME in .env}
+    ports:
+      # Bound to localhost only: the database is not reachable from the network.
+      - '127.0.0.1:${DATABASE_PORT:-5432}:5432'
+    volumes:
+      # Postgres 18 keeps data in /var/lib/postgresql/18/docker, so the volume is mounted one level up (ADR-021).
+      - db-data:/var/lib/postgresql
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test:
+        ['CMD-SHELL', 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  db-data:

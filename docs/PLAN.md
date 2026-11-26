@@ -71,6 +71,8 @@ Produktions-images bygges derfor i GitHub Actions til `linux/amd64` og aldrig p�
 installeres inde i image'et (`npm ci` i Dockerfile), og en lokal `node_modules` kopieres ikke ind (`.dockerignore`).
 Lokale images (ARM64) bruges kun til udvikling.
 
+**Migrations ved deploy (Dag 2b):** `pg_dump` før `migration:run`, så en fejlslagen migration kan gendannes.
+
 Dev vs prod: dev kører `docker compose up` med hot reload og lokal `.env`; prod kører færdige images, secrets fra
 GitHub Secrets → `.env` på serveren (`chmod 600`), migrations ved deploy, generiske fejlbeskeder.
 

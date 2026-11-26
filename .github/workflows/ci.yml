@@ -17,6 +17,28 @@ jobs:
     name: Format, lint, typecheck, test
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Same Postgres major version as locally and in production (ADR-021), used by the e2e tests.
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: campus
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: campus_booking_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U campus -d campus_booking_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_HOST: localhost
+      DATABASE_PORT: 5432
+      DATABASE_USER: campus
+      DATABASE_PASSWORD: ci-only-password
+      DATABASE_NAME: campus_booking_test
+      DATABASE_TEST_NAME: campus_booking_test
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -29,6 +51,8 @@ jobs:
       - run: npm run typecheck
       - run: npm run test
       - run: npm run test:e2e
+      - name: Entities match migrations
+        run: npm run migration:check -w @campus-booking/api
       - run: npm run build -w @campus-booking/web
         env:
           NEXT_TELEMETRY_DISABLED: '1'

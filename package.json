@@ -14,13 +14,19 @@
     "dev:api": "npm run start:dev -w @campus-booking/api",
     "dev:web": "npm run dev -w @campus-booking/web",
     "dev:mobile": "npm run start -w @campus-booking/mobile",
-    "lint": "npm run lint --workspaces --if-present",
+    "lint": "npm run build:shared && npm run lint --workspaces --if-present",
     "typecheck": "npm run build:shared && npm run typecheck --workspaces --if-present",
     "test": "npm run build:shared && npm run test --workspaces --if-present",
     "test:e2e": "npm run build:shared && npm run test:e2e -w @campus-booking/api",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run test:e2e"
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run test:e2e",
+    "db:up": "DOCKER_CONTEXT=orbstack docker compose --env-file .env -f infra/docker-compose.yml up -d --wait db",
+    "db:stop": "DOCKER_CONTEXT=orbstack docker compose --env-file .env -f infra/docker-compose.yml stop db",
+    "db:logs": "DOCKER_CONTEXT=orbstack docker compose --env-file .env -f infra/docker-compose.yml logs -f db",
+    "db:psql": "DOCKER_CONTEXT=orbstack docker compose --env-file .env -f infra/docker-compose.yml exec db sh -c 'psql -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\"'",
+    "db:migrate": "npm run build:shared && npm run migration:run -w @campus-booking/api",
+    "db:seed": "npm run build:shared && npm run seed -w @campus-booking/api"
   },
   "devDependencies": {
     "prettier": "^3.4.2"
