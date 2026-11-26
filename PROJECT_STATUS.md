@@ -102,7 +102,8 @@ efter fælles gennemgang. DNS: tre nye A/AAAA-records hos Simply.com; eksisteren
 
 ## Skal kunne forklares til eksamen (Dag 2a)
 
-- Migrations frem for `synchronize`, og hvordan `migration:check` holder entities og skema ens.
+- Migrations frem for `synchronize`, og hvordan `migration:check` holder entities og skema ens. Migrations er kontrollerede, men
+  beskytter ikke selv mod datatab. Det gør review, tests, backup før migration og ændringer i små trin.
 - Hver constraint i `docs/DATABASE.md`: hvad den forhindrer, og hvilken fejlkode Postgres giver.
 - Hvorfor `EXCLUDE` kræver `btree_gist`, og hvad `[)` betyder.
 - Partial unique index: hvorfor kun aktive bookinger skal være unikke.

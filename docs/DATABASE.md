@@ -76,6 +76,23 @@ ikke har tomme kolonner. Fremskridt gemmes ikke, men beregnes ud fra `bookings` 
 Alle constraints er dækket af tests i `apps/api/test/database-constraints.e2e-spec.ts`.
 Elevens egne overlap og `capacity` for teorihold håndhæves i bookingtransaktionen på Dag 4 (ADR-016).
 
+## Migrations og datatab
+
+Migrations gør skemaændringer **kontrollerede**: de er versioneret i Git, kan reviewes i en PR, køres i samme
+rækkefølge alle steder og testes i CI. De **garanterer ikke mod datatab**. En migration kører præcis den SQL, den
+indeholder, og fx `DROP COLUMN`, `DROP TABLE`, en typeændring eller en fejlskrevet `UPDATE` sletter eller ændrer data
+for altid. `down()` i den første migration sletter alle tabeller, så `migration:revert` er destruktiv.
+
+Det, der faktisk beskytter data:
+1. **Review af SQL'en** i hver migration, også de genererede. Se særligt efter `DROP`, `ALTER … TYPE` og `RENAME`.
+2. **Test** mod testdatabasen (`npm run test:e2e`) og mod en kopi af rigtige data, før produktion.
+3. **Backup før migration** ved deploy: `pg_dump` køres før `migration:run` (Dag 2b). Nattlig backup uden for serveren kommer Dag 8 (ADR-026).
+4. **Ændringer i små, bagudkompatible trin** ("expand/contract"): tilføj en ny kolonne, flyt data, og fjern først den gamle i en senere release.
+5. **Ingen `migration:revert` i produktion** uden en frisk backup og udviklerens ok (destruktiv handling, CLAUDE.md).
+
+Sammenlignet med `synchronize`: `synchronize` ændrer skemaet automatisk ud fra entities uden review og kan slette en
+kolonne bare fordi den er omdøbt i koden. Derfor er den slået fra overalt.
+
 ## Kommandoer (fra roden)
 
 | Kommando | Hvad den gør |
@@ -85,7 +102,7 @@ Elevens egne overlap og `capacity` for teorihold håndhæves i bookingtransaktio
 | `npm run db:migrate` | Kører nye migrations |
 | `npm run db:seed` | Indsætter fiktive demodata. Springer over, hvis der allerede findes brugere |
 | `npm run db:psql` | Åbner `psql` i containeren |
-| `npm run migration:revert -w @campus-booking/api` | Ruller den seneste migration tilbage |
+| `npm run migration:revert -w @campus-booking/api` | Ruller den seneste migration tilbage. **Destruktiv:** kører `down()`, som kan slette tabeller og data |
 | `npm run migration:generate -w @campus-booking/api -- src/database/migrations/<Navn>` | Laver en ny migration ud fra ændrede entities (gennemgå den altid manuelt) |
 
 Første gang: `cp .env.example .env`, ret passwords, og kør så `npm run db:up && npm run db:migrate && npm run db:seed`.

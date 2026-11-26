@@ -195,6 +195,9 @@ PostgreSQL 17 (understøttes længe, men 18 er nyeste stabile).
   _Præcisering 2026-11-26 (Dag 2a):_ TypeORM kan faktisk beskrive `EXCLUDE` (`@Exclusion`) og partial indexes (`@Index({ where })`),
   men ikke extensions. Den første migration er alligevel skrevet helt i hånden, så hver constraint er læsbar.
   Entities erklærer de samme constraints, og `migration:check` (også i CI) fejler, hvis entities og migrations er uenige.
+- _Præcisering 2026-11-26:_ Migrations gør ændringer kontrollerede og reviewbare, men **garanterer ikke mod datatab**.
+  Data beskyttes af review af SQL'en, tests, `pg_dump` før `migration:run` ved deploy, ændringer i små bagudkompatible trin
+  og intet `migration:revert` i produktion uden backup og udviklerens ok (se `docs/DATABASE.md`).
 - Ved deploy kører en engangscontainer `migration:run`, før API'et starter. Fejler migrationen, startes den nye version ikke.
 - Seed-data er udelukkende fiktive og køres kun med en manuel kommando: lokalt efter behov og én gang i produktion til
   demo-brugere. Seed køres aldrig automatisk ved deploy.
