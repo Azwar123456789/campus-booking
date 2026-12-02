@@ -240,3 +240,21 @@ og `app.booking.`. Fornyelse kører automatisk to gange i døgnet, og Nginx geni
   besluttes Dag 8 sammen med pris og kryptering. Gendannelse testes.
 - DNS: Udvikleren tager først et skærmbillede af de nuværende records hos Simply.com og opretter derefter A- og AAAA-records
   for de tre subdomæner. Ingen andre records røres.
+
+## ADR-027 – Auth som standard, fejlkoder og bookingendpoints
+**Status:** Foreslået 2026-12-02 (afventer udviklerens review i PR). Uddyber ADR-005 og ADR-017.
+**Beslutning:**
+- `JwtAuthGuard` og `RolesGuard` registreres **globalt** (`APP_GUARD`). Alle routes kræver et gyldigt token, medmindre de
+  er markeret `@Public()` (kun `POST /api/auth/login` og `GET /api/health`). Glemmer man en decorator, er routen lukket.
+- JWT signeres med HS256 og `JWT_SECRET` (mindst 32 tegn, valideres ved opstart). Payload er kun `sub` (bruger-id) og `role`.
+  Ingen databaseopslag pr. request. Konsekvens: en deaktiveret bruger har adgang, til tokenet udløber (max 60 min).
+- Login giver **samme 401-besked** for ukendt e-mail, forkert password og deaktiveret bruger, og ukendte e-mails sammenlignes
+  med et dummy-hash, så svartiden ikke afslører, hvilke e-mails der findes. Password max 72 tegn (bcrypt-grænse).
+- Bookingservicen kaster `BookingError` med en kode. `BookingErrorFilter` oversætter: ikke fundet → 404, forkert rolle → 403,
+  alle forretningsregler → 409 med `error`-kode, som klienterne kan vise deres egen tekst ud fra.
+- En anden elevs booking svarer 404 og ikke 403, så API'et ikke afslører, at ID'et findes.
+- Endpoints (elev): `GET /api/bookings`, `POST /api/lessons/:lessonId/bookings`, `POST /api/bookings/:id/cancellation`.
+  Aflysning er ikke `DELETE`, fordi rækken bevares med status `cancelled` (ADR-015). Elevens id tages altid fra tokenet.
+**Alternativer:** Guards pr. controller (let at glemme én); opslag af brugeren ved hver request (fanger deaktivering med det
+samme, men koster en query pr. request); `PATCH /api/bookings/:id` med `{ status }` (mere generelt, men åbner for andre statusskift).
+**Kendt mangel:** Ingen rate limiting på login endnu (fx `@nestjs/throttler`). Vurderes Dag 9.

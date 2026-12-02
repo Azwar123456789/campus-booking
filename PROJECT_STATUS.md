@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-_Sidst opdateret: 2026-12-02 (bookingtransaktion implementeret på `feat/booking-transaction`, afventer test på Mac og review)_
+_Sidst opdateret: 2026-12-02 (PR #16 bookingtransaktion: 25/25 tests grønne på Mac. Auth på `feat/auth`, stacked på #16, afventer test)_
 
 ## Eksamensdatoer (2026-12-02)
 
@@ -68,9 +68,17 @@ _Sidst opdateret: 2026-12-02 (bookingtransaktion implementeret på `feat/booking
 - Fejl som `BookingError` med kode (ingen HTTP i servicen). Controller og HTTP-mapping kommer sammen med auth.
 - `test/bookings.e2e-spec.ts`: 11 regeltests + 4 samtidighedstests.
 - Beskrevet i `docs/DATABASE.md` under "Bookingtransaktionen".
-- **Verificeret i Claude-appens Linux-miljø:** typecheck, lint og Prettier er grønne. **Ikke verificeret:** e2e-testene
-  (ingen Docker/Postgres og ingen netværk dér). Skal køres på Mac med `npm run db:up && npm run check`.
-- Auth (Dag 3) kræver `npm install @nestjs/jwt @nestjs/passport passport passport-jwt` + `@types/passport-jwt` på Mac.
+- **Verificeret på Mac 2026-12-02:** `npm run check` grøn, 25/25 tests. PR #16 oprettet.
+
+## I gang – auth og bookingendpoints, branch `feat/auth` (stacked på #16)
+
+- Pakker: `@nestjs/jwt` 12, `@nestjs/passport` 12, `passport`, `passport-jwt` (+ types). Installeret af udvikleren.
+- `POST /api/auth/login`, `GET /api/auth/me`, globale guards med `@Public()` og `@Roles()` (ADR-027).
+- Bookingendpoints for elever og `BookingErrorFilter` (404/403/409 med fejlkode).
+- `JWT_SECRET` i env-validering, `.env.example` og CI. En tilfældig værdi er tilføjet i udviklerens lokale `.env`.
+- `test/auth.e2e-spec.ts`: 13 tests (login, 401/403, manipuleret token, endpoints).
+- **Verificeret i Claude-appens miljø:** typecheck, lint, Prettier. **Ikke verificeret:** testene (skal køres på Mac).
+- `npm install` viste 1 critical sårbarhed (før: 21 moderate). Skal undersøges med `npm audit --omit=dev`.
 
 ## Mangler / åbne punkter
 
@@ -138,6 +146,13 @@ efter fælles gennemgang. DNS: tre nye A/AAAA-records hos Simply.com; eksisteren
 
 - (udfyldes løbende)
 
+## Skal kunne forklares til eksamen (auth)
+
+- Forskellen på 401 og 403, og hvorfor guards er globale med `@Public()` som undtagelse.
+- Hvad der står i en JWT, hvorfor den ikke er krypteret, og hvorfor signaturen gør den umulig at ændre.
+- bcrypt: salt, cost og hvorfor login bruger et dummy-hash ved ukendt e-mail.
+- Stateless JWT mod opslag pr. request: hvad sker der, når en bruger deaktiveres?
+
 ## Skal kunne forklares til eksamen (bookingtransaktion)
 
 - Låserækkefølgen elev → lektion, og hvorfor den forhindrer både overbooking og deadlocks.
@@ -147,5 +162,5 @@ efter fælles gennemgang. DNS: tre nye A/AAAA-records hos Simply.com; eksisteren
 
 ## Næste konkrete opgave
 
-Kør `npm run db:up && npm run check` på Mac'en på `feat/booking-transaction`, review og merge PR. Derefter auth og RBAC
-(installer pakkerne ovenfor først) og en controller for bookinger.
+Kør `npm run check` på `feat/auth`, undersøg den kritiske sårbarhed, review og merge #16 og derefter auth-PR'en.
+Derefter: lærerens endpoints (opret lektioner, se bookinger), backup/migration-eksempel og `EXPLAIN ANALYZE` til synopsen.
