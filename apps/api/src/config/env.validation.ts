@@ -7,6 +7,7 @@ import {
   IsString,
   Max,
   Min,
+  MinLength,
   validateSync,
 } from 'class-validator';
 
@@ -46,6 +47,11 @@ export class EnvironmentVariables {
   @IsString()
   @IsNotEmpty()
   DATABASE_NAME!: string;
+
+  /** Signs and verifies JWTs (ADR-017). At least 32 characters; generate with `openssl rand -hex 32`. */
+  @IsString()
+  @MinLength(32)
+  JWT_SECRET!: string;
 
   /** Provisional booking rules (ADR-018). */
   @IsInt()
