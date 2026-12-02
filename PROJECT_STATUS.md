@@ -72,12 +72,12 @@ _Sidst opdateret: 2026-12-02 (PR #16 bookingtransaktion: 25/25 tests grønne på
 
 ## I gang – auth og bookingendpoints, branch `feat/auth` (stacked på #16)
 
-- Pakker: `@nestjs/jwt` 12, `@nestjs/passport` 12, `passport`, `passport-jwt` (+ types). Installeret af udvikleren.
+- Pakker: `@nestjs/jwt` 11, `@nestjs/passport` 11 (v12 er ESM-only, se ADR-027), `passport`, `passport-jwt` (+ types). Installeret af udvikleren.
 - `POST /api/auth/login`, `GET /api/auth/me`, globale guards med `@Public()` og `@Roles()` (ADR-027).
 - Bookingendpoints for elever og `BookingErrorFilter` (404/403/409 med fejlkode).
 - `JWT_SECRET` i env-validering, `.env.example` og CI. En tilfældig værdi er tilføjet i udviklerens lokale `.env`.
 - `test/auth.e2e-spec.ts`: 13 tests (login, 401/403, manipuleret token, endpoints).
-- **Verificeret i Claude-appens miljø:** typecheck, lint, Prettier. **Ikke verificeret:** testene (skal køres på Mac).
+- **Verificeret på Mac 2026-12-02:** `npm run check` grøn efter skift til v11 af auth-pakkerne.
 - `npm install` viste 1 critical sårbarhed (før: 21 moderate). Skal undersøges med `npm audit --omit=dev`.
 
 ## Mangler / åbne punkter

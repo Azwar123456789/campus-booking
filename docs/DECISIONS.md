@@ -257,4 +257,7 @@ og `app.booking.`. Fornyelse kører automatisk to gange i døgnet, og Nginx geni
   Aflysning er ikke `DELETE`, fordi rækken bevares med status `cancelled` (ADR-015). Elevens id tages altid fra tokenet.
 **Alternativer:** Guards pr. controller (let at glemme én); opslag af brugeren ved hver request (fanger deaktivering med det
 samme, men koster en query pr. request); `PATCH /api/bookings/:id` med `{ status }` (mere generelt, men åbner for andre statusskift).
+**Versioner:** `@nestjs/jwt` og `@nestjs/passport` holdes på hovedversion **11** som resten af `@nestjs/*`. Version 12 er
+kun udgivet som ES-moduler til NestJS 12 og kan ikke indlæses af vores CommonJS-build og Jest (opdaget 2026-12-02,
+`Must use import to load ES Module`). Opgradering sker samlet, når hele NestJS opgraderes.
 **Kendt mangel:** Ingen rate limiting på login endnu (fx `@nestjs/throttler`). Vurderes Dag 9.
