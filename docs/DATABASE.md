@@ -76,6 +76,39 @@ ikke har tomme kolonner. Fremskridt gemmes ikke, men beregnes ud fra `bookings` 
 Alle constraints er dækket af tests i `apps/api/test/database-constraints.e2e-spec.ts`.
 Elevens egne overlap og `capacity` for teorihold håndhæves i bookingtransaktionen på Dag 4 (ADR-016).
 
+## Bookingtransaktionen (ADR-007, ADR-016, ADR-018)
+
+`apps/api/src/bookings/bookings.service.ts` booker en lektion i **én transaktion** (isolationsniveau `READ COMMITTED`,
+Postgres' standard) og låser rækker i en fast rækkefølge:
+
+| Trin | SQL (forenklet) | Hvorfor |
+| --- | --- | --- |
+| 1. Lås eleven | `SELECT … FROM users WHERE id = $1 FOR UPDATE` | Samme elevs bookinger behandles én ad gangen, så to samtidige bookinger af *forskellige*, overlappende lektioner ikke begge slipper igennem |
+| 2. Lås lektionen | `SELECT … FROM lessons WHERE id = $1 FOR UPDATE` | Bookinger af samme lektion behandles én ad gangen, så `capacity` aldrig overskrides |
+| 3. Tjek regler | Status, starttid, allerede booket, `count(*)` mod `capacity`, elevens overlap med `tstzrange && tstzrange`, max aktive køretimer | Når låsene holdes, kan ingen anden bookingtransaktion ændre det, vi lige har læst |
+| 4. Indsæt | `INSERT INTO bookings …` | Det partial unique index fanger alligevel en dobbeltbooking, hvis koden skulle have en fejl (23505) |
+| 5. `COMMIT` | | Låsene frigives, og den næste ventende transaktion læser de nye, committede data |
+
+**Hvorfor fast låserækkefølge?** Hvis én transaktion låste elev → lektion og en anden lektion → elev, kunne de vente på
+hinanden for evigt (deadlock). Når alle låser i samme rækkefølge, kan det ikke ske.
+
+**Hvorfor virker det under `READ COMMITTED`?** Hver SQL-sætning ser data, der var committet, da sætningen startede.
+Tællingen i trin 3 kører først, *efter* låsen i trin 2 er opnået, altså efter den forrige booking er committet.
+
+**Aflysning** låser bookingen, tjekker ejerskab (en anden elevs booking svarer "ikke fundet"), at den er aktiv, og at
+der er mindst `BOOKING_CANCELLATION_HOURS` timer til start. `status` og `cancelled_at` sættes sammen, så
+`CHK_bookings_cancelled_at_matches_status` altid er opfyldt.
+
+**Alternativer** (se ADR-016): `SERIALIZABLE` (kræver retry ved alle konflikter), `pg_advisory_xact_lock`
+(mindre synlig end en rækkelås), optimistisk låsning med versionskolonne (bedre ved få konflikter, men giver fejl
+i stedet for at vente) og en `EXCLUDE` på elev + tidsrum i `bookings` (stærkest, men kopierer lektionens tid).
+
+**Indexes, som forespørgslerne bruger:** `IDX_bookings_student_id` (elevens overlap og antal køretimer),
+`UQ_bookings_active_lesson_student` / `IDX_bookings_lesson_id` (antal pladser taget) og primærnøglerne til låsene.
+
+**Tests:** `apps/api/test/bookings.e2e-spec.ts` kører mod testdatabasen. Samtidighed testes med `Promise.allSettled`:
+8 elever om 3 pladser, 2 elever om én køretime, samme elev på to overlappende lektioner og et dobbeltklik.
+
 ## Migrations og datatab
 
 Migrations gør skemaændringer **kontrollerede**: de er versioneret i Git, kan reviewes i en PR, køres i samme

@@ -1,6 +1,13 @@
 # PROJECT_STATUS
 
-_Sidst opdateret: 2026-11-26 (Dag 2a implementeret, afventer review af PR)_
+_Sidst opdateret: 2026-12-02 (bookingtransaktion implementeret på `feat/booking-transaction`, afventer test på Mac og review)_
+
+## Eksamensdatoer (2026-12-02)
+
+- **12. dec:** Databaser 2 (KEA 9941202): synopsis 3-5 normalsider + mundtlig eksamen (10 min oplæg, 15 min eksamination). Projektet i Git.
+- **18. dec:** Aflevering, webudvikling med AI (dette projekts oprindelige eksamensbeskrivelse).
+- **Prioritet til 12. dec:** de dele, der tæller til begge: bookingtransaktion, auth/RBAC, backup og migrationer. Web, mobil og deploy 13.-17. dec.
+- **Uafklaret:** om synopsen skal afleveres før den 12., og om det er godkendt at gå alene op i Databaser 2.
 
 ## Overblik
 
@@ -54,6 +61,16 @@ _Sidst opdateret: 2026-11-26 (Dag 2a implementeret, afventer review af PR)_
   springer over, hvis der allerede findes brugere.
 - **CI:** Postgres 18-service, e2e-tests og `migration:check` (entities skal svare til migrations).
 - **Docs:** `docs/DATABASE.md` med ER-diagram, constraints, DataGrip-guide og demo-brugere.
+
+## I gang – bookingtransaktion, branch `feat/booking-transaction` (issue for Dag 4 rykket frem)
+
+- `BookingsService.book()` og `cancel()` i én transaktion med lås på elev → lektion (ADR-016) og reglerne fra ADR-018.
+- Fejl som `BookingError` med kode (ingen HTTP i servicen). Controller og HTTP-mapping kommer sammen med auth.
+- `test/bookings.e2e-spec.ts`: 11 regeltests + 4 samtidighedstests.
+- Beskrevet i `docs/DATABASE.md` under "Bookingtransaktionen".
+- **Verificeret i Claude-appens Linux-miljø:** typecheck, lint og Prettier er grønne. **Ikke verificeret:** e2e-testene
+  (ingen Docker/Postgres og ingen netværk dér). Skal køres på Mac med `npm run db:up && npm run check`.
+- Auth (Dag 3) kræver `npm install @nestjs/jwt @nestjs/passport passport passport-jwt` + `@types/passport-jwt` på Mac.
 
 ## Mangler / åbne punkter
 
@@ -121,6 +138,14 @@ efter fælles gennemgang. DNS: tre nye A/AAAA-records hos Simply.com; eksisteren
 
 - (udfyldes løbende)
 
+## Skal kunne forklares til eksamen (bookingtransaktion)
+
+- Låserækkefølgen elev → lektion, og hvorfor den forhindrer både overbooking og deadlocks.
+- Hvorfor `READ COMMITTED` er nok, når der låses med `FOR UPDATE`, og hvornår `SERIALIZABLE` ville være bedre.
+- Forskellen på at håndhæve en regel i servicen (elevens overlap) og i databasen (lærerens overlap med `EXCLUDE`).
+- Hvad testene med `Promise.allSettled` beviser, og hvorfor de skal køre mod en rigtig Postgres og ikke mocks.
+
 ## Næste konkrete opgave
 
-Review og merge PR for Dag 2 (a). Derefter Dag 2 (b) (server, Nginx, HTTPS, deploy), når domæne, e-mail og pris er afklaret.
+Kør `npm run db:up && npm run check` på Mac'en på `feat/booking-transaction`, review og merge PR. Derefter auth og RBAC
+(installer pakkerne ovenfor først) og en controller for bookinger.
