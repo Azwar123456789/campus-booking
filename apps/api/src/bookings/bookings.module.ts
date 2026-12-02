@@ -2,9 +2,11 @@ import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { EnvironmentVariables } from '../config/env.validation';
 import { BOOKING_RULES, BookingRules } from './booking-rules';
+import { BookingsController } from './bookings.controller';
 import { BookingsService } from './bookings.service';
 
 @Module({
+  controllers: [BookingsController],
   providers: [
     BookingsService,
     {

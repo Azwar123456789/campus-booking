@@ -138,6 +138,15 @@ export class BookingsService {
     });
   }
 
+  /** The student's own bookings, soonest lesson first. */
+  findForStudent(studentId: string): Promise<Booking[]> {
+    return this.dataSource.getRepository(Booking).find({
+      where: { studentId },
+      relations: { lesson: true },
+      order: { lesson: { startsAt: 'ASC' } },
+    });
+  }
+
   /**
    * Cancels a student's own booking. Another student's booking is reported as "not found",
    * so the API does not reveal which booking IDs exist.
