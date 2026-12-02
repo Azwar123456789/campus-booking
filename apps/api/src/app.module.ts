@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { EnvironmentVariables, validateEnv } from './config/env.validation';
+import { BookingsModule } from './bookings/bookings.module';
 import { buildDataSourceOptions } from './database/database.options';
 import { HealthModule } from './health/health.module';
 
@@ -27,6 +28,7 @@ import { HealthModule } from './health/health.module';
         }),
     }),
     HealthModule,
+    BookingsModule,
   ],
 })
 export class AppModule {}
