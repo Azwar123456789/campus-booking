@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 BRANCHES=(feat/auth feat/db-exam-plan feat/db-roles feat/lessons feat/seed-volume feat/index-analysis
-  feat/ai-summaries feat/nosql feat/deploy feat/demo-sql docs/db-exam-status)
+  feat/ai-summaries feat/nosql feat/deploy feat/demo-sql docs/db-exam-status feat/prod-server)
 git push -u origin "${BRANCHES[@]:1}"
 for i in $(seq 1 $((${#BRANCHES[@]} - 1))); do
   head=${BRANCHES[$i]}

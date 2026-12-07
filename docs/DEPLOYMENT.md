@@ -28,6 +28,9 @@ Server: `Campus-booking-prod`, Hetzner CPX22, Helsinki, `65.108.144.218` / `2a01
    | A | `api.booking` | `65.108.144.218` | 3600 |
    | AAAA | `api.booking` | `2a01:4f9:c018:8799::1` | 3600 |
 
+   `api.booking.campuskoreskole.dk` svarer i dag `185.20.205.64` (Simply), sandsynligvis fra en wildcard-record (`*`).
+   Lad den stå: de to nye records er mere specifikke og overstyrer den kun for `api.booking`. Opret både A og AAAA; ellers kan
+   IPv6-klienter (og Let's Encrypt) stadig ramme Simply via wildcardets AAAA.
    Records på et nyt subdomæne påvirker ikke `campuskoreskole.dk`, `www`, MX (`mx.simply.com`) eller SPF/DKIM. Domænet har
    ingen CAA-record, så Let's Encrypt må udstede certifikatet. `booking.` og `app.booking.` (web og mobil) oprettes først til
    afleveringen 18/12.
