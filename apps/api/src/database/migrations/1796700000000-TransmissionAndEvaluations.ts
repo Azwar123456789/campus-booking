@@ -3,6 +3,10 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
 /**
  * Gear type on driving lessons, a booking link per instructor and smiley evaluations (ADR-035).
  *
+ * A slot offers manual, automatic or both (lessons.transmission); the booking records the gear type
+ * the student drives in (bookings.transmission). A driving slot has capacity 1, so booking it in one
+ * gear type also takes the time for the other.
+ *
  * Evaluation areas are reference data, so the five areas the school uses today are inserted here and
  * exist in every environment. Their wording never changes once in use: a different area is a new row,
  * the old one is deactivated. A trigger enforces this for every login, so old evaluations keep their
@@ -13,7 +17,7 @@ export class TransmissionAndEvaluations1796700000000 implements MigrationInterfa
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(
-      `CREATE TYPE "lessons_transmission_enum" AS ENUM ('manual', 'automatic')`,
+      `CREATE TYPE "lessons_transmission_enum" AS ENUM ('manual', 'automatic', 'both')`,
     );
     await queryRunner.query(
       `ALTER TABLE "lessons" ADD "transmission" "lessons_transmission_enum"`,
@@ -25,6 +29,15 @@ export class TransmissionAndEvaluations1796700000000 implements MigrationInterfa
     await queryRunner.query(`
       ALTER TABLE "lessons" ADD CONSTRAINT "CHK_lessons_transmission_driving_only"
         CHECK (("type" = 'driving') = ("transmission" IS NOT NULL))`);
+    await queryRunner.query(
+      `CREATE TYPE "bookings_transmission_enum" AS ENUM ('manual', 'automatic')`,
+    );
+    await queryRunner.query(
+      `ALTER TABLE "bookings" ADD "transmission" "bookings_transmission_enum"`,
+    );
+    await queryRunner.query(`
+      UPDATE "bookings" b SET "transmission" = 'manual'
+        FROM "lessons" l WHERE l."id" = b."lesson_id" AND l."type" = 'driving'`);
 
     // "Book køretid" under an instructor on campuskoreskole.dk links to ?instructor=<booking_slug>.
     await queryRunner.query(
@@ -56,8 +69,10 @@ export class TransmissionAndEvaluations1796700000000 implements MigrationInterfa
         ('positioning_manoeuvring', 'Placering og manøvrering', 3),
         ('speed_distance', 'Hastighed og afstand', 4),
         ('independence_safety', 'Selvstændighed og trafiksikkerhed', 5)`);
+    // OR REPLACE: TypeORM's dropDatabase() (used by the e2e global setup) drops tables, views and
+    // types but not functions, so a rebuilt test database still has the function from the last run.
     await queryRunner.query(`
-      CREATE FUNCTION "evaluation_areas_fixed_wording"() RETURNS trigger LANGUAGE plpgsql AS $$
+      CREATE OR REPLACE FUNCTION "evaluation_areas_fixed_wording"() RETURNS trigger LANGUAGE plpgsql AS $$
       BEGIN
         RAISE EXCEPTION 'evaluation area % cannot be renamed; create a new area and deactivate this one', OLD.code
           USING ERRCODE = 'check_violation';
@@ -113,6 +128,10 @@ export class TransmissionAndEvaluations1796700000000 implements MigrationInterfa
     await queryRunner.query(
       `ALTER TABLE "lessons" DROP CONSTRAINT "CHK_lessons_transmission_driving_only"`,
     );
+    await queryRunner.query(
+      `ALTER TABLE "bookings" DROP COLUMN "transmission"`,
+    );
+    await queryRunner.query(`DROP TYPE "bookings_transmission_enum"`);
     await queryRunner.query(`ALTER TABLE "lessons" DROP COLUMN "transmission"`);
     await queryRunner.query(`DROP TYPE "lessons_transmission_enum"`);
   }

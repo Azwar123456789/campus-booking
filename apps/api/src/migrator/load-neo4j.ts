@@ -28,16 +28,34 @@ export async function loadNeo4j(
 
     // Remove what no longer exists in Postgres FIRST: Neo4j ends up an exact copy, and a recreated user
     // (new id, same e-mail) cannot collide with its stale node in the unique e-mail constraint.
+    // A relationship is stale when its id is gone OR when the same id now connects other nodes: the
+    // seed reuses ids, and MERGE on the whole pattern would otherwise add a second relationship next
+    // to the old one (found by the validation: 2155 BOOKED in Neo4j vs 2134 bookings in Postgres).
     const ids = {
       users: Object.values(graph.nodesByLabel)
         .flat()
         .map((n) => n.id),
       lessons: graph.lessons.map((l) => l.id),
-      bookings: graph.bookings.map((b) => b.id),
       summaries: graph.summaries.map((s) => s.id),
+      booked: graph.bookings.map((b) => `${b.id}|${b.studentId}|${b.lessonId}`),
+      teaches: graph.lessons.map((l) => `${l.instructorId}|${l.id}`),
+      about: graph.summaries.map((s) => `${s.id}|${s.studentId}`),
+      requestedBy: graph.summaries.map((s) => `${s.id}|${s.requestedBy}`),
     };
     await session.run(
-      'MATCH ()-[b:BOOKED]->() WHERE NOT b.id IN $bookings DELETE b',
+      `MATCH (s)-[b:BOOKED]->(l) WHERE NOT b.id + '|' + s.id + '|' + l.id IN $booked DELETE b`,
+      ids,
+    );
+    await session.run(
+      `MATCH (i)-[t:TEACHES]->(l) WHERE NOT i.id + '|' + l.id IN $teaches DELETE t`,
+      ids,
+    );
+    await session.run(
+      `MATCH (a:AiSummary)-[r:ABOUT]->(s) WHERE NOT a.id + '|' + s.id IN $about DELETE r`,
+      ids,
+    );
+    await session.run(
+      `MATCH (a:AiSummary)-[r:REQUESTED_BY]->(u) WHERE NOT a.id + '|' + u.id IN $requestedBy DELETE r`,
       ids,
     );
     await session.run(
@@ -72,6 +90,7 @@ export async function loadNeo4j(
         graph.nodesByLabel[label],
         `UNWIND $rows AS r
          MERGE (u:User {id: r.id})
+         REMOVE u:Admin:Instructor:Student
          SET u += r, u:${label}`,
         `${label} nodes`,
       );
