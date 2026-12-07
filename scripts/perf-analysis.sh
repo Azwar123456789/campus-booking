@@ -3,7 +3,22 @@
 # analysis from docs/PERFORMANCE.md on the local PostgreSQL 18. Output: .verify/perf-*.txt
 set -euo pipefail
 cd "$(dirname "$0")/.."
-set -a; source .env; set +a
+# Reads KEY=VALUE lines from an env file WITHOUT executing it as shell code: values may contain
+# spaces, & or ? (e.g. MongoDB URIs), which `source .env` would run as commands. One pair of
+# surrounding quotes is removed, as Docker Compose does. Works in macOS' Bash 3.2.
+load_env() {
+  local file=${1:-.env} line key value
+  [ -f "$file" ] || return 0
+  while IFS= read -r line || [ -n "$line" ]; do
+    [[ $line =~ ^[[:space:]]*(#|$) ]] && continue
+    [[ $line =~ ^([A-Za-z_][A-Za-z0-9_]*)=(.*)$ ]] || continue
+    key=${BASH_REMATCH[1]}
+    value=${BASH_REMATCH[2]}
+    if [[ $value =~ ^\"(.*)\"$ ]] || [[ $value =~ ^\'(.*)\'$ ]]; then value=${BASH_REMATCH[1]}; fi
+    export "$key=$value"
+  done <"$file"
+}
+load_env .env
 export DOCKER_CONTEXT=orbstack
 COMPOSE="docker compose --env-file .env -f infra/docker-compose.yml"
 PSQL() { $COMPOSE exec -T db psql -v ON_ERROR_STOP=1 -q "$@"; }

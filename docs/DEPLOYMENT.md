@@ -35,8 +35,18 @@ Server: `Campus-booking-prod`, Hetzner CPX22, Helsinki, `65.108.144.218` / `2a01
    ingen CAA-record, så Let's Encrypt må udstede certifikatet. `booking.` og `app.booking.` (web og mobil) oprettes først til
    afleveringen 18/12.
 5. **Første deploy:** GitHub → Actions → Deploy → Run workflow (eller `gh workflow run deploy.yml`).
-6. **Demodata og NoSQL-kopi** (én gang): `ssh deploy@65.108.144.218 'bash -s' < infra/server/03-first-data.sh`
-7. **Tjek:** `curl https://api.booking.campuskoreskole.dk/api/health` og ressourceforbruget med `infra/server/stats.sh`.
+6. **Demodata og NoSQL-kopi** (én gang): `ssh deploy@65.108.144.218 'bash /opt/campus-booking/03-first-data.sh'`
+7. **Produktionsverifikation** fra Mac'en: `bash scripts/verify-production.sh`. Tjekker DNS (A/AAAA), HTTP → HTTPS,
+   Let's Encrypt-certifikat, security headers, at port 3000/5432/27017/7474/7687 er lukkede udefra, login, 401/403,
+   at AI er slået fra, samme lektioner og fremskridt fra Postgres, MongoDB og Neo4j, booking + aflysning i alle tre,
+   migratorens validering på serveren, backup og ressourceforbrug. Resultat i `.verify/prod-*.log`.
+
+**Status 2026-12-07:** trin 1–4 udført af udvikleren (bootstrap, root-login slået fra og verificeret, deploy-nøgle,
+hemmeligheder på serveren, fem GitHub Secrets, DNS A + AAAA verificeret). `ACME_EMAIL` = info@campuskoreskole.dk.
+
+**Serverens `.env` læses aldrig som shell-kode.** Scripts bruger `load_env`, der kun læser `KEY=VALUE`-linjer. `source .env`
+ville køre værdier med mellemrum eller `&` (MongoDB-URI'er) som kommandoer; fundet ved gennemgangen før første deploy.
+MongoDB og Neo4j styres af Compose' egen `COMPOSE_PROFILES=nosql` (ældre `DEPLOY_PROFILES=--profile nosql` forstås stadig).
 
 **Hetzner Cloud Firewall:** kontrollér i Hetzner Console → Firewalls, at `campus-booking-firewall` står under "Applied to"
 med serveren. `ufw` på serveren åbner de samme porte, så serveren er beskyttet, også hvis firewallen ikke er tilknyttet.

@@ -58,6 +58,7 @@ jobs:
       - name: Copy compose files and scripts
         run: |
           scp infra/docker-compose.prod.yml infra/Caddyfile infra/deploy-on-server.sh scripts/db-backup.sh infra/server/stats.sh \
+            infra/server/03-first-data.sh infra/server/04-check.sh \
             ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/opt/campus-booking/
           scp infra/mongo/init-replica-and-users.js \
             ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/opt/campus-booking/mongo/
@@ -72,4 +73,4 @@ jobs:
           docker logout ghcr.io
           EOS
       - name: Health check
-        run: curl --fail --retry 10 --retry-delay 5 https://${{ secrets.API_DOMAIN }}/api/health
+        run: curl --fail --silent --show-error --retry 24 --retry-delay 5 --retry-all-errors https://${{ secrets.API_DOMAIN }}/api/health
