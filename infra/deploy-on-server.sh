@@ -3,11 +3,33 @@
 # backup → pull → roles → migrations → start. Every step stops the deploy if it fails.
 set -euo pipefail
 cd /opt/campus-booking
-set -a; source .env; set +a
+# Reads KEY=VALUE lines from an env file WITHOUT executing it as shell code: values may contain
+# spaces, & or ? (e.g. MongoDB URIs), which `source .env` would run as commands. One pair of
+# surrounding quotes is removed, as Docker Compose does. Works in macOS' Bash 3.2.
+load_env() {
+  local file=${1:-.env} line key value
+  [ -f "$file" ] || return 0
+  while IFS= read -r line || [ -n "$line" ]; do
+    [[ $line =~ ^[[:space:]]*(#|$) ]] && continue
+    [[ $line =~ ^([A-Za-z_][A-Za-z0-9_]*)=(.*)$ ]] || continue
+    key=${BASH_REMATCH[1]}
+    value=${BASH_REMATCH[2]}
+    if [[ $value =~ ^\"(.*)\"$ ]] || [[ $value =~ ^\'(.*)\'$ ]]; then value=${BASH_REMATCH[1]}; fi
+    export "$key=$value"
+  done <"$file"
+}
+load_env .env
 DC="docker compose -f docker-compose.prod.yml --env-file .env"
-PROFILES=${DEPLOY_PROFILES:-}   # e.g. "--profile nosql"
+# MongoDB and Neo4j run when COMPOSE_PROFILES=nosql (Docker Compose's own setting). Older server .env
+# files used DEPLOY_PROFILES="--profile nosql"; that is still understood.
+if [ -z "${COMPOSE_PROFILES:-}" ] && [[ "${DEPLOY_PROFILES:-}" == *nosql* ]]; then
+  export COMPOSE_PROFILES=nosql
+fi
+NOSQL=false
+[[ ",${COMPOSE_PROFILES:-}," == *,nosql,* ]] && NOSQL=true
 
-$DC $PROFILES up -d --wait db ${PROFILES:+mongo neo4j}
+$DC up -d --wait db
+if $NOSQL; then $DC up -d --wait mongo neo4j; fi
 # 1. Backup before any migration: a failed migration can be restored (ADR-022).
 if $DC exec -T db psql -U "$DATABASE_ADMIN_USER" -d "$DATABASE_NAME" -Atc "SELECT to_regclass('public.users')" | grep -q users; then
   BACKUP_WORKDIR=/opt/campus-booking COMPOSE_FILE=docker-compose.prod.yml BACKUP_DIR=/opt/campus-booking/backups bash ./db-backup.sh
@@ -24,5 +46,5 @@ $DC run --rm --no-deps -e DATABASE_ADMIN_USER -e DATABASE_ADMIN_PASSWORD -e DATA
   -e DATABASE_MIGRATOR_PASSWORD -e DATABASE_READONLY_USER -e DATABASE_READONLY_PASSWORD \
   api node apps/api/dist/database/roles.js
 # 4. Start the new version; Caddy waits for the API's health check.
-$DC $PROFILES up -d --wait
+$DC up -d --wait
 $DC ps

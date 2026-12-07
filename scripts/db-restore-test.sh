@@ -3,7 +3,22 @@
 # Restores the newest dump into a scratch database and compares row counts with the live database.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-set -a; [ -f .env ] && source .env; set +a
+# Reads KEY=VALUE lines from an env file WITHOUT executing it as shell code: values may contain
+# spaces, & or ? (e.g. MongoDB URIs), which `source .env` would run as commands. One pair of
+# surrounding quotes is removed, as Docker Compose does. Works in macOS' Bash 3.2.
+load_env() {
+  local file=${1:-.env} line key value
+  [ -f "$file" ] || return 0
+  while IFS= read -r line || [ -n "$line" ]; do
+    [[ $line =~ ^[[:space:]]*(#|$) ]] && continue
+    [[ $line =~ ^([A-Za-z_][A-Za-z0-9_]*)=(.*)$ ]] || continue
+    key=${BASH_REMATCH[1]}
+    value=${BASH_REMATCH[2]}
+    if [[ $value =~ ^\"(.*)\"$ ]] || [[ $value =~ ^\'(.*)\'$ ]]; then value=${BASH_REMATCH[1]}; fi
+    export "$key=$value"
+  done <"$file"
+}
+load_env .env
 FILE=${COMPOSE_FILE:-infra/docker-compose.yml}
 DIR=${BACKUP_DIR:-backups}
 DUMP=$(ls -t "$DIR"/campus_booking-*.dump | head -1)

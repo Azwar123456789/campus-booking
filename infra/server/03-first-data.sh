@@ -5,7 +5,23 @@
 # it to MongoDB and Neo4j with the migrator. Then shows resource usage.
 set -euo pipefail
 cd /opt/campus-booking
-set -a; source .env; set +a
+# Reads KEY=VALUE lines from an env file WITHOUT executing it as shell code: values may contain
+# spaces, & or ? (e.g. MongoDB URIs), which `source .env` would run as commands. One pair of
+# surrounding quotes is removed, as Docker Compose does. Works in macOS' Bash 3.2.
+load_env() {
+  local file=${1:-.env} line key value
+  [ -f "$file" ] || return 0
+  while IFS= read -r line || [ -n "$line" ]; do
+    [[ $line =~ ^[[:space:]]*(#|$) ]] && continue
+    [[ $line =~ ^([A-Za-z_][A-Za-z0-9_]*)=(.*)$ ]] || continue
+    key=${BASH_REMATCH[1]}
+    value=${BASH_REMATCH[2]}
+    if [[ $value =~ ^\"(.*)\"$ ]] || [[ $value =~ ^\'(.*)\'$ ]]; then value=${BASH_REMATCH[1]}; fi
+    export "$key=$value"
+  done <"$file"
+}
+load_env .env
+if [ -z "${COMPOSE_PROFILES:-}" ] && [[ "${DEPLOY_PROFILES:-}" == *nosql* ]]; then export COMPOSE_PROFILES=nosql; fi
 DC="docker compose -f docker-compose.prod.yml --env-file .env"
 $DC run --rm --no-deps -e DATABASE_MIGRATOR_USER -e DATABASE_MIGRATOR_PASSWORD -e SEED_DEMO_PASSWORD \
   api node apps/api/dist/database/seed.js
