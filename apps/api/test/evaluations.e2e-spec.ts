@@ -62,9 +62,11 @@ describe('Evaluations and booking portal (e2e)', () => {
         transmission,
       ],
     );
+    // As BookingsService does: a driving booking records the gear type the student drives in.
     const [booking]: { id: string }[] = await db.query(
-      `INSERT INTO bookings (lesson_id, student_id, status) VALUES ($1, $2, $3) RETURNING id`,
-      [lesson.id, ids.anna, bookingStatus],
+      `INSERT INTO bookings (lesson_id, student_id, status, transmission)
+       VALUES ($1, $2, $3, $4) RETURNING id`,
+      [lesson.id, ids.anna, bookingStatus, transmission],
     );
     return booking.id;
   };
