@@ -26,6 +26,33 @@ export async function loadNeo4j(
       await session.run(statement);
     }
 
+    // Remove what no longer exists in Postgres FIRST: Neo4j ends up an exact copy, and a recreated user
+    // (new id, same e-mail) cannot collide with its stale node in the unique e-mail constraint.
+    const ids = {
+      users: Object.values(graph.nodesByLabel)
+        .flat()
+        .map((n) => n.id),
+      lessons: graph.lessons.map((l) => l.id),
+      bookings: graph.bookings.map((b) => b.id),
+      summaries: graph.summaries.map((s) => s.id),
+    };
+    await session.run(
+      'MATCH ()-[b:BOOKED]->() WHERE NOT b.id IN $bookings DELETE b',
+      ids,
+    );
+    await session.run(
+      'MATCH (l:Lesson) WHERE NOT l.id IN $lessons DETACH DELETE l',
+      ids,
+    );
+    await session.run(
+      'MATCH (a:AiSummary) WHERE NOT a.id IN $summaries DETACH DELETE a',
+      ids,
+    );
+    await session.run(
+      'MATCH (u:User) WHERE NOT u.id IN $users DETACH DELETE u',
+      ids,
+    );
+
     const batches = async (
       rows: Record<string, unknown>[],
       cypher: string,
@@ -81,32 +108,6 @@ export async function loadNeo4j(
        MERGE (a)-[:ABOUT]->(s)
        MERGE (a)-[:REQUESTED_BY]->(by)`,
       'AiSummary nodes',
-    );
-
-    // Remove what no longer exists in Postgres, so Neo4j is an exact copy.
-    const ids = {
-      users: Object.values(graph.nodesByLabel)
-        .flat()
-        .map((n) => n.id),
-      lessons: graph.lessons.map((l) => l.id),
-      bookings: graph.bookings.map((b) => b.id),
-      summaries: graph.summaries.map((s) => s.id),
-    };
-    await session.run(
-      'MATCH ()-[b:BOOKED]->() WHERE NOT b.id IN $bookings DELETE b',
-      ids,
-    );
-    await session.run(
-      'MATCH (l:Lesson) WHERE NOT l.id IN $lessons DETACH DELETE l',
-      ids,
-    );
-    await session.run(
-      'MATCH (a:AiSummary) WHERE NOT a.id IN $summaries DETACH DELETE a',
-      ids,
-    );
-    await session.run(
-      'MATCH (u:User) WHERE NOT u.id IN $users DETACH DELETE u',
-      ids,
     );
   } finally {
     await session.close();

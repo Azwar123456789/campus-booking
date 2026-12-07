@@ -46,7 +46,8 @@ step perf bash scripts/perf-analysis.sh
 step backup bash scripts/db-backup.sh
 step restore-test bash scripts/db-restore-test.sh
 step image docker build --platform linux/amd64 -f apps/api/Dockerfile -t campus-booking-api:verify .
-step audit npm audit --omit=dev
+# Fails only on high/critical findings in what runs in production; moderate findings are assessed in SECURITY.md.
+step audit npm audit --omit=dev --audit-level=high
 
 date >>"$OUT/summary.txt"
 echo

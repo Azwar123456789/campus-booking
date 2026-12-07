@@ -1,4 +1,4 @@
-import type { AnyBulkWriteOperation, Db, Document } from 'mongodb';
+import type { AnyBulkWriteOperation, Db, Document, Filter } from 'mongodb';
 import {
   COLLECTIONS,
   type AiSummaryDocument,
@@ -11,7 +11,8 @@ const BATCH = 500;
 /**
  * Step 5a "Insert in MongoDB collections". Idempotent: replaceOne with upsert on the Postgres id,
  * so running the migrator twice gives the same result. Documents whose id no longer exists in
- * Postgres are removed, so MongoDB ends up as an exact copy.
+ * Postgres are removed FIRST: MongoDB ends up as an exact copy, and a recreated user (new id, same
+ * e-mail) cannot collide with its stale copy in the unique e-mail index (found by the NoSQL test).
  */
 export async function loadMongo(
   db: Db,
@@ -60,22 +61,22 @@ async function upsertAll<T extends Document & { _id: string }>(
   log: (message: string) => void,
 ): Promise<void> {
   const collection = db.collection<T>(name);
-  for (let i = 0; i < docs.length; i += BATCH) {
-    const ops = docs.slice(i, i + BATCH).map(
-      (doc) =>
-        ({
-          replaceOne: {
-            filter: { _id: doc._id },
-            replacement: doc,
-            upsert: true,
-          },
-        }) as AnyBulkWriteOperation<T>,
-    );
-    await collection.bulkWrite(ops, { ordered: false });
-  }
   const removed = await collection.deleteMany({
     _id: { $nin: docs.map((d) => d._id) },
-  } as never);
+  } as Filter<T>);
+  for (let i = 0; i < docs.length; i += BATCH) {
+    const ops: AnyBulkWriteOperation<T>[] = docs
+      .slice(i, i + BATCH)
+      .map((doc) => ({
+        replaceOne: {
+          // The driver cannot prove that { _id } is a valid Filter for a generic T, so we state it.
+          filter: { _id: doc._id } as Filter<T>,
+          replacement: doc,
+          upsert: true,
+        },
+      }));
+    await collection.bulkWrite(ops, { ordered: false });
+  }
   log(
     `MongoDB ${name}: ${docs.length} upserted, ${removed.deletedCount} removed`,
   );

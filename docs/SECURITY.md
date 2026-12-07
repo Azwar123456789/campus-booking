@@ -43,3 +43,12 @@ Gennemgang efter tjeklisten i *Database Security* (s. 45–46):
 Den letteste vej ind er en fejl i API'et. Derfor betyder app-loginnets begrænsninger mest: selv med fuld kontrol over API'et
 kan en angriber ikke slette data, ændre skemaet eller nå operativsystemet.
 
+## Afhængigheder (`npm audit`, 2026-12-07)
+
+| Fund | Pakke og vej ind | Vurdering | Handling |
+| --- | --- | --- | --- |
+| Critical: kommando-/argumentinjektion **på Windows** ([GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m) m.fl.) | `cross-spawn` 7.0.6 via eslint, jest, expo og i produktion via `typeorm` → `glob` → `foreground-child` | Kræver Windows og angriberstyrede argumenter. Serveren kører Linux, og argumenterne er vores egne | Rettet med `npm audit fix` (ingen `--force`, kun versioner inden for de tilladte intervaller) |
+| Moderate: `glob` ≤ 14.0.5, `minimatch` 7–11 (DoS ved mønstre, ignore-bypass) | `typeorm` 0.3.31 (produktion), `@expo/fingerprint` (mobilens build-værktøj) | Kræver, at en angriber styrer glob-mønstrene. TypeORM bruger kun vores eget mønster til migrations | Accepteret. Rettelsen kræver TypeORM 1.x (breaking); `npm audit fix --force` bruges ikke. Revurderes ved næste TypeORM-opgradering |
+
+CI og `verify-db-exam.sh` fejler på high/critical i produktionsafhængigheder (`npm audit --omit=dev --audit-level=high`).
+
