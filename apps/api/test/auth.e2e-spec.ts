@@ -63,7 +63,9 @@ describe('Auth and booking endpoints (e2e)', () => {
   });
 
   beforeEach(async () => {
-    await db.query('TRUNCATE bookings, lessons, student_profiles, users');
+    await db.query(
+      'TRUNCATE ai_student_summaries, bookings, lessons, student_profiles, users',
+    );
     const instructorId = await insertUser('teacher@example.com', 'instructor');
     await insertUser('student@example.com', 'student');
     await insertUser('student2@example.com', 'student');

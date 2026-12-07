@@ -58,6 +58,10 @@ erDiagram
 ikke har tomme kolonner. Fremskridt gemmes ikke, men beregnes ud fra `bookings` med status `completed`
 (ingen afledte data, der kan blive forkerte).
 
+**Tilføjet 2026-12-07 (ADR-029, ADR-030):** `bookings.instructor_note`, viewet `student_progress` og tabellen
+`ai_student_summaries` (`id`, `student_id` FK, `requested_by` FK, `provider`, `model`, `summary`, `source_lesson_count`,
+`created_at`). Se migrationen `LessonNotesProgressAi`.
+
 ## Constraints – databasen som sidste forsvarslinje
 
 | Navn | Type | Regel | Postgres-fejlkode |
@@ -72,6 +76,8 @@ ikke har tomme kolonner. Fremskridt gemmes ikke, men beregnes ud fra `bookings` 
 | `CHK_bookings_cancelled_at_matches_status` | CHECK | `cancelled_at` er sat, hvis og kun hvis status er `cancelled` | 23514 |
 | `FK_*` | FOREIGN KEY, `ON DELETE RESTRICT` | Ingen bookinger eller lektioner uden eksisterende brugere og lektioner | 23503 |
 | `CHK_student_profiles_goals_non_negative` | CHECK | Mål kan ikke være negative | 23514 |
+| `CHK_bookings_note_after_lesson` | CHECK | Lærernote kun på `completed` eller `no_show` | 23514 |
+| `CHK_ai_student_summaries_summary_length` | CHECK | AI-tekst 1–4000 tegn | 23514 |
 
 Alle constraints er dækket af tests i `apps/api/test/database-constraints.e2e-spec.ts`.
 Elevens egne overlap og `capacity` for teorihold håndhæves i bookingtransaktionen på Dag 4 (ADR-016).

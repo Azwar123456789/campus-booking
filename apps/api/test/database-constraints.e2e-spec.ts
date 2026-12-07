@@ -64,7 +64,9 @@ describe('Database constraints (e2e)', () => {
   });
 
   beforeEach(async () => {
-    await db.query('TRUNCATE bookings, lessons, student_profiles, users');
+    await db.query(
+      'TRUNCATE ai_student_summaries, bookings, lessons, student_profiles, users',
+    );
     instructorId = await insertUser('instructor@example.com', 'instructor');
     studentId = await insertUser('student@example.com', 'student');
   });

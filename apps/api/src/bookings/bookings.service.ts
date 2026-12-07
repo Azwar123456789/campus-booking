@@ -6,6 +6,7 @@ import {
 } from '@campus-booking/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
+import { isPostgresError, PgError } from '../common/postgres-errors';
 import { Lesson } from '../lessons/entities/lesson.entity';
 import { User } from '../users/entities/user.entity';
 import { BookingError, BookingErrorCode } from './booking-errors';
@@ -13,8 +14,6 @@ import { BOOKING_RULES, type BookingRules } from './booking-rules';
 import { Booking } from './entities/booking.entity';
 
 const HOUR_MS = 60 * 60 * 1000;
-/** Postgres SQLSTATE for unique_violation. */
-const UNIQUE_VIOLATION = '23505';
 
 /**
  * The booking engine (ADR-006, ADR-007, ADR-016, ADR-018).
@@ -127,7 +126,7 @@ export class BookingsService {
         );
       } catch (error) {
         // Should be unreachable because of the locks; the index is the safety net.
-        if (isPostgresError(error, UNIQUE_VIOLATION)) {
+        if (isPostgresError(error, PgError.UniqueViolation)) {
           throw new BookingError(
             BookingErrorCode.AlreadyBooked,
             'You have already booked this lesson',
@@ -233,13 +232,4 @@ export class BookingsService {
     );
     return Number(rows[0].count);
   }
-}
-
-function isPostgresError(error: unknown, code: string): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    error.code === code
-  );
 }

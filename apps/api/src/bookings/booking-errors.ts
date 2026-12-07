@@ -1,8 +1,8 @@
 /**
- * Business-rule violations raised by the booking service.
+ * Business-rule violations raised by the services (bookings, lessons, progress, AI).
  *
- * The service knows nothing about HTTP (CLAUDE.md). The controller layer maps each code to a
- * status code: NOT_FOUND -> 404, NOT_A_STUDENT -> 403, everything else -> 409 Conflict.
+ * Services know nothing about HTTP (CLAUDE.md). BookingErrorFilter maps each code to a status code:
+ * not found -> 404, not allowed -> 403, invalid input -> 400, AI down -> 503, the rest -> 409 Conflict.
  */
 export const BookingErrorCode = {
   StudentNotFound: 'STUDENT_NOT_FOUND',
@@ -17,6 +17,18 @@ export const BookingErrorCode = {
   MaxActiveDriving: 'MAX_ACTIVE_DRIVING',
   NotCancellable: 'NOT_CANCELLABLE',
   CancellationTooLate: 'CANCELLATION_TOO_LATE',
+  // Lessons (ADR-029)
+  NotYourLesson: 'NOT_YOUR_LESSON',
+  InstructorNotFound: 'INSTRUCTOR_NOT_FOUND',
+  InstructorOverlap: 'INSTRUCTOR_OVERLAP',
+  InvalidLesson: 'INVALID_LESSON',
+  LessonNotCompletable: 'LESSON_NOT_COMPLETABLE',
+  LessonNotCancellable: 'LESSON_NOT_CANCELLABLE',
+  NoteNotAllowed: 'NOTE_NOT_ALLOWED',
+  // Progress and AI (ADR-030)
+  AiDisabled: 'AI_DISABLED',
+  AiUnavailable: 'AI_UNAVAILABLE',
+  NothingToSummarize: 'NOTHING_TO_SUMMARIZE',
 } as const;
 export type BookingErrorCode =
   (typeof BookingErrorCode)[keyof typeof BookingErrorCode];

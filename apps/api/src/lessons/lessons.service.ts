@@ -1,0 +1,383 @@
+import {
+  BookingStatus,
+  LessonStatus,
+  LessonType,
+  Role,
+} from '@campus-booking/shared';
+import { Injectable } from '@nestjs/common';
+import { DataSource, EntityManager } from 'typeorm';
+import type { AuthUser } from '../auth/auth-user';
+import { BookingError, BookingErrorCode } from '../bookings/booking-errors';
+import { Booking } from '../bookings/entities/booking.entity';
+import type { Page } from '../common/pagination';
+import { isPostgresError, PgError } from '../common/postgres-errors';
+import { User } from '../users/entities/user.entity';
+import { CompleteLessonDto } from './dto/complete-lesson.dto';
+import { CreateLessonDto } from './dto/create-lesson.dto';
+import { ListLessonsQuery } from './dto/list-lessons.query';
+import { Lesson } from './entities/lesson.entity';
+import type {
+  CompletionResult,
+  LessonCancellationResult,
+  LessonView,
+  ParticipantView,
+} from './lesson-views';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const DEFAULT_PERIOD_DAYS = 14;
+const MAX_PERIOD_DAYS = 92;
+
+interface LessonRow {
+  id: string;
+  type: LessonType;
+  status: LessonStatus;
+  starts_at: Date;
+  ends_at: Date;
+  capacity: number;
+  location: string | null;
+  instructor_id: string;
+  first_name: string;
+  last_name: string;
+  booked_count: number;
+  total: number;
+}
+
+/**
+ * Lessons: the calendar students book from and the instructor's own schedule (ADR-029).
+ *
+ * The list is written as one parameterised SQL statement, because it is the query the index
+ * analysis is about (docs/PERFORMANCE.md): you can copy it into DataGrip and EXPLAIN it as it is.
+ */
+@Injectable()
+export class LessonsService {
+  constructor(private readonly dataSource: DataSource) {}
+
+  async list(
+    user: AuthUser,
+    query: ListLessonsQuery,
+    now: Date = new Date(),
+  ): Promise<Page<LessonView>> {
+    let from = query.from ? new Date(query.from) : now;
+    // Students only see lessons they could still book: scheduled and in the future.
+    if (user.role === Role.Student && from < now) from = now;
+    const to = query.to
+      ? new Date(query.to)
+      : new Date(from.getTime() + DEFAULT_PERIOD_DAYS * DAY_MS);
+    if (
+      to <= from ||
+      to.getTime() - from.getTime() > MAX_PERIOD_DAYS * DAY_MS
+    ) {
+      throw new BookingError(
+        BookingErrorCode.InvalidLesson,
+        `"to" must be after "from" and at most ${MAX_PERIOD_DAYS} days later`,
+      );
+    }
+    const status =
+      user.role === Role.Student ? LessonStatus.Scheduled : query.status;
+
+    const params: unknown[] = [from, to];
+    const where = [`l.starts_at >= $1`, `l.starts_at < $2`];
+    const add = (sql: string, value: unknown) => {
+      params.push(value);
+      where.push(sql.replace('?', `$${params.length}`));
+    };
+    if (status) add('l.status = ?', status);
+    if (query.type) add('l.type = ?', query.type);
+    if (query.instructorId) add('l.instructor_id = ?', query.instructorId);
+    if (query.onlyAvailable) where.push('coalesce(bc.booked, 0) < l.capacity');
+    params.push(query.limit, (query.page - 1) * query.limit);
+
+    // count(*) OVER () is computed before LIMIT, so one round trip gives both the page and the total.
+    const rows: LessonRow[] = await this.dataSource.query(
+      `SELECT l.id, l.type, l.status, l.starts_at, l.ends_at, l.capacity, l.location,
+              l.instructor_id, u.first_name, u.last_name,
+              coalesce(bc.booked, 0)::int AS booked_count,
+              count(*) OVER ()::int AS total
+         FROM lessons l
+         JOIN users u ON u.id = l.instructor_id
+         LEFT JOIN LATERAL (
+           SELECT count(*) AS booked
+             FROM bookings b
+            WHERE b.lesson_id = l.id AND b.status = 'booked'
+         ) bc ON true
+        WHERE ${where.join(' AND ')}
+        ORDER BY l.starts_at, l.id
+        LIMIT $${params.length - 1} OFFSET $${params.length}`,
+      params,
+    );
+    return {
+      items: rows.map(toLessonView),
+      page: query.page,
+      limit: query.limit,
+      total: rows[0]?.total ?? 0,
+    };
+  }
+
+  async create(user: AuthUser, dto: CreateLessonDto): Promise<LessonView> {
+    const instructorId = user.role === Role.Admin ? dto.instructorId : user.id;
+    if (!instructorId) {
+      throw new BookingError(
+        BookingErrorCode.InvalidLesson,
+        'Admins must give instructorId',
+      );
+    }
+    const instructor = await this.dataSource.getRepository(User).findOne({
+      where: { id: instructorId, role: Role.Instructor, isActive: true },
+    });
+    if (!instructor) {
+      throw new BookingError(
+        BookingErrorCode.InstructorNotFound,
+        'Instructor not found',
+      );
+    }
+    try {
+      const lesson = await this.dataSource.getRepository(Lesson).save({
+        type: dto.type,
+        instructorId,
+        startsAt: new Date(dto.startsAt),
+        endsAt: new Date(dto.endsAt),
+        capacity: dto.capacity,
+        location: dto.location ?? null,
+      });
+      return toLessonView({
+        id: lesson.id,
+        type: lesson.type,
+        status: LessonStatus.Scheduled,
+        starts_at: lesson.startsAt,
+        ends_at: lesson.endsAt,
+        capacity: lesson.capacity,
+        location: lesson.location,
+        instructor_id: instructor.id,
+        first_name: instructor.firstName,
+        last_name: instructor.lastName,
+        booked_count: 0,
+        total: 1,
+      });
+    } catch (error) {
+      // The database is the last line of defence (DATABASE.md, Constraints).
+      if (isPostgresError(error, PgError.ExclusionViolation)) {
+        throw new BookingError(
+          BookingErrorCode.InstructorOverlap,
+          'The instructor already has a lesson at that time',
+        );
+      }
+      if (isPostgresError(error, PgError.CheckViolation)) {
+        throw new BookingError(
+          BookingErrorCode.InvalidLesson,
+          'Invalid lesson: check the times and that a driving lesson has capacity 1',
+        );
+      }
+      throw error;
+    }
+  }
+
+  /** Participants of one lesson, for its instructor or an admin. */
+  async participants(
+    user: AuthUser,
+    lessonId: string,
+  ): Promise<ParticipantView[]> {
+    const lesson = await this.findOwnLesson(this.dataSource, user, lessonId);
+    const rows: {
+      id: string;
+      status: BookingStatus;
+      booked_at: Date;
+      instructor_note: string | null;
+      student_id: string;
+      first_name: string;
+      last_name: string;
+    }[] = await this.dataSource.query(
+      `SELECT b.id, b.status, b.booked_at, b.instructor_note,
+              u.id AS student_id, u.first_name, u.last_name
+         FROM bookings b JOIN users u ON u.id = b.student_id
+        WHERE b.lesson_id = $1
+        ORDER BY u.last_name, u.first_name`,
+      [lesson.id],
+    );
+    return rows.map((r) => ({
+      bookingId: r.id,
+      status: r.status,
+      bookedAt: r.booked_at.toISOString(),
+      instructorNote: r.instructor_note,
+      student: {
+        id: r.student_id,
+        firstName: r.first_name,
+        lastName: r.last_name,
+      },
+    }));
+  }
+
+  /**
+   * Marks a lesson as held. ONE transaction over two tables (Transactions exercise 9): the lesson
+   * becomes `completed` and every active booking becomes `completed` or `no_show`. If anything
+   * fails, nothing changes, so progress can never count a lesson that is not completed.
+   */
+  async complete(
+    user: AuthUser,
+    lessonId: string,
+    dto: CompleteLessonDto,
+    now: Date = new Date(),
+  ): Promise<CompletionResult> {
+    return this.dataSource.transaction(async (manager) => {
+      // Lock the lesson first, so a booking cannot slip in while we close it.
+      const lesson = await this.findOwnLesson(manager, user, lessonId, true);
+      if (lesson.status !== LessonStatus.Scheduled) {
+        throw new BookingError(
+          BookingErrorCode.LessonNotCompletable,
+          'Only scheduled lessons can be completed',
+        );
+      }
+      if (lesson.startsAt.getTime() > now.getTime()) {
+        throw new BookingError(
+          BookingErrorCode.LessonNotCompletable,
+          'A lesson cannot be completed before it has started',
+        );
+      }
+      await manager.update(
+        Lesson,
+        { id: lesson.id },
+        {
+          status: LessonStatus.Completed,
+        },
+      );
+      // For UPDATE, TypeORM returns [rows, affectedCount]; RETURNING gives the new statuses.
+      const [updated] = await manager.query<
+        [{ status: BookingStatus }[], number]
+      >(
+        `UPDATE bookings
+            SET status = CASE WHEN student_id = ANY($2::uuid[])
+                              THEN 'no_show'::bookings_status_enum
+                              ELSE 'completed'::bookings_status_enum END
+          WHERE lesson_id = $1 AND status = 'booked'
+          RETURNING status`,
+        [lesson.id, dto.noShowStudentIds ?? []],
+      );
+      return {
+        lessonId: lesson.id,
+        completed: updated.filter((r) => r.status === BookingStatus.Completed)
+          .length,
+        noShow: updated.filter((r) => r.status === BookingStatus.NoShow).length,
+      };
+    });
+  }
+
+  /** Cancels a lesson that has not started, and every active booking on it, in one transaction. */
+  async cancel(
+    user: AuthUser,
+    lessonId: string,
+    now: Date = new Date(),
+  ): Promise<LessonCancellationResult> {
+    return this.dataSource.transaction(async (manager) => {
+      const lesson = await this.findOwnLesson(manager, user, lessonId, true);
+      if (
+        lesson.status !== LessonStatus.Scheduled ||
+        lesson.startsAt.getTime() <= now.getTime()
+      ) {
+        throw new BookingError(
+          BookingErrorCode.LessonNotCancellable,
+          'Only scheduled lessons that have not started can be cancelled',
+        );
+      }
+      await manager.update(
+        Lesson,
+        { id: lesson.id },
+        {
+          status: LessonStatus.Cancelled,
+        },
+      );
+      const result = await manager.update(
+        Booking,
+        { lessonId: lesson.id, status: BookingStatus.Booked },
+        { status: BookingStatus.Cancelled, cancelledAt: now },
+      );
+      return { lessonId: lesson.id, cancelledBookings: result.affected ?? 0 };
+    });
+  }
+
+  /** The instructor's feedback on one student's lesson; it feeds the AI summary (ADR-030). */
+  async setNote(
+    user: AuthUser,
+    lessonId: string,
+    bookingId: string,
+    note: string,
+  ): Promise<ParticipantView> {
+    const lesson = await this.findOwnLesson(this.dataSource, user, lessonId);
+    const booking = await this.dataSource.getRepository(Booking).findOne({
+      where: { id: bookingId, lessonId: lesson.id },
+      relations: { student: true },
+    });
+    if (!booking) {
+      throw new BookingError(
+        BookingErrorCode.BookingNotFound,
+        'Booking not found',
+      );
+    }
+    if (
+      booking.status !== BookingStatus.Completed &&
+      booking.status !== BookingStatus.NoShow
+    ) {
+      throw new BookingError(
+        BookingErrorCode.NoteNotAllowed,
+        'Notes can only be written after the lesson has been completed',
+      );
+    }
+    await this.dataSource
+      .getRepository(Booking)
+      .update({ id: booking.id }, { instructorNote: note });
+    return {
+      bookingId: booking.id,
+      status: booking.status,
+      bookedAt: booking.bookedAt.toISOString(),
+      instructorNote: note,
+      student: {
+        id: booking.student.id,
+        firstName: booking.student.firstName,
+        lastName: booking.student.lastName,
+      },
+    };
+  }
+
+  /** Loads a lesson the user may manage: their own as instructor, any as admin. */
+  private async findOwnLesson(
+    source: DataSource | EntityManager,
+    user: AuthUser,
+    lessonId: string,
+    lock = false,
+  ): Promise<Lesson> {
+    const lesson = await source.getRepository(Lesson).findOne({
+      where: { id: lessonId },
+      ...(lock ? { lock: { mode: 'pessimistic_write' as const } } : {}),
+    });
+    if (!lesson) {
+      throw new BookingError(
+        BookingErrorCode.LessonNotFound,
+        'Lesson not found',
+      );
+    }
+    if (user.role !== Role.Admin && lesson.instructorId !== user.id) {
+      throw new BookingError(
+        BookingErrorCode.NotYourLesson,
+        'Only the lesson’s instructor or an admin can do this',
+      );
+    }
+    return lesson;
+  }
+}
+
+function toLessonView(row: LessonRow): LessonView {
+  return {
+    id: row.id,
+    type: row.type,
+    status: row.status,
+    startsAt: row.starts_at.toISOString(),
+    endsAt: row.ends_at.toISOString(),
+    capacity: row.capacity,
+    bookedCount: row.booked_count,
+    seatsLeft: Math.max(row.capacity - row.booked_count, 0),
+    location: row.location,
+    instructor: {
+      id: row.instructor_id,
+      firstName: row.first_name,
+      lastName: row.last_name,
+    },
+  };
+}

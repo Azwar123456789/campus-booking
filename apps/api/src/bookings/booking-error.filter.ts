@@ -12,6 +12,11 @@ const STATUS_BY_CODE: Partial<Record<BookingErrorCode, HttpStatus>> = {
   [BookingErrorCode.LessonNotFound]: HttpStatus.NOT_FOUND,
   [BookingErrorCode.BookingNotFound]: HttpStatus.NOT_FOUND,
   [BookingErrorCode.NotAStudent]: HttpStatus.FORBIDDEN,
+  [BookingErrorCode.NotYourLesson]: HttpStatus.FORBIDDEN,
+  [BookingErrorCode.InstructorNotFound]: HttpStatus.BAD_REQUEST,
+  [BookingErrorCode.InvalidLesson]: HttpStatus.BAD_REQUEST,
+  [BookingErrorCode.AiDisabled]: HttpStatus.SERVICE_UNAVAILABLE,
+  [BookingErrorCode.AiUnavailable]: HttpStatus.SERVICE_UNAVAILABLE,
 };
 
 /**

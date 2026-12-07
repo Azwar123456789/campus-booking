@@ -1,12 +1,19 @@
 import { join } from 'node:path';
 import { DataSourceOptions } from 'typeorm';
+import { AiStudentSummary } from '../ai/entities/ai-student-summary.entity';
 import { Booking } from '../bookings/entities/booking.entity';
 import { EnvironmentVariables } from '../config/env.validation';
 import { Lesson } from '../lessons/entities/lesson.entity';
 import { StudentProfile } from '../users/entities/student-profile.entity';
 import { User } from '../users/entities/user.entity';
 
-export const ENTITIES = [User, StudentProfile, Lesson, Booking];
+export const ENTITIES = [
+  User,
+  StudentProfile,
+  Lesson,
+  Booking,
+  AiStudentSummary,
+];
 
 type DatabaseEnv = Pick<
   EnvironmentVariables,

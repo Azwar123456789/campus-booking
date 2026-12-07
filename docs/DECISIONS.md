@@ -286,3 +286,23 @@ der overtager API'et, slette tabeller og med `COPY ... TO PROGRAM` køre kommand
 **Konsekvens:** To connection strings i produktion. Testene beviser rettighederne (`test/privileges.e2e-spec.ts`), og bookingtestene
 kører servicen med app-login, så `SELECT ... FOR UPDATE` er vist at virke med de begrænsede rettigheder.
 
+## ADR-029 – Lektionsmodul: liste, gennemførelse, noter og fremskridt
+**Status:** Besluttet 2026-12-07.
+**Beslutning:**
+- `GET /api/lessons` er altid pagineret (`limit` max 100) og filtrerer på periode (max 92 dage), type, status, lærer og
+  ledige pladser. Elever ser kun planlagte, fremtidige lektioner. Listen er én parametriseret SQL-sætning, fordi det er
+  den query, indexanalysen handler om (`docs/PERFORMANCE.md`). `count(*) OVER ()` giver total i samme forespørgsel.
+- `POST /api/lessons/:id/completion` er én transaktion over `lessons` og `bookings`: lektionen låses (`FOR UPDATE`),
+  sættes til `completed`, og alle aktive bookinger bliver `completed` eller `no_show` (Transactions-øvelse 9).
+  Låserækkefølge: kun lektionen låses eksplicit; bookingrækkerne låses af `UPDATE`. En samtidig booking låser elev → lektion
+  og venter på lektionen, så der opstår ingen cyklus.
+- `POST /api/lessons/:id/cancellation` aflyser lektion og aktive bookinger i én transaktion (`cancelled_at` sættes, så
+  `CHK_bookings_cancelled_at_matches_status` holder).
+- `bookings.instructor_note` (max 1000 tegn) må kun udfyldes, når bookingen er `completed` eller `no_show`
+  (`CHK_bookings_note_after_lesson`). Noterne er input til AI-opsummeringen (ADR-030).
+- Fremskridt læses fra viewet `student_progress`. Det gemmes aldrig (3NF) og kan bruges af read-only-loginet og DataGrip.
+- Forretningsfejl er koder (`BookingError`), som `BookingErrorFilter` oversætter til 400/403/404/409/503.
+**Alternativer:** `DELETE` af aflyste lektioner (mister historik); keyset-pagination (`WHERE (starts_at, id) > (...)`) er hurtigere
+på dybe sider, men offset er enklere for en kalender med få sider; materialiseret view for fremskridt (kræver opdatering og
+giver forældede tal); TypeORM `@ViewEntity` (gemmer viewdefinitionen i `typeorm_metadata` og gør `migration:check` skrøbelig).
+
