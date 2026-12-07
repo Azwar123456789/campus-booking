@@ -39,3 +39,13 @@ export interface LessonCancellationResult {
   lessonId: string;
   cancelledBookings: number;
 }
+
+/** A lesson in the staff calendar, with who is on it (ADR-036). Postgres only: a product view. */
+export interface CalendarLessonView extends LessonView {
+  participants: {
+    bookingId: string;
+    status: BookingStatus;
+    transmission: string | null;
+    student: { id: string; firstName: string; lastName: string };
+  }[];
+}

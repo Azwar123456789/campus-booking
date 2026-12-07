@@ -245,6 +245,70 @@ describe('Lessons and progress (e2e)', () => {
         .expect(404);
     });
 
+    it('counts driving progress in 45-minute lessons: a 90-minute booking is two (ADR-036)', async () => {
+      const [lesson]: { id: string }[] = await db.query(
+        `INSERT INTO lessons (type, instructor_id, starts_at, ends_at, capacity, status, transmission)
+         VALUES ('driving', $1, $2, $3, 1, 'completed', 'manual') RETURNING id`,
+        [ids.teacher, hour(-5), hour(-3.5)],
+      );
+      await db.query(
+        `INSERT INTO bookings (lesson_id, student_id, status, transmission) VALUES ($1, $2, 'completed', 'manual')`,
+        [lesson.id, ids.anna],
+      );
+      const progress = await http()
+        .get(`/api/students/${ids.anna}/progress`)
+        .set(auth('anna'))
+        .expect(200);
+      expect(progress.body).toMatchObject({
+        driving: { completed: 2, goal: 20 },
+      });
+    });
+
+    it('shows the staff calendar with participants, also after completion', async () => {
+      const lesson = await insertLesson(-2, { type: 'driving', capacity: 1 });
+      await book(lesson, 'anna');
+      await http()
+        .post(`/api/lessons/${lesson}/completion`)
+        .set(auth('teacher'))
+        .expect(200);
+      const query = `from=${encodeURIComponent(hour(-24))}&to=${encodeURIComponent(hour(24))}`;
+      const own = await http()
+        .get(`/api/lessons/calendar?${query}`)
+        .set(auth('teacher'))
+        .expect(200);
+      const calendar = own.body as {
+        id: string;
+        status: string;
+        bookedCount: number;
+        participants: { status: string; student: { id: string } }[];
+      }[];
+      expect(calendar).toHaveLength(1);
+      expect(calendar[0]).toMatchObject({
+        id: lesson,
+        status: 'completed',
+        bookedCount: 0,
+      });
+      expect(
+        calendar[0].participants.map((p) => [p.status, p.student.id]),
+      ).toEqual([['completed', ids.anna]]);
+      // Another instructor sees only their own (empty) calendar, whatever instructorId they send.
+      const other = await http()
+        .get(`/api/lessons/calendar?${query}&instructorId=${ids.teacher}`)
+        .set(auth('other'))
+        .expect(200);
+      expect(other.body).toEqual([]);
+      await http()
+        .get(`/api/lessons/calendar?${query}`)
+        .set(auth('anna'))
+        .expect(403);
+      await http()
+        .get(
+          `/api/lessons/calendar?from=${encodeURIComponent(hour(0))}&to=${encodeURIComponent(hour(24 * 20))}`,
+        )
+        .set(auth('boss'))
+        .expect(400);
+    });
+
     it('cancels a future lesson and its bookings together', async () => {
       const lesson = await insertLesson(30);
       await book(lesson, 'anna');

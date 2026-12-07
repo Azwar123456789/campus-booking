@@ -313,7 +313,7 @@ export function generateSeedData(
     profiles.map((p) => [p.userId, new Date(`${p.startDate}T00:00:00Z`)]),
   );
 
-  // Lessons: weekdays, driving 45 min on the hour 07–15 local (06–14 UTC in winter), theory 17–19 local.
+  // Lessons: weekdays, driving 90 min (see below), theory 17–19 local.
   const lessons: SeedLesson[] = [];
   for (let d = -counts.pastDays; d <= counts.futureDays; d++) {
     const day = new Date(today.getTime() + d * DAY);
@@ -321,7 +321,9 @@ export function generateSeedData(
     if (weekday === 0 || weekday === 6) continue;
     for (const [i, instructor] of instructors.entries()) {
       if ((i + d) % 5 === 0) continue; // each instructor has one day off a week
-      const slots = [6, 7, 8, 9, 11, 12, 13, 14].filter(() => chance(0.65));
+      // Ordinary driving is 90 minutes (two 45-minute lessons). Start times 08:00–15:30 Danish winter
+      // time (09:00–16:30 in summer), inside the hours students may book themselves (ADR-035, ADR-036).
+      const slots = [7, 8.5, 10, 11.5, 13, 14.5].filter(() => chance(0.7));
       for (const h of slots) {
         const startsAt = new Date(day.getTime() + h * HOUR);
         lessons.push({
@@ -329,7 +331,7 @@ export function generateSeedData(
           type: 'driving',
           instructorId: instructor.id,
           startsAt,
-          endsAt: new Date(startsAt.getTime() + 45 * MINUTE),
+          endsAt: new Date(startsAt.getTime() + 90 * MINUTE),
           capacity: 1,
           location: pick(LOCATIONS),
           status: 'scheduled',
@@ -553,7 +555,11 @@ export function generateSeedData(
     );
   for (const b of ordered) {
     const lesson = lessonById.get(b.lessonId)!;
-    const k = (lessonsTaken.get(b.studentId) ?? 0) + 1;
+    // Progress in 45-minute lessons, as the student_progress view counts it (ADR-036).
+    const units = Math.floor(
+      (lesson.endsAt.getTime() - lesson.startsAt.getTime()) / (45 * MINUTE),
+    );
+    const k = (lessonsTaken.get(b.studentId) ?? 0) + units;
     lessonsTaken.set(b.studentId, k);
     if (evalRand() < 0.15) continue; // not every lesson is evaluated
     const level =

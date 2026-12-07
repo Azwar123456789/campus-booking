@@ -371,7 +371,15 @@ export class MongoBookingsService {
                       { $eq: ['$type', 'driving'] },
                     ],
                   },
-                  1,
+                  // Full 45-minute lessons, as the student_progress view counts them (ADR-036).
+                  {
+                    $floor: {
+                      $divide: [
+                        { $subtract: ['$endsAt', '$startsAt'] },
+                        2_700_000,
+                      ],
+                    },
+                  },
                   0,
                 ],
               },

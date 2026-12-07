@@ -423,3 +423,20 @@ Ingen distribueret transaktion; korrekthed via idempotens og validering. Detalje
 **Alternativer:** JSONB-kolonne med scorer (fleksibel, men ingen FK til området og ingen CHECK pr. score); fem kolonner
 på `bookings` (enkelt, men kræver migration for hvert nyt område); separate apps pr. rolle (mere kode, samme API).
 **Konsekvens:** NoSQL-modellerne får `transmission`; evalueringer forbliver i Postgres.
+
+## ADR-036 – Progression i lektioner à 45 min, 90-minutters køretider og personalekalender
+**Status:** Besluttet 2026-12-07.
+**Kontekst:** En almindelig køretime er nu 90 minutter (ejerens beslutning), men `student_progress` talte bookinger, mens
+målet (`driving_lessons_goal`) er et antal lektioner à 45 minutter, som i den officielle uddannelse. En elev med fem
+90-minutters køretimer stod derfor til 5 af 26 i stedet for 10 af 26. Seed-data havde 45-minutters tider kl. 07–15.
+**Beslutning:**
+- Migration `ProgressCountsLessons1796800000000`: `driving_completed` = summen af hele 45-minutters enheder
+  (`floor(varighed / 45 min)`) for gennemførte køretimer. `CREATE OR REPLACE VIEW` med samme kolonner, så API'et er uændret.
+  MongoDB-pipelinen (`$floor` af varigheden) og Neo4j-forespørgslen (`duration.inSeconds`) regner på samme måde, så de tre
+  databaser stadig giver samme svar. Teori tælles fortsat pr. gennemført hold.
+- Seed: køretider på 90 minutter med start 08.00–15.30 (vintertid), inden for elevernes bookingtider. Samme PRNG og regler.
+- `GET /api/lessons/calendar` (kørelærer: egen uge; admin: én eller alle): lektioner med deltagere i én forespørgsel
+  (`json_agg`), så kalenderen kan vise elevens navn og historisk fremmøde i stedet for "0/1 booket". Kun Postgres: det er
+  en produktvisning, ikke en del af databasesammenligningen.
+**Alternativer:** gemme antal lektioner på bookingen (dobbelt data, kan komme ud af trit med tiderne); tælle bookinger og
+omregne målet (forkert, når der findes 45-minutters ekstra kørsel); hente deltagere pr. lektion i kalenderen (N+1 kald).

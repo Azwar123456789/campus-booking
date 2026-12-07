@@ -15,9 +15,11 @@ import { isPostgresError, PgError } from '../common/postgres-errors';
 import { User } from '../users/entities/user.entity';
 import { CompleteLessonDto } from './dto/complete-lesson.dto';
 import { CreateLessonDto } from './dto/create-lesson.dto';
+import { CalendarQuery } from './dto/calendar.query';
 import { ListLessonsQuery } from './dto/list-lessons.query';
 import { Lesson } from './entities/lesson.entity';
 import type {
+  CalendarLessonView,
   CompletionResult,
   LessonCancellationResult,
   LessonView,
@@ -115,6 +117,53 @@ export class LessonsService {
       limit: query.limit,
       hasMore: rows.length > query.limit,
     };
+  }
+
+  /**
+   * The staff calendar: lessons in a period with their participants, in ONE statement (json_agg),
+   * so the calendar needs no request per lesson. Cancelled bookings are left out; completed lessons
+   * show who attended instead of an empty "0/1 booked".
+   */
+  async calendar(
+    user: AuthUser,
+    query: CalendarQuery,
+  ): Promise<CalendarLessonView[]> {
+    const from = new Date(query.from);
+    const to = new Date(query.to);
+    if (to <= from || to.getTime() - from.getTime() > 14 * DAY_MS) {
+      throw new BookingError(
+        BookingErrorCode.InvalidLesson,
+        '"to" must be after "from" and at most 14 days later',
+      );
+    }
+    const instructorId =
+      user.role === Role.Admin ? (query.instructorId ?? null) : user.id;
+    const rows: (LessonRow & {
+      participants: CalendarLessonView['participants'];
+    })[] = await this.dataSource.query(
+      `SELECT l.id, l.type, l.status, l.starts_at, l.ends_at, l.capacity, l.location,
+              l.transmission, l.instructor_id, u.first_name, u.last_name,
+              count(b.id) FILTER (WHERE b.status = 'booked')::int AS booked_count,
+              coalesce(json_agg(json_build_object(
+                         'bookingId', b.id, 'status', b.status, 'transmission', b.transmission,
+                         'student', json_build_object('id', s.id, 'firstName', s.first_name, 'lastName', s.last_name))
+                       ORDER BY s.first_name, s.last_name)
+                       FILTER (WHERE b.id IS NOT NULL), '[]') AS participants
+         FROM lessons l
+         JOIN users u ON u.id = l.instructor_id
+         LEFT JOIN bookings b ON b.lesson_id = l.id AND b.status <> 'cancelled'
+         LEFT JOIN users s ON s.id = b.student_id
+        WHERE l.starts_at >= $1 AND l.starts_at < $2
+          AND ($3::uuid IS NULL OR l.instructor_id = $3)
+        GROUP BY l.id, u.id
+        ORDER BY l.starts_at, l.id
+        LIMIT 1000`,
+      [from, to, instructorId],
+    );
+    return rows.map((r) => ({
+      ...toLessonView(r),
+      participants: r.participants,
+    }));
   }
 
   async create(user: AuthUser, dto: CreateLessonDto): Promise<LessonView> {

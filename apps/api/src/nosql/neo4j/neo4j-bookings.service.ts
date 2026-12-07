@@ -351,7 +351,8 @@ export class Neo4jBookingsService {
           `MATCH (s:Student {id: $studentId})
            OPTIONAL MATCH (s)-[b:BOOKED]->(l:Lesson)
            RETURN s.drivingLessonsGoal AS drivingGoal, s.theoryLessonsGoal AS theoryGoal,
-                  count(CASE WHEN b.status = 'completed' AND l.type = 'driving' THEN 1 END) AS drivingCompleted,
+                  sum(CASE WHEN b.status = 'completed' AND l.type = 'driving'
+                           THEN toInteger(floor(duration.inSeconds(l.startsAt, l.endsAt).seconds / 2700.0)) ELSE 0 END) AS drivingCompleted,
                   count(CASE WHEN b.status = 'completed' AND l.type = 'theory' THEN 1 END) AS theoryCompleted,
                   count(CASE WHEN b.status = 'no_show' THEN 1 END) AS noShows,
                   count(CASE WHEN b.status = 'booked' AND l.startsAt > datetime() THEN 1 END) AS upcoming`,
