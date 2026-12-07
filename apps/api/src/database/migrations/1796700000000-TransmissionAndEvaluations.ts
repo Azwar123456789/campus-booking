@@ -114,25 +114,33 @@ export class TransmissionAndEvaluations1796700000000 implements MigrationInterfa
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query(`DROP TABLE "lesson_evaluation_scores"`);
-    await queryRunner.query(`DROP TABLE "lesson_evaluations"`);
-    await queryRunner.query(`DROP TABLE "evaluation_areas"`);
-    await queryRunner.query(`DROP FUNCTION "evaluation_areas_fixed_wording"()`);
+    // IF EXISTS: also reverts the first, unreleased version of this migration (without the booking
+    // gear column), which only ever ran in local development.
+    await queryRunner.query(`DROP TABLE IF EXISTS "lesson_evaluation_scores"`);
+    await queryRunner.query(`DROP TABLE IF EXISTS "lesson_evaluations"`);
+    await queryRunner.query(`DROP TABLE IF EXISTS "evaluation_areas"`);
     await queryRunner.query(
-      `ALTER TABLE "users" DROP CONSTRAINT "CHK_users_booking_slug_format"`,
+      `DROP FUNCTION IF EXISTS "evaluation_areas_fixed_wording"()`,
     );
     await queryRunner.query(
-      `ALTER TABLE "users" DROP CONSTRAINT "UQ_users_booking_slug"`,
-    );
-    await queryRunner.query(`ALTER TABLE "users" DROP COLUMN "booking_slug"`);
-    await queryRunner.query(
-      `ALTER TABLE "lessons" DROP CONSTRAINT "CHK_lessons_transmission_driving_only"`,
+      `ALTER TABLE "users" DROP CONSTRAINT IF EXISTS "CHK_users_booking_slug_format"`,
     );
     await queryRunner.query(
-      `ALTER TABLE "bookings" DROP COLUMN "transmission"`,
+      `ALTER TABLE "users" DROP CONSTRAINT IF EXISTS "UQ_users_booking_slug"`,
     );
-    await queryRunner.query(`DROP TYPE "bookings_transmission_enum"`);
-    await queryRunner.query(`ALTER TABLE "lessons" DROP COLUMN "transmission"`);
-    await queryRunner.query(`DROP TYPE "lessons_transmission_enum"`);
+    await queryRunner.query(
+      `ALTER TABLE "users" DROP COLUMN IF EXISTS "booking_slug"`,
+    );
+    await queryRunner.query(
+      `ALTER TABLE "lessons" DROP CONSTRAINT IF EXISTS "CHK_lessons_transmission_driving_only"`,
+    );
+    await queryRunner.query(
+      `ALTER TABLE "bookings" DROP COLUMN IF EXISTS "transmission"`,
+    );
+    await queryRunner.query(`DROP TYPE IF EXISTS "bookings_transmission_enum"`);
+    await queryRunner.query(
+      `ALTER TABLE "lessons" DROP COLUMN IF EXISTS "transmission"`,
+    );
+    await queryRunner.query(`DROP TYPE IF EXISTS "lessons_transmission_enum"`);
   }
 }
