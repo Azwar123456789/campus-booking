@@ -1,6 +1,43 @@
 # PROJECT_STATUS
 
-_Sidst opdateret: 2026-11-26 (Dag 2a implementeret, afventer review af PR)_
+_Sidst opdateret: 2026-12-07 aften (Databaser 2: alle krav implementeret på stablede branches; verifikation på Mac afventer)_
+
+## Databaser 2 – status 2026-12-07
+
+Plan og prioritering: `docs/PLAN.md` (afsnit *Databaser 2*). Checkliste: `docs/REQUIREMENTS.md`. Pensum: `docs/CURRICULUM.md`.
+
+| Branch (stablet i denne rækkefølge oven på `feat/auth`) | Indhold | Verificeret |
+| --- | --- | --- |
+| `feat/db-exam-plan` | Plan, checkliste, CURRICULUM.md | – |
+| `feat/db-roles` | Fire databaselogins, `db:roles`, privilege-tests (ADR-028) | SQL mod PostgreSQL 16 i Claudes miljø; TS: typecheck + lint |
+| `feat/lessons` | Lektionsliste, opret, gennemfør/aflys (transaktion over 2 tabeller), noter, fremskridts-view (ADR-029) | Migration og view mod PG 16; typecheck + lint |
+| `feat/seed-volume` | 164 brugere, ca. 2.400 lektioner, ca. 2.100 bookinger (ADR-031) | Indlæst i PG 16: alle constraints og regler holder |
+| `feat/index-analysis` | `PERFORMANCE.md`, perf-scripts, `hasMore` i stedet for total | Målt på PG 16 med 334.080 lektioner |
+| `feat/ai-summaries` | AI-opsummeringer gemt i databasen (ADR-030) | typecheck + lint |
+| `feat/nosql` | MongoDB + Neo4j-endpoints, migrator, `ALTERNATIVES.md` (ADR-032, ADR-033) | Verificeret 7/12 (se nedenfor) |
+| `feat/deploy` | Dockerfile, prod-compose, Caddy, deploy-workflow, backup + restore-test (ADR-034) | – (kræver server) |
+| `feat/demo-sql` | DataGrip-scripts til eksamen | – |
+| `docs/db-exam-status` | Denne status, README-endpoints, synopsis-disposition | – |
+| `feat/prod-server` | Server-scripts, deploy-setup, syntetiske AI-rækker, datavagter, rettelser fra verifikationen | Verificeret 7/12 |
+
+**Verificeret 2026-12-07 18:06 på udviklerens Mac (`bash scripts/verify-db-exam.sh`, alle 15 trin OK):**
+PostgreSQL 18 + MongoDB 7 + Neo4j 5 i Docker. Roller, migrationer, seed (164 brugere, 150 profiler, 2.374 lektioner,
+2.118 bookinger, 189 syntetiske AI-opsummeringer), `npm run check` (format, lint, typecheck i alle workspaces, 6 unit-tests,
+66 e2e-tests), migrator (alle 11 valideringer OK mod Postgres), NoSQL-tests (9: samme bookingregler og samtidighed i MongoDB
+og Neo4j), performance-analyse på PG 18, `pg_dump` + gendannelsestest, Docker-image til `linux/amd64` og `npm audit` (ingen
+high/critical i produktion). Undervejs fundet og rettet ved roden: typefejl i migratoren, stale-data-rækkefølge i
+migratoren (E11000), pool større end rollens forbindelsesgrænse, og en stikprøvekontrol, der talte dokumenter i stedet for
+bookinger. Ingen tests eller constraints svækket.
+
+**Næste skridt for udvikleren:** `npm install mongodb@^6 neo4j-driver@^5 -w @campus-booking/api` og `bash scripts/verify-db-exam.sh`.
+Bestil Hetzner-serveren og giv domæne + e-mail (se `docs/DEPLOYMENT.md`). Skriv synopsen ud fra `docs/SYNOPSIS_OUTLINE.md`.
+
+## Eksamensdatoer (2026-12-02)
+
+- **12. dec:** Databaser 2 (KEA 9941202): synopsis 3-5 normalsider + mundtlig eksamen (10 min oplæg, 15 min eksamination). Projektet i Git.
+- **18. dec:** Aflevering, webudvikling med AI (dette projekts oprindelige eksamensbeskrivelse).
+- **Prioritet til 12. dec:** de dele, der tæller til begge: bookingtransaktion, auth/RBAC, backup og migrationer. Web, mobil og deploy 13.-17. dec.
+- **Afklaret 7/12:** synopsen afleveres 10/12; solo er godkendt.
 
 ## Overblik
 
@@ -54,6 +91,24 @@ _Sidst opdateret: 2026-11-26 (Dag 2a implementeret, afventer review af PR)_
   springer over, hvis der allerede findes brugere.
 - **CI:** Postgres 18-service, e2e-tests og `migration:check` (entities skal svare til migrations).
 - **Docs:** `docs/DATABASE.md` med ER-diagram, constraints, DataGrip-guide og demo-brugere.
+
+## I gang – bookingtransaktion, branch `feat/booking-transaction` (issue for Dag 4 rykket frem)
+
+- `BookingsService.book()` og `cancel()` i én transaktion med lås på elev → lektion (ADR-016) og reglerne fra ADR-018.
+- Fejl som `BookingError` med kode (ingen HTTP i servicen). Controller og HTTP-mapping kommer sammen med auth.
+- `test/bookings.e2e-spec.ts`: 11 regeltests + 4 samtidighedstests.
+- Beskrevet i `docs/DATABASE.md` under "Bookingtransaktionen".
+- **Verificeret på Mac 2026-12-02:** `npm run check` grøn, 25/25 tests. PR #16 oprettet.
+
+## I gang – auth og bookingendpoints, branch `feat/auth` (stacked på #16)
+
+- Pakker: `@nestjs/jwt` 11, `@nestjs/passport` 11 (v12 er ESM-only, se ADR-027), `passport`, `passport-jwt` (+ types). Installeret af udvikleren.
+- `POST /api/auth/login`, `GET /api/auth/me`, globale guards med `@Public()` og `@Roles()` (ADR-027).
+- Bookingendpoints for elever og `BookingErrorFilter` (404/403/409 med fejlkode).
+- `JWT_SECRET` i env-validering, `.env.example` og CI. En tilfældig værdi er tilføjet i udviklerens lokale `.env`.
+- `test/auth.e2e-spec.ts`: 13 tests (login, 401/403, manipuleret token, endpoints).
+- **Verificeret på Mac 2026-12-02:** `npm run check` grøn efter skift til v11 af auth-pakkerne.
+- `npm install` viste 1 critical sårbarhed (før: 21 moderate). Skal undersøges med `npm audit --omit=dev`.
 
 ## Mangler / åbne punkter
 
@@ -121,6 +176,21 @@ efter fælles gennemgang. DNS: tre nye A/AAAA-records hos Simply.com; eksisteren
 
 - (udfyldes løbende)
 
+## Skal kunne forklares til eksamen (auth)
+
+- Forskellen på 401 og 403, og hvorfor guards er globale med `@Public()` som undtagelse.
+- Hvad der står i en JWT, hvorfor den ikke er krypteret, og hvorfor signaturen gør den umulig at ændre.
+- bcrypt: salt, cost og hvorfor login bruger et dummy-hash ved ukendt e-mail.
+- Stateless JWT mod opslag pr. request: hvad sker der, når en bruger deaktiveres?
+
+## Skal kunne forklares til eksamen (bookingtransaktion)
+
+- Låserækkefølgen elev → lektion, og hvorfor den forhindrer både overbooking og deadlocks.
+- Hvorfor `READ COMMITTED` er nok, når der låses med `FOR UPDATE`, og hvornår `SERIALIZABLE` ville være bedre.
+- Forskellen på at håndhæve en regel i servicen (elevens overlap) og i databasen (lærerens overlap med `EXCLUDE`).
+- Hvad testene med `Promise.allSettled` beviser, og hvorfor de skal køre mod en rigtig Postgres og ikke mocks.
+
 ## Næste konkrete opgave
 
-Review og merge PR for Dag 2 (a). Derefter Dag 2 (b) (server, Nginx, HTTPS, deploy), når domæne, e-mail og pris er afklaret.
+Kør `npm run check` på `feat/auth`, undersøg den kritiske sårbarhed, review og merge #16 og derefter auth-PR'en.
+Derefter: lærerens endpoints (opret lektioner, se bookinger), backup/migration-eksempel og `EXPLAIN ANALYZE` til synopsen.

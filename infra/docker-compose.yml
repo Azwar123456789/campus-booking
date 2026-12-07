@@ -7,8 +7,9 @@ services:
     image: postgres:18
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${DATABASE_USER:?set DATABASE_USER in .env}
-      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?set DATABASE_PASSWORD in .env}
+      # The superuser is the admin account (ADR-028). The API, migrations and DataGrip use their own logins.
+      POSTGRES_USER: ${DATABASE_ADMIN_USER:?set DATABASE_ADMIN_USER in .env}
+      POSTGRES_PASSWORD: ${DATABASE_ADMIN_PASSWORD:?set DATABASE_ADMIN_PASSWORD in .env}
       POSTGRES_DB: ${DATABASE_NAME:?set DATABASE_NAME in .env}
     ports:
       # Bound to localhost only: the database is not reachable from the network.
@@ -24,5 +25,66 @@ services:
       timeout: 3s
       retries: 10
 
+  # --- Alternative databases (ADR-032). Start with: npm run nosql:up ---
+  mongo:
+    image: mongo:7
+    profiles: ['nosql']
+    restart: unless-stopped
+    # A replica set with authentication needs a key file for internal authentication, even with one node.
+    entrypoint:
+      - bash
+      - -c
+      - >-
+        head -c 756 /dev/urandom | base64 > /data/keyfile && chmod 400 /data/keyfile &&
+        chown 999:999 /data/keyfile &&
+        exec docker-entrypoint.sh mongod --replSet rs0 --keyFile /data/keyfile --bind_ip_all
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:-root}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?set MONGO_ROOT_PASSWORD in .env}
+      MONGO_DATABASE: ${MONGO_DATABASE:-campus}
+      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:?set MONGO_APP_PASSWORD in .env}
+      MONGO_MIGRATOR_PASSWORD: ${MONGO_MIGRATOR_PASSWORD:?set MONGO_MIGRATOR_PASSWORD in .env}
+    ports:
+      - '127.0.0.1:27017:27017'
+    volumes:
+      - mongo-data:/data/db
+      - ./mongo/init-replica-and-users.js:/scripts/init-replica-and-users.js:ro
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'mongosh --quiet -u "$${MONGO_INITDB_ROOT_USERNAME}" -p "$${MONGO_INITDB_ROOT_PASSWORD}" --authenticationDatabase admin /scripts/init-replica-and-users.js',
+        ]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+      start_period: 10s
+
+  neo4j:
+    image: neo4j:5-community
+    profiles: ['nosql']
+    restart: unless-stopped
+    environment:
+      # Community edition has one user and no roles; RBAC needs Enterprise (Database Security s. 38, ADR-032).
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:?set NEO4J_PASSWORD in .env}
+      NEO4J_server_memory_heap_max__size: 512m
+    ports:
+      - '127.0.0.1:7474:7474'
+      - '127.0.0.1:7687:7687'
+    volumes:
+      - neo4j-data:/data
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'cypher-shell -u neo4j -p "$${NEO4J_AUTH#neo4j/}" "RETURN 1" > /dev/null',
+        ]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+      start_period: 20s
+
 volumes:
   db-data:
+  mongo-data:
+  neo4j-data:

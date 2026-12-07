@@ -2,8 +2,14 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { EnvironmentVariables, validateEnv } from './config/env.validation';
+import { AiModule } from './ai/ai.module';
+import { AuthModule } from './auth/auth.module';
+import { BookingsModule } from './bookings/bookings.module';
 import { buildDataSourceOptions } from './database/database.options';
 import { HealthModule } from './health/health.module';
+import { LessonsModule } from './lessons/lessons.module';
+import { NosqlModule } from './nosql/nosql.module';
+import { StudentsModule } from './students/students.module';
 
 @Module({
   imports: [
@@ -27,6 +33,12 @@ import { HealthModule } from './health/health.module';
         }),
     }),
     HealthModule,
+    AuthModule,
+    BookingsModule,
+    LessonsModule,
+    StudentsModule,
+    AiModule,
+    NosqlModule,
   ],
 })
 export class AppModule {}

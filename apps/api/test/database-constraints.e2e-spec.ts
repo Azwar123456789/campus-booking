@@ -52,7 +52,10 @@ describe('Database constraints (e2e)', () => {
     );
 
   beforeAll(async () => {
-    db = new DataSource(buildDataSourceOptions(validateEnv(process.env)));
+    // Constraint tests write invalid rows directly, so they connect as the schema owner.
+    db = new DataSource(
+      buildDataSourceOptions(validateEnv(process.env), 'migrator'),
+    );
     await db.initialize();
   });
 
@@ -61,7 +64,9 @@ describe('Database constraints (e2e)', () => {
   });
 
   beforeEach(async () => {
-    await db.query('TRUNCATE bookings, lessons, student_profiles, users');
+    await db.query(
+      'TRUNCATE ai_student_summaries, bookings, lessons, student_profiles, users',
+    );
     instructorId = await insertUser('instructor@example.com', 'instructor');
     studentId = await insertUser('student@example.com', 'student');
   });

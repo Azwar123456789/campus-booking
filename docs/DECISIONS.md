@@ -240,3 +240,161 @@ og `app.booking.`. Fornyelse kører automatisk to gange i døgnet, og Nginx geni
   besluttes Dag 8 sammen med pris og kryptering. Gendannelse testes.
 - DNS: Udvikleren tager først et skærmbillede af de nuværende records hos Simply.com og opretter derefter A- og AAAA-records
   for de tre subdomæner. Ingen andre records røres.
+- _Opdatering 2026-12-07:_ Oprettet som **CPX22** (2 AMD vCPU, 4 GB RAM, 80 GB SSD, AMD64) i **Helsinki** med Ubuntu 24.04.5.
+  CX23 var ikke tilgængelig, og Helsinki var billigere end Falkenstein og Nürnberg. CPX22 har samme RAM og arkitektur
+  (AMD64), så images bygget til `linux/amd64` virker uændret. Latens fra Danmark til Helsinki (ca. 20–30 ms) er uden betydning
+  for et API. Serveren bruges som udgangspunkt kun i 14 dage (eksamen 12/12 og aflevering 18/12) og slettes derefter;
+  backups hentes ned først. Hetzner Cloud Firewall `campus-booking-firewall` tillader TCP 22, 80, 443 og ICMP; `ufw` på
+  serveren gør det samme (forsvar i lag). Opgradering sker kun, hvis målingerne (`infra/server/stats.sh`) viser behov.
+
+## ADR-027 – Auth som standard, fejlkoder og bookingendpoints
+**Status:** Foreslået 2026-12-02 (afventer udviklerens review i PR). Uddyber ADR-005 og ADR-017.
+**Beslutning:**
+- `JwtAuthGuard` og `RolesGuard` registreres **globalt** (`APP_GUARD`). Alle routes kræver et gyldigt token, medmindre de
+  er markeret `@Public()` (kun `POST /api/auth/login` og `GET /api/health`). Glemmer man en decorator, er routen lukket.
+- JWT signeres med HS256 og `JWT_SECRET` (mindst 32 tegn, valideres ved opstart). Payload er kun `sub` (bruger-id) og `role`.
+  Ingen databaseopslag pr. request. Konsekvens: en deaktiveret bruger har adgang, til tokenet udløber (max 60 min).
+- Login giver **samme 401-besked** for ukendt e-mail, forkert password og deaktiveret bruger, og ukendte e-mails sammenlignes
+  med et dummy-hash, så svartiden ikke afslører, hvilke e-mails der findes. Password max 72 tegn (bcrypt-grænse).
+- Bookingservicen kaster `BookingError` med en kode. `BookingErrorFilter` oversætter: ikke fundet → 404, forkert rolle → 403,
+  alle forretningsregler → 409 med `error`-kode, som klienterne kan vise deres egen tekst ud fra.
+- En anden elevs booking svarer 404 og ikke 403, så API'et ikke afslører, at ID'et findes.
+- Endpoints (elev): `GET /api/bookings`, `POST /api/lessons/:lessonId/bookings`, `POST /api/bookings/:id/cancellation`.
+  Aflysning er ikke `DELETE`, fordi rækken bevares med status `cancelled` (ADR-015). Elevens id tages altid fra tokenet.
+**Alternativer:** Guards pr. controller (let at glemme én); opslag af brugeren ved hver request (fanger deaktivering med det
+samme, men koster en query pr. request); `PATCH /api/bookings/:id` med `{ status }` (mere generelt, men åbner for andre statusskift).
+**Versioner:** `@nestjs/jwt` og `@nestjs/passport` holdes på hovedversion **11** som resten af `@nestjs/*`. Version 12 er
+kun udgivet som ES-moduler til NestJS 12 og kan ikke indlæses af vores CommonJS-build og Jest (opdaget 2026-12-02,
+`Must use import to load ES Module`). Opgradering sker samlet, når hele NestJS opgraderes.
+**Kendt mangel:** Ingen rate limiting på login endnu (fx `@nestjs/throttler`). Vurderes Dag 9.
+
+## ADR-028 – Databaselogins efter least privilege
+**Status:** Besluttet 2026-12-07. Krav i projektbeskrivelsen (admin-konto + app-konto med mindste rettigheder).
+**Kontekst:** API'et forbandt som `campus`, som er `POSTGRES_USER` og dermed superbruger. Med den adgang kan en angriber,
+der overtager API'et, slette tabeller og med `COPY ... TO PROGRAM` køre kommandoer på serveren (Database Security: "GRANT ALL").
+**Beslutning:** Fire logins, oprettet og vedligeholdt af `npm run db:roles` (idempotent, kører også efter hver migration):
+
+| Login | Rettigheder | Bruges af |
+| --- | --- | --- |
+| `campus` (admin) | Superbruger | Kun `db:roles` og nødstilfælde |
+| `campus_migrator` | Ejer skemaet: DDL, extensions (`CREATE` på databasen) | Migrations, seed, testopsætning |
+| `campus_app` | `SELECT`, `INSERT`, `UPDATE`. Ingen `DELETE`, `TRUNCATE`, DDL eller adgang til migrationsloggen. `lock_timeout` 3 s, `statement_timeout` 5 s | Det kørende API |
+| `campus_readonly` | `SELECT`, sessionen er read-only | DataGrip, rapporter, NoSQL-migratorens kilde |
+
+- `REVOKE ALL ON DATABASE ... FROM PUBLIC` og `REVOKE CREATE ON SCHEMA public FROM PUBLIC`: ingen arv fra `PUBLIC`.
+- `ALTER DEFAULT PRIVILEGES FOR ROLE campus_migrator`: nye tabeller fra fremtidige migrations får automatisk de samme rettigheder.
+- Eksisterende objekter, som admin har oprettet, overdrages til migratoren (`ALTER ... OWNER TO`), så skiftet sker uden at slette data.
+- Ingen `DELETE`, fordi domænet aldrig sletter: brugere deaktiveres, bookinger aflyses (ADR-015, ADR-021).
+- TypeORM's `installExtensions` er slået fra; kun migrationer opretter extensions.
+**Alternativer:** Én bruger med begrænsede rettigheder (så kan migrations ikke køre uden at give appen DDL); Row Level Security
+(ejerskab håndhæves allerede i servicen; RLS ville kræve, at brugerens id sættes på hver forbindelse); kolonnerettigheder på
+`password_hash` (overvejes, når der kommer et skift-password-endpoint).
+**Konsekvens:** To connection strings i produktion. Testene beviser rettighederne (`test/privileges.e2e-spec.ts`), og bookingtestene
+kører servicen med app-login, så `SELECT ... FOR UPDATE` er vist at virke med de begrænsede rettigheder.
+
+## ADR-029 – Lektionsmodul: liste, gennemførelse, noter og fremskridt
+**Status:** Besluttet 2026-12-07.
+**Beslutning:**
+- `GET /api/lessons` er altid pagineret (`limit` max 100) og filtrerer på periode (max 92 dage), type, status, lærer og
+  ledige pladser. Elever ser kun planlagte, fremtidige lektioner. Listen er én parametriseret SQL-sætning, fordi det er
+  den query, indexanalysen handler om (`docs/PERFORMANCE.md`). Svaret har `hasMore` (én række mere end sidestørrelsen
+  hentes) i stedet for et total, fordi et total med `count(*) OVER ()` gjorde listen 30 gange langsommere (PERFORMANCE.md, E6).
+- `POST /api/lessons/:id/completion` er én transaktion over `lessons` og `bookings`: lektionen låses (`FOR UPDATE`),
+  sættes til `completed`, og alle aktive bookinger bliver `completed` eller `no_show` (Transactions-øvelse 9).
+  Låserækkefølge: kun lektionen låses eksplicit; bookingrækkerne låses af `UPDATE`. En samtidig booking låser elev → lektion
+  og venter på lektionen, så der opstår ingen cyklus.
+- `POST /api/lessons/:id/cancellation` aflyser lektion og aktive bookinger i én transaktion (`cancelled_at` sættes, så
+  `CHK_bookings_cancelled_at_matches_status` holder).
+- `bookings.instructor_note` (max 1000 tegn) må kun udfyldes, når bookingen er `completed` eller `no_show`
+  (`CHK_bookings_note_after_lesson`). Noterne er input til AI-opsummeringen (ADR-030).
+- Fremskridt læses fra viewet `student_progress`. Det gemmes aldrig (3NF) og kan bruges af read-only-loginet og DataGrip.
+- Forretningsfejl er koder (`BookingError`), som `BookingErrorFilter` oversætter til 400/403/404/409/503.
+**Alternativer:** `DELETE` af aflyste lektioner (mister historik); keyset-pagination (`WHERE (starts_at, id) > (...)`) er hurtigere
+på dybe sider, men offset er enklere for en kalender med få sider; materialiseret view for fremskridt (kræver opdatering og
+giver forældede tal); TypeORM `@ViewEntity` (gemmer viewdefinitionen i `typeorm_metadata` og gør `migration:check` skrøbelig).
+
+## ADR-031 – Syntetiske testdata i realistisk mængde
+**Status:** Besluttet 2026-12-07. Krav: ≥ 20 rækker pr. entitet (projektbeskrivelsen), ≥ 100 (Introduction-slides).
+**Beslutning:** `seed-data.ts` genererer data deterministisk (seedet PRNG, også UUID'er), relativt til dags dato:
+164 brugere (2 admins, 12 kørelærere, 150 elever), 150 elevprofiler, ca. 2.400 lektioner over 6 uger bagud og 3 uger frem
+og ca. 2.100 bookinger med ca. 900 lærernoter. Tallene for admins og lærere følger en rigtig køreskoles størrelse;
+kravet om 100 er opfyldt for `users`, `student_profiles`, `lessons` og `bookings`.
+- Data overholder alle constraints og også de regler, kun servicen håndhæver: ingen overlap for elever, kapacitet, højst
+  3 kommende køretimer pr. elev, noter kun efter lektionen. Det er kontrolleret med SQL efter indlæsning.
+- Indsættes i bidder á 500 rækker i én transaktion som `campus_migrator`. `SEED_RESET=true` tømmer tabellerne først.
+- MongoDB og Neo4j seedes ikke selvstændigt: de fyldes af migratoren fra Postgres (Introduction s. 23).
+**Alternativer:** Faker-biblioteket (en afhængighed mere og ikke deterministisk uden ekstra opsætning); AI-genererede data
+(foreslået i slides, men giver ikke garanteret gyldige data, og reglerne skal alligevel håndhæves i kode); `generate_series` i
+SQL (bruges til performance-datasættet, men giver urealistiske navne og forløb).
+
+## ADR-030 – AI-opsummering af elevforløb, gemt i databasen
+**Status:** Besluttet 2026-12-07. Krav fra Introduction s. 28 ("AI + Databases").
+**Beslutning:**
+- `POST /api/students/:id/ai-summaries` (lærer, admin) læser elevens fremskridt og de seneste 15 gennemførte lektioner med
+  lærernoter, sender dem til en model og gemmer svaret i `ai_student_summaries` med udbyder, model, antal kilder, hvem der
+  bad om det og hvornår. `GET` viser historikken; en elev ser kun sin egen. Rækker opdateres aldrig: historikken bevares.
+- Slidets fem trin: query data → send til AI → generér → gem → brug som andre data.
+- **Ingen transaktion omkring AI-kaldet** (Transactions: "avoid external calls inside transactions"). Et kald kan tage
+  sekunder; inde i en transaktion ville det holde låse og en forbindelse fra poolen. Læsning og `INSERT` er hver ét statement.
+- **Dataminimering:** prompten indeholder ingen navne, e-mails, telefonnumre eller id'er, kun datoer, lektionstype og noter.
+  Testet i `student-summary.prompt.spec.ts`.
+- **Udbyder via interface:** `AI_PROVIDER=ollama` (lokal model, gratis, ingen data forlader maskinen; udvikling),
+  `openai` (enhver OpenAI-kompatibel API; kræver nøgle), `fake` (deterministisk; tests og CI) eller `disabled` (503).
+  Slidet: lokal model i udvikling, ekstern eller slået fra i produktion. Kald med `fetch` og timeout, ingen ekstra pakker.
+- Fejl fra modellen bliver 503 `AI_UNAVAILABLE`; ingen data gemmes.
+**Alternativer:** Generere ved hver læsning (dyrt, og svaret ændrer sig hver gang; slidet kræver, at resultatet gemmes);
+baggrundsjob efter hver gennemført lektion (giver altid en frisk opsummering, men kræver en kø; overvejes senere);
+OpenAI's SDK (en afhængighed mere for ét HTTP-kald).
+**Konsekvens:** Opsummeringen er et forslag til læreren, ikke en vurdering, som systemet handler på. Modellen kan tage fejl,
+og det står i prompten, at den kun må bruge de oplysninger, den får.
+
+## ADR-032 – MongoDB og Neo4j med samme funktionalitet som Postgres
+**Status:** Besluttet 2026-12-07. Krav: projektbeskrivelsen (design i 2 andre teknologier) og Introduction s. 24–29
+(samme funktionalitet i relationel, dokument og graf).
+**Beslutning:**
+- Postgres er fortsat system of record: login, brugere og administration af lektioner. MongoDB og Neo4j fyldes af migratoren
+  (ADR-033) og har elevens kerneflow: se lektioner, booke, aflyse, se egne bookinger og fremskridt under `/api/mongo` og `/api/neo4j`.
+  Samme JWT, samme id'er, samme svarformat og samme bookingregler (`BOOKING_RULES`).
+- MongoDB: lektioner indlejrer bookinger (begrænset af `capacity`) og et snapshot af lærerens navn; `bookedCount` er afledt og
+  opdateres i samme atomare opdatering. Booking = transaktion, der først skriver elevens dokument (giver write conflict ved
+  samtidige bookinger fra samme elev; `withTransaction` prøver igen) og derefter en betinget `updateOne` på lektionen.
+- Neo4j: `BOOKED` er en relation med properties. Booking = `executeWrite` med skrivelåse på elev- og lektionsnoden i fast
+  rækkefølge (som ADR-016).
+- Docker Compose-profil `nosql`: `mongo:7` som replica set med én node (multi-document transaktioner kræver det; key file til
+  intern autentificering) og `neo4j:5-community`. Porte kun på `127.0.0.1`.
+- Least privilege i MongoDB: custom role `campusApp` med `find`, `insert`, `update` på de tre collections (ingen `remove`,
+  `drop` eller index-administration); `campus_migrator` har `readWrite` + `dbAdmin`. Neo4j Community har kun én bruger;
+  RBAC kræver Enterprise (Database Security s. 38).
+- Modulerne er valgfri: uden `MONGODB_URI`/`NEO4J_URI` starter API'et, og endpoints svarer 503.
+**Alternativer:** Kun design på papir (opfylder projektbeskrivelsen, men ikke slides' krav om samme funktionalitet); MongoDB med
+en `bookings`-collection og referencer (ligner tabellen, men mister fordelen ved atomare opdateringer på ét dokument); Mongoose
+og OGM til Neo4j (mere magi; de officielle drivere viser forespørgslerne direkte); én generisk repository-abstraktion over tre
+databaser (som Spring Data i NoSQL-slidesene; skjuler netop de forskelle, eksamen handler om).
+**Konsekvens:** Reglen om at læreren ikke dobbeltbookes findes kun i Postgres (`EXCLUDE`). Lektioner oprettes derfor kun i
+Postgres. Tests: `test/nosql.nosql-spec.ts` (kræver `npm run nosql:up`; ikke i CI).
+
+## ADR-033 – Migrator: Postgres → MongoDB og Neo4j
+**Status:** Besluttet 2026-12-07. Krav: Introduction s. 26–27 (migration flow) og projektbeskrivelsen (migrationsproces).
+**Beslutning:** CLI i `src/migrator` (`npm run nosql:migrate`): extract som `campus_readonly` i én `REPEATABLE READ READ ONLY`
+transaktion → transform med rene funktioner → load med indexes/constraints først og idempotent upsert/`MERGE` i bidder →
+fjern det, der ikke findes i kilden → validér antal, status, afledte felter og stikprøver. Afvigelse giver exit-kode 2.
+Ingen distribueret transaktion; korrekthed via idempotens og validering. Detaljer i `ALTERNATIVES.md`, afsnit 5.
+**Alternativer:** Egen app/workspace (mere opsætning; samme afhængigheder som API'et); `mongoimport`/`neo4j-admin import`
+(ingen transformation eller validering); change data capture fra WAL (robust løbende sync, men overkill for en engangsmigrering).
+
+## ADR-034 – Produktion: Caddy, delte hemmeligheder og deploy-script
+**Status:** Besluttet 2026-12-07. Erstatter Nginx + Certbot fra ADR-008 og ADR-025.
+**Beslutning:**
+- **Caddy** som reverse proxy: henter og fornyer Let's Encrypt-certifikater automatisk. Én container og én konfigurationsfil
+  i stedet for Nginx, Certbot, webroot og et fornyelsesjob.
+- **To env-filer på serveren:** `api.env` (kun appens login, JWT-secret, AI) mountes i API-containeren; `.env` (admin,
+  migrator, read-only, MongoDB-root) bruges af database-containerne og af engangsopgaver med `docker compose run -e`.
+  En angriber, der overtager API'et, finder ikke admin-passwordet i dens miljø (ADR-028).
+- **`deploy-on-server.sh`:** backup → pull → roller → migrations → roller → start, med `set -e`, så et fejlet trin stopper deployet.
+- Images bygges i Actions til `linux/amd64` (multi-stage, kun produktionsafhængigheder og kompileret JavaScript i det
+  endelige image, kører som `node`, ikke root). MongoDB og Neo4j kan slås til med `DEPLOY_PROFILES="--profile nosql"`.
+**Alternativer:** Nginx + Certbot (mere kontrol, flere dele); Traefik (automatiske certifikater, men konfiguration via labels);
+én `.env` til alt (enklere, men API'et ville kende alle passwords).
+**Konsekvens:** ADR-025's verifikation (`certbot renew --dry-run`) erstattes af Caddys egen fornyelse; tjek certifikatet med
+`curl -vI https://…`.
+

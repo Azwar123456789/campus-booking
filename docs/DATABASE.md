@@ -58,6 +58,10 @@ erDiagram
 ikke har tomme kolonner. Fremskridt gemmes ikke, men beregnes ud fra `bookings` med status `completed`
 (ingen afledte data, der kan blive forkerte).
 
+**Tilføjet 2026-12-07 (ADR-029, ADR-030):** `bookings.instructor_note`, viewet `student_progress` og tabellen
+`ai_student_summaries` (`id`, `student_id` FK, `requested_by` FK, `provider`, `model`, `summary`, `source_lesson_count`,
+`created_at`). Se migrationen `LessonNotesProgressAi`.
+
 ## Constraints – databasen som sidste forsvarslinje
 
 | Navn | Type | Regel | Postgres-fejlkode |
@@ -72,9 +76,58 @@ ikke har tomme kolonner. Fremskridt gemmes ikke, men beregnes ud fra `bookings` 
 | `CHK_bookings_cancelled_at_matches_status` | CHECK | `cancelled_at` er sat, hvis og kun hvis status er `cancelled` | 23514 |
 | `FK_*` | FOREIGN KEY, `ON DELETE RESTRICT` | Ingen bookinger eller lektioner uden eksisterende brugere og lektioner | 23503 |
 | `CHK_student_profiles_goals_non_negative` | CHECK | Mål kan ikke være negative | 23514 |
+| `CHK_bookings_note_after_lesson` | CHECK | Lærernote kun på `completed` eller `no_show` | 23514 |
+| `CHK_ai_student_summaries_summary_length` | CHECK | AI-tekst 1–4000 tegn | 23514 |
 
 Alle constraints er dækket af tests i `apps/api/test/database-constraints.e2e-spec.ts`.
 Elevens egne overlap og `capacity` for teorihold håndhæves i bookingtransaktionen på Dag 4 (ADR-016).
+
+## Bookingtransaktionen (ADR-007, ADR-016, ADR-018)
+
+`apps/api/src/bookings/bookings.service.ts` booker en lektion i **én transaktion** (isolationsniveau `READ COMMITTED`,
+Postgres' standard) og låser rækker i en fast rækkefølge:
+
+| Trin | SQL (forenklet) | Hvorfor |
+| --- | --- | --- |
+| 1. Lås eleven | `SELECT … FROM users WHERE id = $1 FOR UPDATE` | Samme elevs bookinger behandles én ad gangen, så to samtidige bookinger af *forskellige*, overlappende lektioner ikke begge slipper igennem |
+| 2. Lås lektionen | `SELECT … FROM lessons WHERE id = $1 FOR UPDATE` | Bookinger af samme lektion behandles én ad gangen, så `capacity` aldrig overskrides |
+| 3. Tjek regler | Status, starttid, allerede booket, `count(*)` mod `capacity`, elevens overlap med `tstzrange && tstzrange`, max aktive køretimer | Når låsene holdes, kan ingen anden bookingtransaktion ændre det, vi lige har læst |
+| 4. Indsæt | `INSERT INTO bookings …` | Det partial unique index fanger alligevel en dobbeltbooking, hvis koden skulle have en fejl (23505) |
+| 5. `COMMIT` | | Låsene frigives, og den næste ventende transaktion læser de nye, committede data |
+
+**Hvorfor fast låserækkefølge?** Hvis én transaktion låste elev → lektion og en anden lektion → elev, kunne de vente på
+hinanden for evigt (deadlock). Når alle låser i samme rækkefølge, kan det ikke ske.
+
+**Hvorfor virker det under `READ COMMITTED`?** Hver SQL-sætning ser data, der var committet, da sætningen startede.
+Tællingen i trin 3 kører først, *efter* låsen i trin 2 er opnået, altså efter den forrige booking er committet.
+
+**Aflysning** låser bookingen, tjekker ejerskab (en anden elevs booking svarer "ikke fundet"), at den er aktiv, og at
+der er mindst `BOOKING_CANCELLATION_HOURS` timer til start. `status` og `cancelled_at` sættes sammen, så
+`CHK_bookings_cancelled_at_matches_status` altid er opfyldt.
+
+**Alternativer** (se ADR-016): `SERIALIZABLE` (kræver retry ved alle konflikter), `pg_advisory_xact_lock`
+(mindre synlig end en rækkelås), optimistisk låsning med versionskolonne (bedre ved få konflikter, men giver fejl
+i stedet for at vente) og en `EXCLUDE` på elev + tidsrum i `bookings` (stærkest, men kopierer lektionens tid).
+
+**Indexes, som forespørgslerne bruger:** `IDX_bookings_student_id` (elevens overlap og antal køretimer),
+`UQ_bookings_active_lesson_student` / `IDX_bookings_lesson_id` (antal pladser taget) og primærnøglerne til låsene.
+
+**Tests:** `apps/api/test/bookings.e2e-spec.ts` kører mod testdatabasen. Samtidighed testes med `Promise.allSettled`:
+8 elever om 3 pladser, 2 elever om én køretime, samme elev på to overlappende lektioner og et dobbeltklik.
+
+## Databaselogins (ADR-028)
+
+| Login | Må | Må ikke | Bruges af |
+| --- | --- | --- | --- |
+| `campus` (admin) | Alt (superbruger) | – | `npm run db:roles` |
+| `campus_migrator` | Eje og ændre skemaet | Superbrugerhandlinger | Migrations, seed, testopsætning |
+| `campus_app` | `SELECT`, `INSERT`, `UPDATE` | `DELETE`, `TRUNCATE`, DDL, migrationsloggen, `COPY ... PROGRAM` | API'et |
+| `campus_readonly` | `SELECT` | Alle skrivninger | DataGrip, rapporter, NoSQL-migrator |
+
+Kør `npm run db:roles` efter `npm run db:up` første gang. `npm run db:migrate` kører den selv bagefter, så nye tabeller
+altid har de rigtige rettigheder. Se rettighederne i DataGrip eller psql med `\dp` og `\du`.
+
+Prøv selv i DataGrip som `campus_app`: `DELETE FROM bookings;` giver `permission denied for table bookings` (42501).
 
 ## Migrations og datatab
 
@@ -108,15 +161,17 @@ kolonne bare fordi den er omdøbt i koden. Derfor er den slået fra overalt.
 Første gang: `cp .env.example .env`, ret passwords, og kør så `npm run db:up && npm run db:migrate && npm run db:seed`.
 Testdatabasen `campus_booking_test` oprettes automatisk og genopbygges ved hver `npm run test:e2e`.
 
-## Demo-brugere (kun fiktive data)
+## Demo-data (kun fiktive data, ADR-031)
 
-Alle bruger passwordet fra `SEED_DEMO_PASSWORD` i din lokale `.env`. E-mails bruger `example.com`, som er reserveret til eksempler.
+`npm run db:seed` laver 164 brugere, 150 elevprofiler, ca. 2.400 lektioner og ca. 2.100 bookinger. Alle bruger passwordet fra
+`SEED_DEMO_PASSWORD` i din lokale `.env`. E-mails bruger `example.com`, som er reserveret til eksempler.
+Erstat eksisterende demodata med `SEED_RESET=true npm run db:seed`.
 
-| Rolle | E-mail |
+| Rolle | Faste demo-brugere |
 | --- | --- |
-| admin | `admin@example.com` |
-| instructor | `anna.kjaer@example.com`, `bo.lund@example.com` |
-| student | `emma.hansen@example.com`, `frederik.nielsen@example.com`, `ida.petersen@example.com`, `oliver.madsen@example.com` |
+| admin | `admin@example.com`, `kontor@example.com` |
+| instructor | `anna.kjaer@example.com`, `bo.lund@example.com` (+ 10 genererede) |
+| student | `emma.hansen@example.com`, `frederik.nielsen@example.com`, `ida.petersen@example.com`, `oliver.madsen@example.com` (+ 146 genererede) |
 
 ## DataGrip – lokal forbindelse
 
@@ -125,8 +180,8 @@ Alle bruger passwordet fra `SEED_DEMO_PASSWORD` i din lokale `.env`. E-mails bru
    - **Host:** `localhost`
    - **Port:** `5432`
    - **Authentication:** User & Password
-   - **User:** `campus` (`DATABASE_USER` i `.env`)
-   - **Password:** værdien af `DATABASE_PASSWORD` i din `.env`. Vælg "Save: Forever" kun på din egen Mac.
+   - **User:** `campus_readonly` (`DATABASE_READONLY_USER` i `.env`). Til ændringer: `campus_migrator`
+   - **Password:** værdien af `DATABASE_READONLY_PASSWORD` i din `.env`. Vælg "Save: Forever" kun på din egen Mac.
    - **Database:** `campus_booking`
 3. **Test Connection**, og tryk derefter **OK**.
 4. Under fanen **Schemas** vælges `campus_booking` → `public`. Tilføj `campus_booking_test`, hvis du også vil se testdatabasen.

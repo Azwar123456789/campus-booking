@@ -1,0 +1,14 @@
+# Never send local builds, secrets or ARM binaries into the image (PLAN.md, Deployment).
+**/node_modules
+**/dist
+**/.next
+**/.expo
+**/coverage
+.git
+.env
+.env.*
+!.env.example
+.verify
+apps/web
+apps/mobile
+docs

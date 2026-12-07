@@ -2,6 +2,44 @@
 
 Kilden til projektets plan. Ændringer i planen skrives her (og begrundes i `DECISIONS.md`).
 
+> **Gælder fra 2026-12-07:** Projektet bruges til to eksamener. Afsnittet *Databaser 2 – handlingsplan* nedenfor har
+> forrang frem til 12. december. Den oprindelige 10-dages plan længere nede gælder for *webudvikling med AI* (aflevering 18/12).
+
+## Databaser 2 – handlingsplan (KEA 9941202)
+
+**Datoer:** synopsis afleveres **10/12**, mundtlig eksamen **12/12**, aflevering webudvikling med AI **18/12**. Solo er godkendt.
+
+**Krav:** både projektbeskrivelsen (`Databases2 - Project.docx`) og Introduction-slides fra 2026 opfyldes, hvor de afviger
+(se `CURRICULUM.md`, afsnit 1). Checkliste: `REQUIREMENTS.md`, afsnit *Databaser 2*.
+
+**Ændringer efter aflevering:** KEA-kataloget kræver kun, at projektet ligger i Git under eksamen. Der er ikke fundet en
+regel om, at koden fryses ved aflevering af synopsen. Ved aflevering sættes tagget `synopsis-2026-12-10`, så synopsens
+henvisninger altid kan findes. Rettelser efter 10/12 laves kun som fejlrettelser og noteres i `PROJECT_STATUS.md`.
+Skal bekræftes med underviserne.
+
+### Prioritering
+
+| # | Opgave | Branch | Skal være klar | Status |
+| --- | --- | --- | --- | --- |
+| 1 | Plan, checkliste, `CURRICULUM.md` | `feat/db-exam-plan` | 7/12 | I gang |
+| 2 | Databasekonti efter least privilege (admin, migrator, app, readonly) | `feat/db-roles` | 8/12 | |
+| 3 | Seed med ≥ 100 realistiske, syntetiske rækker pr. entitet + performance-datasæt | `feat/seed-volume` | 8/12 | |
+| 4 | Lektionsmodul: filtrering, pagination, opret, gennemfør (transaktion over 2 tabeller), lærernoter, fremskridts-view | `feat/lessons` | 8/12 | |
+| 5 | Indexanalyse med `EXPLAIN` og `EXPLAIN ANALYZE`, ny index-migration, `docs/PERFORMANCE.md` | `feat/index-analysis` | 9/12 | |
+| 6 | AI: opsummering af elevens forløb, gemt i databasen (Ollama lokalt, testudbyder i CI) | `feat/ai-summaries` | 9/12 | |
+| 7 | MongoDB og Neo4j: datamodel, samme kernefunktionalitet som Postgres, `docs/ALTERNATIVES.md` | `feat/nosql` | 9/12 | |
+| 8 | Migrator-applikation: Postgres → MongoDB og Neo4j med validering | `feat/migrator` | 9/12 | |
+| 9 | Produktion på Hetzner: images, compose, HTTPS, deploy fra GitHub Actions, backup | `feat/deploy` | 9/12 (kræver server) | |
+| 10 | Synopsis (udvikleren skriver, Claude giver feedback) | – | **10/12** | |
+| 11 | Demo-scripts i DataGrip: isolationsniveauer, phantom read, deadlock, privilegier | `feat/demo-sql` | 11/12 | |
+| 12 | Prøveeksamen og præsentation (10 min) | – | 11/12 | |
+
+**Inden synopsen (10/12):** 1–9 implementeret, testet og dokumenteret, så synopsen kan henvise til reel kode og målinger.
+**Efter synopsen (11/12):** 11–12 og fejlrettelser. Intet nyt, som synopsen ikke beskriver.
+
+**Verifikation:** Claudes miljø har ikke Docker eller netværk til npm. Alt, der kræver database, MongoDB, Neo4j eller nye
+pakker, køres på udviklerens Mac med `scripts/verify-db-exam.sh`, som skriver resultaterne til `.verify/`.
+
 ## Eksamenskrav i korte træk
 
 Fra *Eksamensprojekt – krav og format* (fuld matrix i `REQUIREMENTS.md`):

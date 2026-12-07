@@ -1,4 +1,5 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { BookingErrorFilter } from './bookings/booking-error.filter';
 
 /**
  * Global HTTP setup shared by main.ts and the e2e tests, so tests run the app exactly as in production.
@@ -13,5 +14,6 @@ export function configureApp(app: INestApplication): void {
       transform: true,
     }),
   );
+  app.useGlobalFilters(new BookingErrorFilter());
   app.enableShutdownHooks();
 }

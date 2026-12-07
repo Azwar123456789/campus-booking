@@ -1,0 +1,41 @@
+import { LessonType } from '@campus-booking/shared';
+import { Type } from 'class-transformer';
+import {
+  IsIn,
+  IsInt,
+  IsISO8601,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
+
+export class CreateLessonDto {
+  @IsIn(Object.values(LessonType))
+  type!: LessonType;
+
+  @IsISO8601({ strict: true })
+  startsAt!: string;
+
+  @IsISO8601({ strict: true })
+  endsAt!: string;
+
+  /** 1 for a driving lesson (also enforced by CHK_lessons_driving_capacity_one). */
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(40)
+  capacity!: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  location?: string;
+
+  /** Admins create lessons for an instructor. Instructors always create their own. */
+  @IsOptional()
+  @IsUUID()
+  instructorId?: string;
+}

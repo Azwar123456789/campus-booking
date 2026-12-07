@@ -31,3 +31,39 @@ Status opdateres løbende: ☐ ikke startet · ◐ i gang · ☑ færdig og veri
 | R24 | Tests og statisk analyse | U | Jest, Supertest, ESLint, typecheck i CI | 4, 7 | ◐ |
 | R25 | Kun fiktive data | P | Seed-script | 2 | ☑ |
 | R26 | Realtime (Should) | U | WebSocket gateway | 7 | ☐ |
+
+## Databaser 2 (KEA 9941202) – eksamenschecklist
+
+Kilder: **D** = projektbeskrivelsen `Databases2 - Project.docx`, **S** = Introduction-slides 2026, **K** = KEA-kataloget.
+Status: ☐ mangler · ◐ implementeret, men ikke verificeret på udviklerens Mac eller i produktion · ☑ implementeret og verificeret.
+Pensumhenvisninger står i `CURRICULUM.md`. Verifikation: `bash scripts/verify-db-exam.sh` (resultat i `.verify/summary.txt`).
+
+| # | Krav | Kilde | Bevis i projektet | Status |
+| --- | --- | --- | --- | --- |
+| DB1 | Begrundet valg af databaseteknologi | D, K | ADR-004, `CURRICULUM.md` | ☑ |
+| DB2 | Design og fysisk database | D | `docs/DATABASE.md`, migrations | ☑ |
+| DB3 | Seed med realistiske data, ≥ 20 rækker pr. entitet | D | `seed.ts` | ☑ |
+| DB4 | ≥ 100 poster pr. entitet, genereret til den relationelle database | S | `seed.ts` | ☑ |
+| DB5 | Integration via ORM eller native queries | D, S | TypeORM + parameteriseret SQL | ☑ |
+| DB6 | Transaktioner, hvor flere operationer hører sammen | D, S | Booking, aflysning, gennemførelse | ☑ |
+| DB7 | Indexes, hvor der filtreres, med dokumenteret effekt | D, S | `docs/PERFORMANCE.md` | ☑ |
+| DB8 | Password hashing | D | bcrypt cost 12 | ☑ |
+| DB9 | Beskyttelse mod SQL injection | D | Parametre, DTO-validering | ☑ |
+| DB10 | Admin-konto | D | Rolle `campus` | ☑ |
+| DB11 | App-konto med mindste rettigheder | D | Rolle `campus_app` | ☑ |
+| DB12 | Design i 2 andre databaseteknologier | D | `docs/ALTERNATIVES.md` | ☑ |
+| DB13 | Samme funktionalitet implementeret i relationel, dokument og graf | S | `/api/*`, `/api/mongo/*`, `/api/neo4j/*` | ☑ |
+| DB14 | Sammenligning: fordele, ulemper, integritet, normalisering, sikkerhed, komplekse queries | D | `docs/ALTERNATIVES.md` | ☑ |
+| DB15 | Stærke eksempelqueries i hvert design | D | `docs/ALTERNATIVES.md` | ☑ |
+| DB16 | Migrationsproces til de to andre databaser | D | `docs/ALTERNATIVES.md` | ☑ |
+| DB17 | Migrator-applikation med validering | S | `apps/api/src/migrator` | ☑ |
+| DB18 | AI-genererede data gemt i domænemodellen | S | `ai_student_summaries` | ☑ |
+| DB19 | Pagination, filtrering, sortering; ingen endpoints med ubegrænsede data | S | `GET /api/lessons` | ☑ |
+| DB20 | Integrationstests mod rigtig database, inkl. transaktioner | S | `apps/api/test` | ☑ |
+| DB21 | Udviklingsmiljø i Docker Compose | D, S | `infra/docker-compose.yml` | ☑ |
+| DB22 | Produktionsmiljø i skyen (web-app + database) | D, S | Hetzner | ◐ |
+| DB23 | Backup og testet gendannelse | U (Security) | `scripts/db-backup.sh` | ☑ |
+| DB24 | Synopsis 3–5 normalsider: kontekst, valg, refleksion | K | Afleveres 10/12 | ☐ |
+| DB25 | Projektet tilgængeligt i Git under eksamen | K | GitHub + tag `synopsis-2026-12-10` | ◐ |
+| DB26 | Mundtlig: 10 min oplæg + 15 min eksamination | K | Øves 11/12 | ☐ |
+

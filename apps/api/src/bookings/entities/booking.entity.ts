@@ -23,6 +23,10 @@ import { User } from '../../users/entities/user.entity';
 @Index('IDX_bookings_student_id', ['studentId'])
 @Index('IDX_bookings_lesson_id', ['lessonId'])
 @Check(
+  'CHK_bookings_note_after_lesson',
+  `"instructor_note" IS NULL OR "status" IN ('completed', 'no_show')`,
+)
+@Check(
   'CHK_bookings_cancelled_at_matches_status',
   `("status" = 'cancelled') = ("cancelled_at" IS NOT NULL)`,
 )
@@ -64,4 +68,13 @@ export class Booking {
 
   @Column({ name: 'cancelled_at', type: 'timestamptz', nullable: true })
   cancelledAt!: Date | null;
+
+  /** The instructor's feedback after the lesson (ADR-029). Also the input for AI summaries. */
+  @Column({
+    name: 'instructor_note',
+    type: 'varchar',
+    length: 1000,
+    nullable: true,
+  })
+  instructorNote!: string | null;
 }

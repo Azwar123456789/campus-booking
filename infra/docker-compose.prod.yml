@@ -1,0 +1,102 @@
+# Production on Hetzner (ADR-008, ADR-034). Run on the server from /opt/campus-booking:
+#   docker compose -f docker-compose.prod.yml --env-file .env up -d
+# Only Caddy publishes ports (80/443). Postgres, MongoDB and Neo4j are reachable only inside the
+# Docker network (Database Security s. 39: do not expose the database publicly).
+name: campus-booking
+
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - '80:80'
+      - '443:443'
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?set API_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+
+  api:
+    image: ${API_IMAGE:-ghcr.io/azwar123456789/campus-booking-api}:${API_TAG:-latest}
+    restart: unless-stopped
+    # Only the app's own secrets (api.env). Admin and migrator passwords are never in this container
+    # (ADR-028, ADR-034); one-off tasks get them with `docker compose run -e`.
+    env_file: api.env
+    environment:
+      NODE_ENV: production
+      DATABASE_HOST: db
+      DATABASE_PORT: 5432
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DATABASE_ADMIN_USER:?set DATABASE_ADMIN_USER}
+      POSTGRES_PASSWORD: ${DATABASE_ADMIN_PASSWORD:?set DATABASE_ADMIN_PASSWORD}
+      POSTGRES_DB: ${DATABASE_NAME:?set DATABASE_NAME}
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test:
+        ['CMD-SHELL', 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mongo:
+    image: mongo:7
+    profiles: ['nosql']
+    restart: unless-stopped
+    entrypoint:
+      - bash
+      - -c
+      - >-
+        head -c 756 /dev/urandom | base64 > /data/keyfile && chmod 400 /data/keyfile &&
+        chown 999:999 /data/keyfile &&
+        exec docker-entrypoint.sh mongod --replSet rs0 --keyFile /data/keyfile --bind_ip_all
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?set MONGO_ROOT_PASSWORD}
+      MONGO_DATABASE: campus
+      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:?set MONGO_APP_PASSWORD}
+      MONGO_MIGRATOR_PASSWORD: ${MONGO_MIGRATOR_PASSWORD:?set MONGO_MIGRATOR_PASSWORD}
+    volumes:
+      - mongo-data:/data/db
+      - ./mongo/init-replica-and-users.js:/scripts/init-replica-and-users.js:ro
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'mongosh --quiet -u root -p "$${MONGO_INITDB_ROOT_PASSWORD}" --authenticationDatabase admin /scripts/init-replica-and-users.js',
+        ]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 10s
+
+  neo4j:
+    image: neo4j:5-community
+    profiles: ['nosql']
+    restart: unless-stopped
+    environment:
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:?set NEO4J_PASSWORD}
+      NEO4J_server_memory_heap_max__size: 512m
+      NEO4J_server_memory_pagecache_size: 256m
+    volumes:
+      - neo4j-data:/data
+
+volumes:
+  db-data:
+  mongo-data:
+  neo4j-data:
+  caddy-data:
+  caddy-config:

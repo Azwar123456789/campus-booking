@@ -6,6 +6,8 @@ import { loadEnvFiles } from '../src/config/load-env';
 export function useTestDatabase(): void {
   loadEnvFiles();
   process.env.NODE_ENV = 'test';
+  // Tests never call a real model: deterministic, free and offline (ADR-030).
+  process.env.AI_PROVIDER = 'fake';
   process.env.DATABASE_NAME =
     process.env.DATABASE_TEST_NAME ?? 'campus_booking_test';
   if (!process.env.DATABASE_NAME.endsWith('_test')) {
