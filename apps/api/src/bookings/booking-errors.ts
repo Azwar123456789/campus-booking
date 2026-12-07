@@ -29,6 +29,8 @@ export const BookingErrorCode = {
   AiDisabled: 'AI_DISABLED',
   AiUnavailable: 'AI_UNAVAILABLE',
   NothingToSummarize: 'NOTHING_TO_SUMMARIZE',
+  // Alternative databases (ADR-032)
+  DatabaseNotConfigured: 'DATABASE_NOT_CONFIGURED',
 } as const;
 export type BookingErrorCode =
   (typeof BookingErrorCode)[keyof typeof BookingErrorCode];

@@ -24,6 +24,6 @@ import { BookingsService } from './bookings.service';
       }),
     },
   ],
-  exports: [BookingsService],
+  exports: [BookingsService, BOOKING_RULES],
 })
 export class BookingsModule {}

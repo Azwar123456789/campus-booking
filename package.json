@@ -26,6 +26,10 @@
     "db:logs": "DOCKER_CONTEXT=orbstack docker compose --env-file .env -f infra/docker-compose.yml logs -f db",
     "db:psql": "DOCKER_CONTEXT=orbstack docker compose --env-file .env -f infra/docker-compose.yml exec db sh -c 'psql -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\"'",
     "db:roles": "npm run build:shared && npm run db:roles -w @campus-booking/api",
+    "nosql:up": "DOCKER_CONTEXT=orbstack docker compose --env-file .env -f infra/docker-compose.yml --profile nosql up -d --wait mongo neo4j",
+    "nosql:stop": "DOCKER_CONTEXT=orbstack docker compose --env-file .env -f infra/docker-compose.yml --profile nosql stop mongo neo4j",
+    "nosql:migrate": "npm run build:shared && npm run migrate:nosql -w @campus-booking/api",
+    "test:nosql": "npm run build:shared && npm run test:nosql -w @campus-booking/api",
     "db:migrate": "npm run build:shared && npm run migration:run -w @campus-booking/api && npm run db:roles -w @campus-booking/api",
     "db:seed": "npm run build:shared && npm run seed -w @campus-booking/api"
   },

@@ -8,6 +8,7 @@ import { BookingsModule } from './bookings/bookings.module';
 import { buildDataSourceOptions } from './database/database.options';
 import { HealthModule } from './health/health.module';
 import { LessonsModule } from './lessons/lessons.module';
+import { NosqlModule } from './nosql/nosql.module';
 import { StudentsModule } from './students/students.module';
 
 @Module({
@@ -37,6 +38,7 @@ import { StudentsModule } from './students/students.module';
     LessonsModule,
     StudentsModule,
     AiModule,
+    NosqlModule,
   ],
 })
 export class AppModule {}

@@ -90,6 +90,29 @@ export class EnvironmentVariables {
   @Min(1)
   BOOKING_MAX_ACTIVE_DRIVING: number = 3;
 
+  /** MongoDB for the API: least-privilege login campus_app (ADR-032). Unset = /api/mongo answers 503. */
+  @IsOptional()
+  @IsString()
+  MONGODB_URI?: string;
+
+  /** MongoDB for the NoSQL migrator: campus_migrator (readWrite + dbAdmin). */
+  @IsOptional()
+  @IsString()
+  MONGODB_MIGRATOR_URI?: string;
+
+  /** Neo4j (ADR-032). Unset = /api/neo4j answers 503. */
+  @IsOptional()
+  @IsString()
+  NEO4J_URI?: string;
+
+  @IsOptional()
+  @IsString()
+  NEO4J_USER?: string;
+
+  @IsOptional()
+  @IsString()
+  NEO4J_PASSWORD?: string;
+
   /** AI summaries (ADR-030). `disabled` answers 503; `fake` is deterministic and used in tests and CI. */
   @IsIn(['disabled', 'fake', 'ollama', 'openai'])
   AI_PROVIDER: 'disabled' | 'fake' | 'ollama' | 'openai' = 'disabled';

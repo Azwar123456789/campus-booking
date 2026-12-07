@@ -342,3 +342,37 @@ OpenAI's SDK (en afhængighed mere for ét HTTP-kald).
 **Konsekvens:** Opsummeringen er et forslag til læreren, ikke en vurdering, som systemet handler på. Modellen kan tage fejl,
 og det står i prompten, at den kun må bruge de oplysninger, den får.
 
+## ADR-032 – MongoDB og Neo4j med samme funktionalitet som Postgres
+**Status:** Besluttet 2026-12-07. Krav: projektbeskrivelsen (design i 2 andre teknologier) og Introduction s. 24–29
+(samme funktionalitet i relationel, dokument og graf).
+**Beslutning:**
+- Postgres er fortsat system of record: login, brugere og administration af lektioner. MongoDB og Neo4j fyldes af migratoren
+  (ADR-033) og har elevens kerneflow: se lektioner, booke, aflyse, se egne bookinger og fremskridt under `/api/mongo` og `/api/neo4j`.
+  Samme JWT, samme id'er, samme svarformat og samme bookingregler (`BOOKING_RULES`).
+- MongoDB: lektioner indlejrer bookinger (begrænset af `capacity`) og et snapshot af lærerens navn; `bookedCount` er afledt og
+  opdateres i samme atomare opdatering. Booking = transaktion, der først skriver elevens dokument (giver write conflict ved
+  samtidige bookinger fra samme elev; `withTransaction` prøver igen) og derefter en betinget `updateOne` på lektionen.
+- Neo4j: `BOOKED` er en relation med properties. Booking = `executeWrite` med skrivelåse på elev- og lektionsnoden i fast
+  rækkefølge (som ADR-016).
+- Docker Compose-profil `nosql`: `mongo:7` som replica set med én node (multi-document transaktioner kræver det; key file til
+  intern autentificering) og `neo4j:5-community`. Porte kun på `127.0.0.1`.
+- Least privilege i MongoDB: custom role `campusApp` med `find`, `insert`, `update` på de tre collections (ingen `remove`,
+  `drop` eller index-administration); `campus_migrator` har `readWrite` + `dbAdmin`. Neo4j Community har kun én bruger;
+  RBAC kræver Enterprise (Database Security s. 38).
+- Modulerne er valgfri: uden `MONGODB_URI`/`NEO4J_URI` starter API'et, og endpoints svarer 503.
+**Alternativer:** Kun design på papir (opfylder projektbeskrivelsen, men ikke slides' krav om samme funktionalitet); MongoDB med
+en `bookings`-collection og referencer (ligner tabellen, men mister fordelen ved atomare opdateringer på ét dokument); Mongoose
+og OGM til Neo4j (mere magi; de officielle drivere viser forespørgslerne direkte); én generisk repository-abstraktion over tre
+databaser (som Spring Data i NoSQL-slidesene; skjuler netop de forskelle, eksamen handler om).
+**Konsekvens:** Reglen om at læreren ikke dobbeltbookes findes kun i Postgres (`EXCLUDE`). Lektioner oprettes derfor kun i
+Postgres. Tests: `test/nosql.nosql-spec.ts` (kræver `npm run nosql:up`; ikke i CI).
+
+## ADR-033 – Migrator: Postgres → MongoDB og Neo4j
+**Status:** Besluttet 2026-12-07. Krav: Introduction s. 26–27 (migration flow) og projektbeskrivelsen (migrationsproces).
+**Beslutning:** CLI i `src/migrator` (`npm run nosql:migrate`): extract som `campus_readonly` i én `REPEATABLE READ READ ONLY`
+transaktion → transform med rene funktioner → load med indexes/constraints først og idempotent upsert/`MERGE` i bidder →
+fjern det, der ikke findes i kilden → validér antal, status, afledte felter og stikprøver. Afvigelse giver exit-kode 2.
+Ingen distribueret transaktion; korrekthed via idempotens og validering. Detaljer i `ALTERNATIVES.md`, afsnit 5.
+**Alternativer:** Egen app/workspace (mere opsætning; samme afhængigheder som API'et); `mongoimport`/`neo4j-admin import`
+(ingen transformation eller validering); change data capture fra WAL (robust løbende sync, men overkill for en engangsmigrering).
+

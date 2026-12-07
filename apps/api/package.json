@@ -24,6 +24,8 @@
     "migration:show": "typeorm-ts-node-commonjs -d src/database/data-source.ts migration:show",
     "seed": "ts-node src/database/seed.ts",
     "db:roles": "ts-node src/database/roles.ts",
+    "migrate:nosql": "ts-node src/migrator/migrate-nosql.ts",
+    "test:nosql": "jest --config ./test/jest-nosql.json --runInBand",
     "migration:check": "typeorm-ts-node-commonjs -d src/database/data-source.ts migration:generate src/database/migrations/Unexpected --check"
   },
   "dependencies": {
