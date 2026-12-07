@@ -45,6 +45,17 @@ type DatabaseEnv = Pick<
  */
 export type DatabaseLogin = 'app' | 'migrator' | 'readonly' | 'admin';
 
+/**
+ * Pool size per login, kept below each role's CONNECTION LIMIT (role-statements.ts). The pool then
+ * makes extra queries wait for a free connection instead of the server refusing new ones.
+ */
+export const POOL_SIZE: Record<DatabaseLogin, number> = {
+  app: 10,
+  migrator: 4,
+  readonly: 4,
+  admin: 2,
+};
+
 export function credentialsFor(
   env: DatabaseEnv,
   login: DatabaseLogin,
@@ -81,6 +92,7 @@ export function buildDataSourceOptions(
     port: env.DATABASE_PORT,
     ...credentialsFor(env, login),
     database: env.DATABASE_NAME,
+    extra: { max: POOL_SIZE[login] },
     entities: ENTITIES,
     // .ts when run with ts-node (CLI, tests), .js when run from dist/ in production.
     migrations: [join(__dirname, 'migrations', '*.{ts,js}')],

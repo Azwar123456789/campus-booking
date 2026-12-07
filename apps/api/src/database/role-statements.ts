@@ -44,9 +44,10 @@ export function roleStatements(
   const a = identifier(app.name);
   const r = identifier(readonly.name);
   return [
-    upsert(migrator.name, migrator.password, 5),
+    // Limits leave room above each pool (POOL_SIZE in database.options.ts) for one extra process.
+    upsert(migrator.name, migrator.password, 10),
     upsert(app.name, app.password, 30),
-    upsert(readonly.name, readonly.password, 5),
+    upsert(readonly.name, readonly.password, 10),
     // The API should never wait forever on a lock or run away with a query (TX: deadlocks, bottlenecks).
     `ALTER ROLE ${a} SET lock_timeout = '3s'`,
     `ALTER ROLE ${a} SET statement_timeout = '5s'`,

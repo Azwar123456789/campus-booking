@@ -68,9 +68,17 @@ export async function validate(
     m['bookedCount (derived) = active bookings'] = seats?.n ?? 0;
     expected['bookedCount (derived) = active bookings'] =
       expected['bookings.booked'];
-    m['spot check: sampled bookings found'] = await lessons.countDocuments({
-      'bookings._id': { $in: sample.map((b) => b.id) },
-    });
+    // Count the embedded bookings, not the lesson documents: two sampled bookings can sit in
+    // the same theory class document.
+    const [found] = await lessons
+      .aggregate<{ n: number }>([
+        { $match: { 'bookings._id': { $in: sample.map((b) => b.id) } } },
+        { $unwind: '$bookings' },
+        { $match: { 'bookings._id': { $in: sample.map((b) => b.id) } } },
+        { $count: 'n' },
+      ])
+      .toArray();
+    m['spot check: sampled bookings found'] = found?.n ?? 0;
   }
 
   if (neo4jDriver) {
