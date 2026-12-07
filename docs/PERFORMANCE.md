@@ -9,8 +9,9 @@ se efter fuld scanning og mange læste rækker, tilføj eller fjern indexes, må
 334.080 lektioner over fire år og 266.975 bookinger (154 MB). Demo-databasen har kun ca. 2.400 lektioner. Ved den mængde
 vælger planneren ofte en sekventiel scanning, fordi hele tabellen ligger i få sider, og så siger `EXPLAIN` ingenting.
 
-**Gentag målingerne:** `bash scripts/perf-analysis.sh` (PostgreSQL 18 lokalt, output i `.verify/`). Tallene nedenfor
-er målt på PostgreSQL 16 i Claudes testmiljø 2026-12-07. Planerne er de samme i 18; tiderne afhænger af maskinen.
+**Gentag målingerne:** `bash scripts/perf-analysis.sh` (PostgreSQL 18 lokalt, output i `.verify/`). Analysen er lavet på
+PostgreSQL 16 i Claudes testmiljø og gentaget på **PostgreSQL 18** (projektets version) på udviklerens Mac 2026-12-07.
+Tabellerne viser begge. Tider afhænger af maskinen; det afgørende er planerne og forholdet mellem før og efter.
 
 ## Sådan læses en plan
 
@@ -29,14 +30,17 @@ også, om estimatet holdt.
 
 ## Applikationens queries (efter optimering)
 
-| # | Query (kode) | Plan | Tid |
-| --- | --- | --- | --- |
-| Q1 | Lektionskalender for elever, `LessonsService.list` | `Index Scan` på `IDX_lessons_starts_at` + `Index Only Scan` på `UQ_bookings_active_lesson_student` pr. lektion | 0,89 ms |
-| Q2 | Lærerens skema, samme query med `instructorId` | `Index Scan` på `IDX_lessons_starts_at`, filter på lærer | 0,09 ms |
-| Q3 | Elevens overlap i bookingtransaktionen, `BookingsService.hasOverlappingBooking` | `Bitmap Index Scan` på `IDX_bookings_student_id` + `PK_lessons` | 0,24 ms |
-| Q4 | Elevens kommende køretimer, `BookingsService.countActiveDriving` | Som Q3 | 0,08 ms |
-| Q5 | Fremskridt, viewet `student_progress` | `PK_users`, `PK_student_profiles`, `IDX_bookings_student_id`, `PK_lessons` | 0,38 ms |
-| Q6 | Deltagere på en lektion, `LessonsService.participants` | `Index Scan` på `IDX_bookings_lesson_id` | 0,02 ms |
+| # | Query (kode) | Plan (ens i PG 16 og 18) | PG 16 | PG 18 |
+| --- | --- | --- | --- | --- |
+| Q1 | Lektionskalender for elever, `LessonsService.list` | `Index Scan` på `IDX_lessons_starts_at` + `Index Only Scan` på `UQ_bookings_active_lesson_student` pr. lektion | 0,89 ms | 2,90 ms |
+| Q2 | Lærerens skema, samme query med `instructorId` | `Index Scan` på `IDX_lessons_starts_at`, filter på lærer | 0,09 ms | 0,25 ms |
+| Q3 | Elevens overlap i bookingtransaktionen, `BookingsService.hasOverlappingBooking` | `Bitmap Index Scan` på `IDX_bookings_student_id` + `PK_lessons` | 0,24 ms | 0,74 ms |
+| Q4 | Elevens kommende køretimer, `BookingsService.countActiveDriving` | Som Q3 | 0,08 ms | 0,08 ms |
+| Q5 | Fremskridt, viewet `student_progress` | `PK_users`, `PK_student_profiles`, `IDX_bookings_student_id`, `PK_lessons` | 0,38 ms | 2,54 ms |
+| Q6 | Deltagere på en lektion, `LessonsService.participants` | `Index Scan` på `IDX_bookings_lesson_id` | 0,02 ms | 0,03 ms |
+
+PG 18-tiderne er målt lige efter indlæsningen (kold cache, før autovacuum); de højere tider i Q1 og Q5 skyldes læsning fra
+disk og heap fetches, ikke en anden plan.
 | – | Seneste AI-opsummering pr. elev | `Index Scan Backward` på `IDX_ai_student_summaries_student_created` | < 0,1 ms |
 
 Alle queries bruger index. Ingen læser hele tabellen.
@@ -48,10 +52,10 @@ så indexes, der fjernes eller oprettes til forsøget, er tilbage som før bagef
 
 | # | Forsøg (pensum) | Uden | Med | Konklusion |
 | --- | --- | --- | --- | --- |
-| E1 | Lektioner de næste 14 dage uden og med `IDX_lessons_starts_at` (PERF s. 15) | `Parallel Seq Scan`, 330.879 rækker frasorteret, 18,6 ms | `Index Scan`, 0,10 ms | Indexet giver ca. 190 gange hurtigere svar. O(n) mod O(log n) |
-| E2 | Funktion på den indekserede kolonne: `date(starts_at …) = …` mod et interval (PERF s. 24–26) | Hele indexet scannes, 333.759 rækker frasorteret, 33,7 ms | Interval på kolonnen, 0,06 ms | Isolér kolonnen. Derfor sammenligner koden altid `starts_at >= $1 AND starts_at < $2` |
-| E3 | Index på `status` alene (lav kardinalitet, PERF s. 49) | – | `completed` (75 % af rækkerne): 250.560 rækker læst, 19 ms. `cancelled` (0 rækker): 0,02 ms | Indexet hjælper kun for sjældne værdier. Ikke oprettet; partial indexes løser behovet |
-| E4 | Lærerens skema over 365 dage: `starts_at` mod composite `(instructor_id, starts_at)` (PERF s. 21–23) | 81.432 rækker frasorteret, 5,7 ms | 2,5 ms | Composite er hurtigere, men planneren vælger det ikke selv, fordi `starts_at` har korrelation 1 med den fysiske rækkefølge. Se "Index ikke oprettet" |
+| E1 | Lektioner de næste 14 dage uden og med `IDX_lessons_starts_at` (PERF s. 15) | `Parallel Seq Scan`, 330.879 rækker frasorteret: 18,6 ms (PG 16), 29,2 ms (PG 18) | `Index Scan`: 0,10 ms (PG 16), 0,02 ms (PG 18) | Indexet giver 190–1.400 gange hurtigere svar. O(n) mod O(log n) |
+| E2 | Funktion på den indekserede kolonne: `date(starts_at …) = …` mod et interval (PERF s. 24–26) | PG 16 scanner hele indexet (33,7 ms); PG 18 vælger `Parallel Seq Scan` (47,6 ms) | Interval på kolonnen: 0,06–0,08 ms | Isolér kolonnen. Derfor sammenligner koden altid `starts_at >= $1 AND starts_at < $2` |
+| E3 | Index på `status` alene (lav kardinalitet, PERF s. 49) | – | `completed` (75 % af rækkerne): PG 18 **ignorerer indexet** og vælger `Parallel Seq Scan` (18,6 ms); PG 16 brugte en `Index Only Scan` (19 ms). `cancelled` (0 rækker): indexet bruges, 0,02–0,04 ms | Præcis slidets pointe: ved lav selektivitet er en fuld scanning lige så billig, og planneren springer indexet over. Ikke oprettet; partial indexes løser behovet |
+| E4 | Lærerens skema over 365 dage: `starts_at` mod composite `(instructor_id, starts_at)` (PERF s. 21–23) | 81.432 rækker frasorteret, 5,7 ms | 2,5 ms | Composite er hurtigere, men planneren vælger det ikke selv, fordi `starts_at` har korrelation 1 med den fysiske rækkefølge. Bekræftet i PG 18: `starts_at`-indexet vælges, selv når composite findes. Se "Index ikke oprettet" |
 | E4b | Forkert kolonnerækkefølge `(starts_at, instructor_id)` | – | Bruges ikke | Ligheds-kolonnen skal stå før interval-kolonnen |
 | E5 | Partial index `(student_id) WHERE status = 'booked'` (PERF s. 51) | 0,10 ms, 2,3 MB | 0,10 ms, 0,6 MB | Samme tid ved ca. 40 bookinger pr. elev. Ikke oprettet |
 | E6 | Q1 med `count(*) OVER ()` til at give et total | 13,7 ms, 12.351 sider | Uden total, `LIMIT` + 1: 0,45 ms | Et total tvinger hele perioden igennem, før `LIMIT` kan stoppe. API'et svarer nu `hasMore` i stedet for `total` |

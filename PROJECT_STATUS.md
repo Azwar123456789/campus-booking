@@ -14,10 +14,20 @@ Plan og prioritering: `docs/PLAN.md` (afsnit *Databaser 2*). Checkliste: `docs/R
 | `feat/seed-volume` | 164 brugere, ca. 2.400 lektioner, ca. 2.100 bookinger (ADR-031) | Indlæst i PG 16: alle constraints og regler holder |
 | `feat/index-analysis` | `PERFORMANCE.md`, perf-scripts, `hasMore` i stedet for total | Målt på PG 16 med 334.080 lektioner |
 | `feat/ai-summaries` | AI-opsummeringer gemt i databasen (ADR-030) | typecheck + lint |
-| `feat/nosql` | MongoDB + Neo4j-endpoints, migrator, `ALTERNATIVES.md` (ADR-032, ADR-033) | **Ikke typechecket**: kræver `npm install mongodb neo4j-driver` |
+| `feat/nosql` | MongoDB + Neo4j-endpoints, migrator, `ALTERNATIVES.md` (ADR-032, ADR-033) | Verificeret 7/12 (se nedenfor) |
 | `feat/deploy` | Dockerfile, prod-compose, Caddy, deploy-workflow, backup + restore-test (ADR-034) | – (kræver server) |
 | `feat/demo-sql` | DataGrip-scripts til eksamen | – |
 | `docs/db-exam-status` | Denne status, README-endpoints, synopsis-disposition | – |
+| `feat/prod-server` | Server-scripts, deploy-setup, syntetiske AI-rækker, datavagter, rettelser fra verifikationen | Verificeret 7/12 |
+
+**Verificeret 2026-12-07 18:06 på udviklerens Mac (`bash scripts/verify-db-exam.sh`, alle 15 trin OK):**
+PostgreSQL 18 + MongoDB 7 + Neo4j 5 i Docker. Roller, migrationer, seed (164 brugere, 150 profiler, 2.374 lektioner,
+2.118 bookinger, 189 syntetiske AI-opsummeringer), `npm run check` (format, lint, typecheck i alle workspaces, 6 unit-tests,
+66 e2e-tests), migrator (alle 11 valideringer OK mod Postgres), NoSQL-tests (9: samme bookingregler og samtidighed i MongoDB
+og Neo4j), performance-analyse på PG 18, `pg_dump` + gendannelsestest, Docker-image til `linux/amd64` og `npm audit` (ingen
+high/critical i produktion). Undervejs fundet og rettet ved roden: typefejl i migratoren, stale-data-rækkefølge i
+migratoren (E11000), pool større end rollens forbindelsesgrænse, og en stikprøvekontrol, der talte dokumenter i stedet for
+bookinger. Ingen tests eller constraints svækket.
 
 **Næste skridt for udvikleren:** `npm install mongodb@^6 neo4j-driver@^5 -w @campus-booking/api` og `bash scripts/verify-db-exam.sh`.
 Bestil Hetzner-serveren og giv domæne + e-mail (se `docs/DEPLOYMENT.md`). Skriv synopsen ud fra `docs/SYNOPSIS_OUTLINE.md`.
