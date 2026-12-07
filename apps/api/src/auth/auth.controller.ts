@@ -21,7 +21,7 @@ export class AuthController {
   @Post('login')
   @HttpCode(200)
   async login(@Body() dto: LoginDto): Promise<LoginResult> {
-    const result = await this.auth.login(dto.email, dto.password);
+    const result = await this.auth.login(dto.email, dto.password, dto.portal);
     if (!result) {
       throw new UnauthorizedException('Invalid email or password');
     }

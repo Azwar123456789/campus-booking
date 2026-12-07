@@ -22,6 +22,7 @@ export interface SourceLesson {
   ends_at: Date;
   capacity: number;
   location: string | null;
+  transmission: 'manual' | 'automatic' | null;
   instructor_id: string;
 }
 export interface SourceBooking {
@@ -68,7 +69,7 @@ export async function extractFromPostgres(
         ORDER BY u.id`,
     );
     const lessons: SourceLesson[] = await m.query(
-      `SELECT id, type, status, starts_at, ends_at, capacity, location, instructor_id
+      `SELECT id, type, status, starts_at, ends_at, capacity, location, transmission, instructor_id
          FROM lessons ORDER BY id`,
     );
     const bookings: SourceBooking[] = await m.query(

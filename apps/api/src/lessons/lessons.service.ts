@@ -3,6 +3,7 @@ import {
   LessonStatus,
   LessonType,
   Role,
+  Transmission,
 } from '@campus-booking/shared';
 import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
@@ -35,6 +36,7 @@ interface LessonRow {
   ends_at: Date;
   capacity: number;
   location: string | null;
+  transmission: Transmission | null;
   instructor_id: string;
   first_name: string;
   last_name: string;
@@ -83,6 +85,7 @@ export class LessonsService {
     if (status) add('l.status = ?', status);
     if (query.type) add('l.type = ?', query.type);
     if (query.instructorId) add('l.instructor_id = ?', query.instructorId);
+    if (query.transmission) add('l.transmission = ?', query.transmission);
     if (query.onlyAvailable) where.push('coalesce(bc.booked, 0) < l.capacity');
     // One row more than the page size tells whether there is a next page, so LIMIT can stop the scan
     // early. A total via count(*) OVER () cost 13.7 ms instead of 0.45 ms (docs/PERFORMANCE.md, E6).
@@ -90,7 +93,7 @@ export class LessonsService {
 
     const rows: LessonRow[] = await this.dataSource.query(
       `SELECT l.id, l.type, l.status, l.starts_at, l.ends_at, l.capacity, l.location,
-              l.instructor_id, u.first_name, u.last_name,
+              l.transmission, l.instructor_id, u.first_name, u.last_name,
               coalesce(bc.booked, 0)::int AS booked_count
          FROM lessons l
          JOIN users u ON u.id = l.instructor_id
@@ -137,6 +140,11 @@ export class LessonsService {
         endsAt: new Date(dto.endsAt),
         capacity: dto.capacity,
         location: dto.location ?? null,
+        // A driving lesson without a gear type is in a manual car, as all lessons were before ADR-035.
+        // A theory class with one is rejected by CHK_lessons_transmission_driving_only (→ 400).
+        transmission:
+          dto.transmission ??
+          (dto.type === LessonType.Driving ? Transmission.Manual : null),
       });
       return toLessonView({
         id: lesson.id,
@@ -146,6 +154,7 @@ export class LessonsService {
         ends_at: lesson.endsAt,
         capacity: lesson.capacity,
         location: lesson.location,
+        transmission: lesson.transmission,
         instructor_id: instructor.id,
         first_name: instructor.firstName,
         last_name: instructor.lastName,
@@ -162,7 +171,7 @@ export class LessonsService {
       if (isPostgresError(error, PgError.CheckViolation)) {
         throw new BookingError(
           BookingErrorCode.InvalidLesson,
-          'Invalid lesson: check the times and that a driving lesson has capacity 1',
+          'Invalid lesson: check the times, that a driving lesson has capacity 1 and that only driving lessons have a gear type',
         );
       }
       throw error;
@@ -372,6 +381,7 @@ function toLessonView(row: LessonRow): LessonView {
     bookedCount: row.booked_count,
     seatsLeft: Math.max(row.capacity - row.booked_count, 0),
     location: row.location,
+    transmission: row.transmission,
     instructor: {
       id: row.instructor_id,
       firstName: row.first_name,

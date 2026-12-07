@@ -15,6 +15,11 @@ import { StudentProfile } from './student-profile.entity';
 @Unique('UQ_users_email', ['email'])
 // Emails are stored in lower case, so the unique constraint is effectively case-insensitive.
 @Check('CHK_users_email_lowercase', `"email" = lower("email")`)
+@Unique('UQ_users_booking_slug', ['bookingSlug'])
+@Check(
+  'CHK_users_booking_slug_format',
+  `"booking_slug" IS NULL OR "booking_slug" ~ '^[a-z0-9]+(-[a-z0-9]+)*$'`,
+)
 export class User {
   @PrimaryGeneratedColumn('uuid', { primaryKeyConstraintName: 'PK_users' })
   id!: string;
@@ -37,6 +42,10 @@ export class User {
 
   @Column({ type: 'varchar', length: 20, nullable: true })
   phone!: string | null;
+
+  /** Instructors: the name in the website's "Book køretid" link, ?instructor=<slug> (ADR-035). */
+  @Column({ name: 'booking_slug', type: 'varchar', length: 50, nullable: true })
+  bookingSlug!: string | null;
 
   /** Users are deactivated instead of deleted, so their history is kept (ADR-021). */
   @Column({ name: 'is_active', type: 'boolean', default: true })

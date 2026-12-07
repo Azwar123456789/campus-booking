@@ -75,6 +75,7 @@ export class MongoBookingsService {
     if (status) filter.status = status;
     if (query.type) filter.type = query.type;
     if (query.instructorId) filter['instructor._id'] = query.instructorId;
+    if (query.transmission) filter.transmission = query.transmission;
     // The seat count is stored, so "only available" is a plain comparison of two fields.
     if (query.onlyAvailable)
       filter.$expr = { $lt: ['$bookedCount', '$capacity'] };
@@ -429,6 +430,7 @@ function toLessonView(doc: Omit<LessonDocument, 'bookings'>): LessonView {
     bookedCount: doc.bookedCount,
     seatsLeft: Math.max(doc.capacity - doc.bookedCount, 0),
     location: doc.location,
+    transmission: doc.transmission,
     instructor: {
       id: doc.instructor._id,
       firstName: doc.instructor.firstName,

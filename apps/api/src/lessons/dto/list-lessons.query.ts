@@ -1,4 +1,4 @@
-import { LessonStatus, LessonType } from '@campus-booking/shared';
+import { LessonStatus, LessonType, Transmission } from '@campus-booking/shared';
 import { Transform } from 'class-transformer';
 import {
   IsBoolean,
@@ -9,7 +9,7 @@ import {
 } from 'class-validator';
 import { PageQuery } from '../../common/pagination';
 
-/** GET /api/lessons?from=&to=&type=&status=&instructorId=&onlyAvailable=&page=&limit= */
+/** GET /api/lessons?from=&to=&type=&status=&instructorId=&transmission=&onlyAvailable=&page=&limit= */
 export class ListLessonsQuery extends PageQuery {
   /** Start of the period (ISO 8601). Default: now. */
   @IsOptional()
@@ -32,6 +32,10 @@ export class ListLessonsQuery extends PageQuery {
   @IsOptional()
   @IsUUID()
   instructorId?: string;
+
+  @IsOptional()
+  @IsIn(Object.values(Transmission))
+  transmission?: Transmission;
 
   /** Only lessons with at least one free seat. */
   @IsOptional()

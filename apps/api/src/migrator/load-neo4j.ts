@@ -81,6 +81,7 @@ export async function loadNeo4j(
       `UNWIND $rows AS r
        MERGE (l:Lesson {id: r.id})
        SET l.type = r.type, l.status = r.status, l.capacity = r.capacity, l.location = r.location,
+           l.transmission = r.transmission,
            l.startsAt = datetime(r.startsAt), l.endsAt = datetime(r.endsAt)
        WITH l, r
        MATCH (i:User {id: r.instructorId})

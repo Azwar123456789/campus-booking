@@ -4,6 +4,8 @@ import { AiStudentSummary } from '../ai/entities/ai-student-summary.entity';
 import { Booking } from '../bookings/entities/booking.entity';
 import { validateEnv } from '../config/env.validation';
 import { loadEnvFiles } from '../config/load-env';
+import { LessonEvaluationScore } from '../evaluations/entities/lesson-evaluation-score.entity';
+import { LessonEvaluation } from '../evaluations/entities/lesson-evaluation.entity';
 import { Lesson } from '../lessons/entities/lesson.entity';
 import { StudentProfile } from '../users/entities/student-profile.entity';
 import { User } from '../users/entities/user.entity';
@@ -51,12 +53,41 @@ async function seed(manager: EntityManager, password: string): Promise<string> {
   await insertChunked(manager, Booking, data.bookings);
   await insertChunked(manager, AiStudentSummary, data.summaries);
 
+  // Evaluation areas are reference data from the migration; scores refer to them by code.
+  const areas: { id: string; code: string }[] = await manager.query(
+    `SELECT id, code FROM evaluation_areas`,
+  );
+  const areaId = new Map(areas.map((a) => [a.code, a.id]));
+  await insertChunked(
+    manager,
+    LessonEvaluation,
+    data.evaluations.map((e) => ({
+      bookingId: e.bookingId,
+      evaluatedBy: e.evaluatedBy,
+      comment: e.comment,
+      createdAt: e.createdAt,
+      updatedAt: e.createdAt,
+    })),
+  );
+  const scores = data.evaluations.flatMap((e) =>
+    e.scores.map((s) => {
+      const id = areaId.get(s.areaCode);
+      if (!id)
+        throw new Error(
+          `Evaluation area ${s.areaCode} is missing; run the migrations first`,
+        );
+      return { bookingId: e.bookingId, areaId: id, score: s.score };
+    }),
+  );
+  await insertChunked(manager, LessonEvaluationScore, scores);
+
   const count = (role: string) =>
     data.users.filter((u) => u.role === role).length;
   return (
     `Seeded ${count('admin')} admins, ${count('instructor')} instructors, ${count('student')} students, ` +
     `${data.profiles.length} student profiles, ${data.lessons.length} lessons, ${data.bookings.length} bookings ` +
-    `and ${data.summaries.length} synthetic AI summaries.`
+    `${data.summaries.length} synthetic AI summaries, ${data.evaluations.length} lesson evaluations ` +
+    `and ${scores.length} smiley scores.`
   );
 }
 
@@ -91,7 +122,7 @@ async function main(): Promise<void> {
     const summary = await dataSource.transaction(async (manager) => {
       if (reset) {
         await manager.query(
-          'TRUNCATE ai_student_summaries, bookings, lessons, student_profiles, users',
+          'TRUNCATE lesson_evaluation_scores, lesson_evaluations, ai_student_summaries, bookings, lessons, student_profiles, users',
         );
       }
       return seed(manager, password);

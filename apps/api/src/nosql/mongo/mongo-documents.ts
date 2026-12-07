@@ -3,6 +3,7 @@ import type {
   LessonStatus,
   LessonType,
   Role,
+  Transmission,
 } from '@campus-booking/shared';
 
 /**
@@ -52,6 +53,7 @@ export interface LessonDocument {
   endsAt: Date;
   capacity: number;
   location: string | null;
+  transmission: Transmission | null;
   instructor: { _id: string; firstName: string; lastName: string };
   bookedCount: number;
   bookings: EmbeddedBooking[];

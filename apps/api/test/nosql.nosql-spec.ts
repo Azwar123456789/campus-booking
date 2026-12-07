@@ -57,7 +57,7 @@ describe('MongoDB and Neo4j (nosql e2e)', () => {
     readonly = new DataSource(buildDataSourceOptions(env, 'readonly'));
     await Promise.all([owner.initialize(), readonly.initialize()]);
     await owner.query(
-      'TRUNCATE ai_student_summaries, bookings, lessons, student_profiles, users',
+      'TRUNCATE lesson_evaluation_scores, lesson_evaluations, ai_student_summaries, bookings, lessons, student_profiles, users',
     );
     const hash = await bcrypt.hash('Correct-horse-1', 4);
     const people: [string, string][] = [
@@ -91,9 +91,17 @@ describe('MongoDB and Neo4j (nosql e2e)', () => {
       status = 'scheduled',
     ) => {
       const rows: { id: string }[] = await owner.query(
-        `INSERT INTO lessons (type, instructor_id, starts_at, ends_at, capacity, status)
-         VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-        [type, ids[teacher], hours(start), hours(start + 1), capacity, status],
+        `INSERT INTO lessons (type, instructor_id, starts_at, ends_at, capacity, status, transmission)
+         VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+        [
+          type,
+          ids[teacher],
+          hours(start),
+          hours(start + 1),
+          capacity,
+          status,
+          type === 'driving' ? 'manual' : null,
+        ],
       );
       ids[key] = rows[0].id;
     };

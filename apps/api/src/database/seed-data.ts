@@ -23,6 +23,7 @@ export interface SeedUser {
   lastName: string;
   phone: string | null;
   isActive: boolean;
+  bookingSlug: string | null;
 }
 export interface SeedProfile {
   userId: string;
@@ -40,6 +41,7 @@ export interface SeedLesson {
   capacity: number;
   location: string;
   status: LessonStatus;
+  transmission: 'manual' | 'automatic' | null;
 }
 export interface SeedBooking {
   id: string;
@@ -60,12 +62,28 @@ export interface SeedSummary {
   sourceLessonCount: number;
   createdAt: Date;
 }
+/** Scores refer to evaluation areas by code; the areas themselves come from the migration. */
+export interface SeedEvaluation {
+  bookingId: string;
+  evaluatedBy: string;
+  comment: string | null;
+  createdAt: Date;
+  scores: { areaCode: string; score: number }[];
+}
+export const EVALUATION_AREA_CODES = [
+  'vehicle_control',
+  'traffic_orientation',
+  'positioning_manoeuvring',
+  'speed_distance',
+  'independence_safety',
+] as const;
 export interface SeedData {
   users: SeedUser[];
   profiles: SeedProfile[];
   lessons: SeedLesson[];
   bookings: SeedBooking[];
   summaries: SeedSummary[];
+  evaluations: SeedEvaluation[];
 }
 
 const MINUTE = 60_000;
@@ -237,6 +255,7 @@ export function generateSeedData(
           ? null
           : `+45 2000${String(users.length).padStart(4, '0')}`,
       isActive: true,
+      bookingSlug: null,
     };
     users.push(user);
     return user;
@@ -253,6 +272,16 @@ export function generateSeedData(
     instructors.push(
       addUser('instructor', pick(FIRST_NAMES), pick(LAST_NAMES)),
     );
+  }
+  // The website's "Book køretid" link per instructor (ADR-035). Derived, no random numbers used, so
+  // every other generated row is the same as before this field existed.
+  const slugs = new Set<string>();
+  for (const i of instructors) {
+    let slug = `${ascii(i.firstName)}-${ascii(i.lastName)}`;
+    for (let n = 2; slugs.has(slug); n++)
+      slug = `${ascii(i.firstName)}-${ascii(i.lastName)}-${n}`;
+    slugs.add(slug);
+    i.bookingSlug = slug;
   }
   const students = [
     addUser('student', 'Emma', 'Hansen'),
@@ -303,6 +332,8 @@ export function generateSeedData(
           capacity: 1,
           location: pick(LOCATIONS),
           status: 'scheduled',
+          // Every fourth instructor teaches in an automatic car (Bo Lund is the first).
+          transmission: i % 4 === 1 ? 'automatic' : 'manual',
         });
       }
     }
@@ -317,6 +348,7 @@ export function generateSeedData(
         capacity: 16,
         location: 'Teorilokalet, Campus Køreskole',
         status: 'scheduled',
+        transmission: null,
       });
     }
   }
@@ -482,5 +514,43 @@ export function generateSeedData(
     if (s.createdAt.getTime() > now.getTime()) s.createdAt = now;
   }
 
-  return { users, profiles, lessons, bookings, summaries };
+  // Smiley evaluations of completed driving lessons (ADR-035). A separate PRNG, so adding them did
+  // not change any of the rows above. Scores rise with the number of lessons the student has had.
+  const evalRand = prng(20261208);
+  const evaluations: SeedEvaluation[] = [];
+  const lessonsTaken = new Map<string, number>();
+  const ordered = bookings
+    .filter(
+      (b) =>
+        b.status === 'completed' &&
+        lessonById.get(b.lessonId)!.type === 'driving',
+    )
+    .sort(
+      (x, y) =>
+        lessonById.get(x.lessonId)!.startsAt.getTime() -
+        lessonById.get(y.lessonId)!.startsAt.getTime(),
+    );
+  for (const b of ordered) {
+    const lesson = lessonById.get(b.lessonId)!;
+    const k = (lessonsTaken.get(b.studentId) ?? 0) + 1;
+    lessonsTaken.set(b.studentId, k);
+    if (evalRand() < 0.15) continue; // not every lesson is evaluated
+    const level =
+      1.6 + 3.4 * Math.min((1.3 * k) / (goalOf.get(b.studentId) ?? 22), 1);
+    evaluations.push({
+      bookingId: b.id,
+      evaluatedBy: lesson.instructorId,
+      comment: b.instructorNote,
+      createdAt: new Date(lesson.endsAt.getTime() + HOUR),
+      scores: EVALUATION_AREA_CODES.map((areaCode) => ({
+        areaCode,
+        score: Math.max(
+          1,
+          Math.min(5, Math.round(level + (evalRand() - 0.5) * 1.6)),
+        ),
+      })),
+    });
+  }
+
+  return { users, profiles, lessons, bookings, summaries, evaluations };
 }

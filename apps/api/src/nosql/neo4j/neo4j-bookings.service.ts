@@ -3,6 +3,7 @@ import {
   LessonStatus,
   LessonType,
   Role,
+  Transmission,
 } from '@campus-booking/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
@@ -63,11 +64,12 @@ export class Neo4jBookingsService {
              AND ($status IS NULL OR l.status = $status)
              AND ($type IS NULL OR l.type = $type)
              AND ($instructorId IS NULL OR i.id = $instructorId)
+             AND ($transmission IS NULL OR l.transmission = $transmission)
            OPTIONAL MATCH (:Student)-[b:BOOKED {status: 'booked'}]->(l)
            WITH l, i, count(b) AS booked
            WHERE NOT $onlyAvailable OR booked < l.capacity
            RETURN l.id AS id, l.type AS type, l.status AS status, l.capacity AS capacity,
-                  l.location AS location, toString(l.startsAt) AS startsAt, toString(l.endsAt) AS endsAt,
+                  l.location AS location, l.transmission AS transmission, toString(l.startsAt) AS startsAt, toString(l.endsAt) AS endsAt,
                   i.id AS instructorId, i.firstName AS firstName, i.lastName AS lastName, booked
            ORDER BY l.startsAt, l.id
            SKIP $skip LIMIT $limit`,
@@ -77,6 +79,7 @@ export class Neo4jBookingsService {
             status,
             type: query.type ?? null,
             instructorId: query.instructorId ?? null,
+            transmission: query.transmission ?? null,
             onlyAvailable: query.onlyAvailable ?? false,
             // SKIP and LIMIT must be integers; plain JS numbers would be sent as floats.
             skip: neo4j.int((query.page - 1) * query.limit),
@@ -97,6 +100,7 @@ export class Neo4jBookingsService {
           0,
         ),
         location: r.get('location') as string | null,
+        transmission: r.get('transmission') as Transmission | null,
         instructor: {
           id: r.get('instructorId') as string,
           firstName: r.get('firstName') as string,

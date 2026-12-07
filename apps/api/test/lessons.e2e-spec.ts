@@ -45,14 +45,15 @@ describe('Lessons and progress (e2e)', () => {
     opts: { type?: string; capacity?: number; instructor?: string } = {},
   ): Promise<string> => {
     const rows: { id: string }[] = await db.query(
-      `INSERT INTO lessons (type, instructor_id, starts_at, ends_at, capacity)
-       VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+      `INSERT INTO lessons (type, instructor_id, starts_at, ends_at, capacity, transmission)
+       VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
       [
         opts.type ?? 'theory',
         ids[opts.instructor ?? 'teacher'],
         hour(startsInHours),
         hour(startsInHours + 1),
         opts.capacity ?? 10,
+        opts.type === 'driving' ? 'manual' : null,
       ],
     );
     return rows[0].id;
@@ -83,7 +84,7 @@ describe('Lessons and progress (e2e)', () => {
 
   beforeEach(async () => {
     await db.query(
-      'TRUNCATE ai_student_summaries, bookings, lessons, student_profiles, users',
+      'TRUNCATE lesson_evaluation_scores, lesson_evaluations, ai_student_summaries, bookings, lessons, student_profiles, users',
     );
     await insertUser('teacher', 'instructor');
     await insertUser('other', 'instructor');
