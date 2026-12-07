@@ -25,7 +25,8 @@
     "db:stop": "DOCKER_CONTEXT=orbstack docker compose --env-file .env -f infra/docker-compose.yml stop db",
     "db:logs": "DOCKER_CONTEXT=orbstack docker compose --env-file .env -f infra/docker-compose.yml logs -f db",
     "db:psql": "DOCKER_CONTEXT=orbstack docker compose --env-file .env -f infra/docker-compose.yml exec db sh -c 'psql -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\"'",
-    "db:migrate": "npm run build:shared && npm run migration:run -w @campus-booking/api",
+    "db:roles": "npm run build:shared && npm run db:roles -w @campus-booking/api",
+    "db:migrate": "npm run build:shared && npm run migration:run -w @campus-booking/api && npm run db:roles -w @campus-booking/api",
     "db:seed": "npm run build:shared && npm run seed -w @campus-booking/api"
   },
   "devDependencies": {

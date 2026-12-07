@@ -212,7 +212,7 @@ async function main(): Promise<void> {
     throw new Error('SEED_DEMO_PASSWORD must be set to seed demo users.');
   }
   const password = env.SEED_DEMO_PASSWORD;
-  const dataSource = new DataSource(buildDataSourceOptions(env));
+  const dataSource = new DataSource(buildDataSourceOptions(env, 'migrator'));
   await dataSource.initialize();
   try {
     if ((await dataSource.getRepository(User).count()) > 0) {

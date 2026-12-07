@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Runs every check that needs Docker, a database or network on the developer's Mac and writes the
+# results to .verify/ (git-ignored), so the full state can be reviewed afterwards (PLAN.md).
+#
+#   bash scripts/verify-db-exam.sh            # everything
+#   bash scripts/verify-db-exam.sh check      # only the named steps
+set -uo pipefail
+cd "$(dirname "$0")/.."
+OUT=.verify
+mkdir -p "$OUT"
+export DOCKER_CONTEXT=orbstack
+COMPOSE="docker compose --env-file .env -f infra/docker-compose.yml"
+
+ONLY=("$@")
+want() { [ ${#ONLY[@]} -eq 0 ] || [[ " ${ONLY[*]} " == *" $1 "* ]]; }
+
+: >"$OUT/summary.txt"
+step() {
+  local name=$1
+  shift
+  want "$name" || return 0
+  printf '%-14s ' "$name"
+  if "$@" >"$OUT/$name.log" 2>&1; then
+    echo "ok"
+    echo "$name OK" >>"$OUT/summary.txt"
+  else
+    echo "FEJL (se $OUT/$name.log)"
+    echo "$name FAILED" >>"$OUT/summary.txt"
+  fi
+}
+
+step install npm install
+step db-up npm run db:up
+step roles npm run db:roles
+step migrate npm run db:migrate
+step check npm run check
+step audit npm audit --omit=dev
+
+date >>"$OUT/summary.txt"
+echo
+cat "$OUT/summary.txt"

@@ -7,8 +7,9 @@ services:
     image: postgres:18
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${DATABASE_USER:?set DATABASE_USER in .env}
-      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?set DATABASE_PASSWORD in .env}
+      # The superuser is the admin account (ADR-028). The API, migrations and DataGrip use their own logins.
+      POSTGRES_USER: ${DATABASE_ADMIN_USER:?set DATABASE_ADMIN_USER in .env}
+      POSTGRES_PASSWORD: ${DATABASE_ADMIN_PASSWORD:?set DATABASE_ADMIN_PASSWORD in .env}
       POSTGRES_DB: ${DATABASE_NAME:?set DATABASE_NAME in .env}
     ports:
       # Bound to localhost only: the database is not reachable from the network.

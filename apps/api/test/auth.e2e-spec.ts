@@ -6,6 +6,8 @@ import { App } from 'supertest/types';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/app.setup';
+import { validateEnv } from '../src/config/env.validation';
+import { buildDataSourceOptions } from '../src/database/database.options';
 
 /**
  * Login, the global guards and the booking endpoints over HTTP (ADR-005, ADR-017).
@@ -49,11 +51,15 @@ describe('Auth and booking endpoints (e2e)', () => {
     app = moduleRef.createNestApplication();
     configureApp(app);
     await app.init();
-    db = app.get(DataSource);
+    // The API itself runs as the app login, which may not TRUNCATE. Test setup uses the owner.
+    db = new DataSource(
+      buildDataSourceOptions(validateEnv(process.env), 'migrator'),
+    );
+    await db.initialize();
   });
 
   afterAll(async () => {
-    await app.close();
+    await Promise.all([app.close(), db.destroy()]);
   });
 
   beforeEach(async () => {

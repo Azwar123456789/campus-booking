@@ -22,3 +22,24 @@ Udbygges Dag 3 (auth) og Dag 9 (OWASP-tjek). Beslutninger om tokens, cookies og 
 
 **Opfølgning:** Tjek igen Dag 9 og ved hver opdatering af Jest, Expo eller `@nestjs/cli`. Forslag til Dag 2: et CI-trin med
 `npm audit --omit=dev --audit-level=high` og Docker-images, der kun installerer produktionsafhængigheder (`npm ci --omit=dev`).
+
+## Databasesikkerhed (Databaser 2)
+
+Gennemgang efter tjeklisten i *Database Security* (s. 45–46):
+
+| Tjekpunkt | Status | Hvordan |
+| --- | --- | --- |
+| Parameteriserede queries (ingen SQL injection) | ☑ | TypeORM-binding og `$1`-parametre. node-postgres sender parametriserede queries som ét statement (extended protocol), så `'; DROP TABLE ...` kan ikke køres som et ekstra statement |
+| Hash passwords | ☑ | bcrypt, cost 12, salt i hashet. Aldrig kryptering eller klartekst |
+| Least privilege, ingen `GRANT ALL` | ☑ | Fire logins (ADR-028), testet i `test/privileges.e2e-spec.ts` |
+| Backups + testet gendannelse | ☐ | `scripts/db-backup.sh` (deploy-branch) |
+| Kryptering af følsomme data | ◐ | HTTPS til API'et. Databasen forlader ikke Docker-netværket. Ingen kolonner kræver kryptering |
+| Multiple statements slået fra | ☑ | Se første række |
+| Opdateringer og patches | ◐ | `postgres:18`-image opdateres ved deploy; `npm audit` i SECURITY.md |
+| Logning og auditing | ☐ | Kendt mangel; audit-trigger er beskrevet som næste skridt |
+| Netværksadgang til databasen | ☑ | Lokalt kun `127.0.0.1`; i produktion ingen port ud af Docker-netværket |
+
+**Trusselsmodel ("Think like an attacker"):** Den mest værdifulde data er elevernes kontaktoplysninger og password-hashes.
+Den letteste vej ind er en fejl i API'et. Derfor betyder app-loginnets begrænsninger mest: selv med fuld kontrol over API'et
+kan en angriber ikke slette data, ændre skemaet eller nå operativsystemet.
+

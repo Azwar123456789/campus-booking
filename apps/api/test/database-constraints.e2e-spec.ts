@@ -52,7 +52,10 @@ describe('Database constraints (e2e)', () => {
     );
 
   beforeAll(async () => {
-    db = new DataSource(buildDataSourceOptions(validateEnv(process.env)));
+    // Constraint tests write invalid rows directly, so they connect as the schema owner.
+    db = new DataSource(
+      buildDataSourceOptions(validateEnv(process.env), 'migrator'),
+    );
     await db.initialize();
   });
 

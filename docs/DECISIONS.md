@@ -261,3 +261,28 @@ samme, men koster en query pr. request); `PATCH /api/bookings/:id` med `{ status
 kun udgivet som ES-moduler til NestJS 12 og kan ikke indlæses af vores CommonJS-build og Jest (opdaget 2026-12-02,
 `Must use import to load ES Module`). Opgradering sker samlet, når hele NestJS opgraderes.
 **Kendt mangel:** Ingen rate limiting på login endnu (fx `@nestjs/throttler`). Vurderes Dag 9.
+
+## ADR-028 – Databaselogins efter least privilege
+**Status:** Besluttet 2026-12-07. Krav i projektbeskrivelsen (admin-konto + app-konto med mindste rettigheder).
+**Kontekst:** API'et forbandt som `campus`, som er `POSTGRES_USER` og dermed superbruger. Med den adgang kan en angriber,
+der overtager API'et, slette tabeller og med `COPY ... TO PROGRAM` køre kommandoer på serveren (Database Security: "GRANT ALL").
+**Beslutning:** Fire logins, oprettet og vedligeholdt af `npm run db:roles` (idempotent, kører også efter hver migration):
+
+| Login | Rettigheder | Bruges af |
+| --- | --- | --- |
+| `campus` (admin) | Superbruger | Kun `db:roles` og nødstilfælde |
+| `campus_migrator` | Ejer skemaet: DDL, extensions (`CREATE` på databasen) | Migrations, seed, testopsætning |
+| `campus_app` | `SELECT`, `INSERT`, `UPDATE`. Ingen `DELETE`, `TRUNCATE`, DDL eller adgang til migrationsloggen. `lock_timeout` 3 s, `statement_timeout` 5 s | Det kørende API |
+| `campus_readonly` | `SELECT`, sessionen er read-only | DataGrip, rapporter, NoSQL-migratorens kilde |
+
+- `REVOKE ALL ON DATABASE ... FROM PUBLIC` og `REVOKE CREATE ON SCHEMA public FROM PUBLIC`: ingen arv fra `PUBLIC`.
+- `ALTER DEFAULT PRIVILEGES FOR ROLE campus_migrator`: nye tabeller fra fremtidige migrations får automatisk de samme rettigheder.
+- Eksisterende objekter, som admin har oprettet, overdrages til migratoren (`ALTER ... OWNER TO`), så skiftet sker uden at slette data.
+- Ingen `DELETE`, fordi domænet aldrig sletter: brugere deaktiveres, bookinger aflyses (ADR-015, ADR-021).
+- TypeORM's `installExtensions` er slået fra; kun migrationer opretter extensions.
+**Alternativer:** Én bruger med begrænsede rettigheder (så kan migrations ikke køre uden at give appen DDL); Row Level Security
+(ejerskab håndhæves allerede i servicen; RLS ville kræve, at brugerens id sættes på hver forbindelse); kolonnerettigheder på
+`password_hash` (overvejes, når der kommer et skift-password-endpoint).
+**Konsekvens:** To connection strings i produktion. Testene beviser rettighederne (`test/privileges.e2e-spec.ts`), og bookingtestene
+kører servicen med app-login, så `SELECT ... FOR UPDATE` er vist at virke med de begrænsede rettigheder.
+

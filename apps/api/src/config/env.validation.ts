@@ -36,6 +36,7 @@ export class EnvironmentVariables {
   @Max(65535)
   DATABASE_PORT: number = 5432;
 
+  /** The application's own login: least privilege, no DDL, no DELETE (ADR-028). */
   @IsString()
   @IsNotEmpty()
   DATABASE_USER!: string;
@@ -43,6 +44,33 @@ export class EnvironmentVariables {
   @IsString()
   @IsNotEmpty()
   DATABASE_PASSWORD!: string;
+
+  /** Owns the schema; runs migrations, seed and test setup. Not used by the running API (ADR-028). */
+  @IsOptional()
+  @IsString()
+  DATABASE_MIGRATOR_USER?: string;
+
+  @IsOptional()
+  @IsString()
+  DATABASE_MIGRATOR_PASSWORD?: string;
+
+  /** Superuser; only used by `db:roles` to create and maintain the other roles (ADR-028). */
+  @IsOptional()
+  @IsString()
+  DATABASE_ADMIN_USER?: string;
+
+  @IsOptional()
+  @IsString()
+  DATABASE_ADMIN_PASSWORD?: string;
+
+  /** Read-only: DataGrip, reports and the source side of the NoSQL migrator (ADR-028). */
+  @IsOptional()
+  @IsString()
+  DATABASE_READONLY_USER?: string;
+
+  @IsOptional()
+  @IsString()
+  DATABASE_READONLY_PASSWORD?: string;
 
   @IsString()
   @IsNotEmpty()

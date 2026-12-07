@@ -11,6 +11,7 @@ import { buildDataSourceOptions } from '../src/database/database.options';
  */
 describe('BookingsService (e2e)', () => {
   let db: DataSource;
+  let appDb: DataSource;
   let service: BookingsService;
   let instructorId: string;
   let otherInstructorId: string;
@@ -70,13 +71,17 @@ describe('BookingsService (e2e)', () => {
   };
 
   beforeAll(async () => {
-    db = new DataSource(buildDataSourceOptions(validateEnv(process.env)));
-    await db.initialize();
-    service = new BookingsService(db, rules);
+    const env = validateEnv(process.env);
+    // Test data is set up as the schema owner; the service runs with the API's own login, which
+    // proves that the app's limited privileges (ADR-028) are enough for SELECT ... FOR UPDATE.
+    db = new DataSource(buildDataSourceOptions(env, 'migrator'));
+    appDb = new DataSource(buildDataSourceOptions(env, 'app'));
+    await Promise.all([db.initialize(), appDb.initialize()]);
+    service = new BookingsService(appDb, rules);
   });
 
   afterAll(async () => {
-    await db.destroy();
+    await Promise.all([db.destroy(), appDb.destroy()]);
   });
 
   beforeEach(async () => {

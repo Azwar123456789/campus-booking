@@ -109,6 +109,20 @@ i stedet for at vente) og en `EXCLUDE` på elev + tidsrum i `bookings` (stærkes
 **Tests:** `apps/api/test/bookings.e2e-spec.ts` kører mod testdatabasen. Samtidighed testes med `Promise.allSettled`:
 8 elever om 3 pladser, 2 elever om én køretime, samme elev på to overlappende lektioner og et dobbeltklik.
 
+## Databaselogins (ADR-028)
+
+| Login | Må | Må ikke | Bruges af |
+| --- | --- | --- | --- |
+| `campus` (admin) | Alt (superbruger) | – | `npm run db:roles` |
+| `campus_migrator` | Eje og ændre skemaet | Superbrugerhandlinger | Migrations, seed, testopsætning |
+| `campus_app` | `SELECT`, `INSERT`, `UPDATE` | `DELETE`, `TRUNCATE`, DDL, migrationsloggen, `COPY ... PROGRAM` | API'et |
+| `campus_readonly` | `SELECT` | Alle skrivninger | DataGrip, rapporter, NoSQL-migrator |
+
+Kør `npm run db:roles` efter `npm run db:up` første gang. `npm run db:migrate` kører den selv bagefter, så nye tabeller
+altid har de rigtige rettigheder. Se rettighederne i DataGrip eller psql med `\dp` og `\du`.
+
+Prøv selv i DataGrip som `campus_app`: `DELETE FROM bookings;` giver `permission denied for table bookings` (42501).
+
 ## Migrations og datatab
 
 Migrations gør skemaændringer **kontrollerede**: de er versioneret i Git, kan reviewes i en PR, køres i samme
@@ -158,8 +172,8 @@ Alle bruger passwordet fra `SEED_DEMO_PASSWORD` i din lokale `.env`. E-mails bru
    - **Host:** `localhost`
    - **Port:** `5432`
    - **Authentication:** User & Password
-   - **User:** `campus` (`DATABASE_USER` i `.env`)
-   - **Password:** værdien af `DATABASE_PASSWORD` i din `.env`. Vælg "Save: Forever" kun på din egen Mac.
+   - **User:** `campus_readonly` (`DATABASE_READONLY_USER` i `.env`). Til ændringer: `campus_migrator`
+   - **Password:** værdien af `DATABASE_READONLY_PASSWORD` i din `.env`. Vælg "Save: Forever" kun på din egen Mac.
    - **Database:** `campus_booking`
 3. **Test Connection**, og tryk derefter **OK**.
 4. Under fanen **Schemas** vælges `campus_booking` → `public`. Tilføj `campus_booking_test`, hvis du også vil se testdatabasen.
