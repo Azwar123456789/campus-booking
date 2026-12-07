@@ -71,3 +71,11 @@ export interface Participant {
   instructorNote: string | null;
   student: { id: string; firstName: string; lastName: string };
 }
+export interface CalendarLesson extends LessonView {
+  participants: {
+    bookingId: string;
+    status: 'booked' | 'completed' | 'no_show';
+    transmission: 'manual' | 'automatic' | null;
+    student: { id: string; firstName: string; lastName: string };
+  }[];
+}

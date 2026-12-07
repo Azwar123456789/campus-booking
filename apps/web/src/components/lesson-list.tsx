@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { api, errorText } from '../lib/api';
 import { byDay, dayLabel, gearLabel, time, useNow } from '../lib/format';
 import type { LessonView } from '../lib/types';
+import { useConfirm } from './confirm';
 import { LessonActions } from './lesson-actions';
 import { Button, Notice } from './ui';
 
@@ -29,9 +30,18 @@ export function LessonList({
   const [open, setOpen] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const [dialog, confirm] = useConfirm();
+
   async function cancel(l: LessonView) {
-    if (!confirm('Aflys lektionen? Bookede elever får deres booking aflyst.'))
-      return;
+    const ok = await confirm({
+      title: 'Aflys lektionen',
+      confirmLabel: 'Aflys lektionen',
+      danger: true,
+      body: (
+        <p>Bookede elever får deres booking aflyst. Det kan ikke fortrydes.</p>
+      ),
+    });
+    if (!ok) return;
     try {
       await api(`/lessons/${l.id}/cancellation`, { method: 'POST' });
       onChange();
@@ -44,6 +54,7 @@ export function LessonList({
     return <p className="text-sm text-muted">Ingen lektioner i perioden.</p>;
   return (
     <div className="space-y-5">
+      {dialog}
       <Notice kind="error">{error}</Notice>
       {byDay(lessons, (l) => l.startsAt).map(([day, list]) => (
         <div key={day}>

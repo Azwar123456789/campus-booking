@@ -20,6 +20,7 @@ export function LoginForm({ portal }: { portal: 'student' | 'staff' }) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   useEffect(() => {
     rememberInstructor(params.get('korelaerer') ?? params.get('instructor'));
@@ -66,14 +67,27 @@ export function LoginForm({ portal }: { portal: 'student' | 'staff' }) {
         </label>
         <label className="block space-y-1 text-sm">
           <span>Adgangskode</span>
-          <input
-            className={input}
-            type="password"
-            autoComplete="current-password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
+          <span className="relative block">
+            <input
+              className={`${input} pr-20`}
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="current-password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((v) => !v)}
+              aria-pressed={showPassword}
+              aria-label={
+                showPassword ? 'Skjul adgangskode' : 'Vis adgangskode'
+              }
+              className="absolute inset-y-0 right-2 my-auto h-7 rounded-full px-3 text-xs font-medium text-navy hover:bg-surface"
+            >
+              {showPassword ? 'Skjul' : 'Vis'}
+            </button>
+          </span>
         </label>
         <Notice kind="error">{error}</Notice>
         <Button className="w-full py-2" disabled={busy}>

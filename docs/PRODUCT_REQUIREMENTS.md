@@ -124,6 +124,20 @@ fuld mobilapp · udvidet administration, audit log og statistik · alt øvrigt i
   egen PRNG). Ca. 980 evalueringer og 4.900 smileys. `evaluation_areas` har 5 rækker: det er referencedata, ikke en entitet
   med forretningsdata, så 100-rækkers-kravet giver ikke mening for den tabel.
 
+## 5b. Brugeroplevelse (P0-forbedring 2026-12-07)
+
+- Fælles ramme for alle tre portaler: sidebar på desktop, menu på mobil, logo, farver og skrifttyper fra campuskoreskole.dk.
+- Elev: Overblik (næste aftale, progression, genveje), Book kørsel (ugekalender med filter på kørelærer og gear), Mine
+  tider (kommende med afbestilling, tidligere med kørelærerens noter), Teori, Min udvikling (smileys pr. køretime med
+  køretime- og lektionsnummer samt alle kommentarer).
+- Kørelærer: ugekalender i stil med Google Kalender. Ledig, booket (med elevens navn), gennemført (med fremmøde), aflyst og
+  teori har hver sin farve; klik åbner tiden med deltagere, fremmøde, evaluering (kun kørsel) og aflysning.
+- Admin: samme kalender med filter på kørelærer, teorihold, elevoversigt med søgning og sider, vurderingsområder.
+- Bekræftelse før booking, afbestilling og aflysning. Vis/skjul adgangskode på begge logins.
+- Progression tælles i lektioner à 45 minutter (ADR-036); en 90-minutters køretime er to lektioner.
+- Næste fase: pagination af elever i API'et (i dag hentes ~150 rækker og sideinddeles i browseren), visning af
+  kørelærerens egne pauser og blokeringer (kræver P1-funktionen), træk-og-slip i kalenderen.
+
 ## 6. Ejerens beslutninger (2026-12-07)
 
 | Beslutning | Fase | Status |

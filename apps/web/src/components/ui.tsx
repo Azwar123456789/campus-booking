@@ -1,14 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { type ReactNode, useEffect } from 'react';
-import {
-  clearSession,
-  type Role,
-  type Session,
-  useSession,
-} from '../lib/session';
+import type { ReactNode } from 'react';
 
 export const SCALE = [
   { score: 1, emoji: '😟', label: 'Kræver meget øvelse' },
@@ -41,56 +34,6 @@ export function Brand() {
         <span className="block text-xs font-normal text-muted">Booking</span>
       </span>
     </Link>
-  );
-}
-
-/** Page frame for logged-in users. Sends everyone else to the right login. */
-export function Shell({
-  roles,
-  title,
-  children,
-}: {
-  roles: Role[];
-  title: string;
-  children: (session: Session) => ReactNode;
-}) {
-  const session = useSession();
-  const router = useRouter();
-  const allowed = session && roles.includes(session.user.role);
-  useEffect(() => {
-    if (session === null) {
-      router.replace(roles.includes('student') ? '/' : '/personale');
-    } else if (session && !roles.includes(session.user.role)) {
-      router.replace('/');
-    }
-  }, [session, roles, router]);
-  if (!allowed) return <p className="p-8 text-muted">Indlæser …</p>;
-  return (
-    <div className="min-h-full bg-surface">
-      <header className="border-b border-line bg-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
-          <Brand />
-          <div className="flex items-center gap-3 text-sm">
-            <span className="hidden text-muted sm:inline">
-              {session.user.firstName} {session.user.lastName}
-            </span>
-            <button
-              className="rounded-md border border-line px-3 py-1.5 hover:bg-surface"
-              onClick={() => {
-                clearSession();
-                router.replace('/');
-              }}
-            >
-              Log ud
-            </button>
-          </div>
-        </div>
-      </header>
-      <main className="mx-auto max-w-6xl space-y-6 px-4 py-6">
-        <h1 className="text-3xl font-bold text-navy">{title}</h1>
-        {children(session)}
-      </main>
-    </div>
   );
 }
 

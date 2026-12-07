@@ -56,6 +56,12 @@ MongoDB "unhealthy" (ENOENT for init-scriptet): en bind mount af én fil binder 
 så den kørende container ser en slettet fil. Udviklingscompose monterer nu mappen `infra/mongo` i stedet. Produktion er
 uændret (scp skriver i den samme fil).
 
+**UX-forbedring på `feat/p0-portal` (2026-12-07 aften):** fælles portalramme, ugekalender, bekræftelser, opdelte sider
+(docs/PRODUCT_REQUIREMENTS.md, afsnit 5b). Årsagen til 45-minutters tider var seed-data; seed har nu 90-minutters tider kl.
+08–15.30, og progressionen tæller lektioner à 45 min i alle tre databaser (ADR-036). Seed med dags dato: 164 brugere,
+ca. 1.870 lektioner, ca. 1.800 bookinger, ca. 185 AI-opsummeringer og ca. 810 evalueringer (alle tabeller med
+forretningsdata ≥ 100 rækker). Afventer `verify-db-exam.sh`.
+
 Eksamensversionen er tagget `exam-verified-2026-12-07` (f7f7cbe), før produktfasen (`docs/PRODUCT_REQUIREMENTS.md`) begyndte.
 
 **Næste skridt for udvikleren:** `npm install mongodb@^6 neo4j-driver@^5 -w @campus-booking/api` og `bash scripts/verify-db-exam.sh`.
