@@ -51,7 +51,25 @@ gennemførte lektioner. Administratorer styrer elever og lærere.
   Database, demo-brugere og DataGrip: [`docs/DATABASE.md`](docs/DATABASE.md).
 - Arkitektur og teknologivalg: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) (C4) og [`docs/DECISIONS.md`](docs/DECISIONS.md)
 - Naming conventions og mappestruktur: se [`CLAUDE.md`](CLAUDE.md)
-- Endpoints (metode, route, login): _(udfyldes Dag 4)_
+- Endpoints (alle under `/api`, JSON, `Authorization: Bearer <token>` undtagen login og health):
+
+  | Metode | Route | Roller |
+  | --- | --- | --- |
+  | GET | `/health` | alle (offentlig) |
+  | POST | `/auth/login` | alle (offentlig) |
+  | GET | `/auth/me` | alle |
+  | GET | `/lessons?from&to&type&status&instructorId&onlyAvailable&page&limit` | alle (elever ser kun bookbare) |
+  | POST | `/lessons` | instructor, admin |
+  | GET | `/lessons/:id/participants` | lektionens lærer, admin |
+  | POST | `/lessons/:id/completion` · `/lessons/:id/cancellation` | lektionens lærer, admin |
+  | PUT | `/lessons/:id/bookings/:bookingId/note` | lektionens lærer, admin |
+  | GET | `/bookings` | student (egne) |
+  | POST | `/lessons/:lessonId/bookings` · `/bookings/:id/cancellation` | student |
+  | GET | `/students/:id/progress` | eleven selv, instructor, admin |
+  | POST · GET | `/students/:id/ai-summaries` | POST: instructor, admin · GET: eleven selv, instructor, admin |
+  | GET · POST | `/mongo/…` og `/neo4j/…`: `lessons`, `lessons/:id/bookings`, `bookings`, `bookings/:id/cancellation`, `students/:id/progress` | som ovenfor |
+
+  Databaser 2: `docs/ALTERNATIVES.md`, `docs/PERFORMANCE.md`, `docs/CURRICULUM.md`, `docs/DEPLOYMENT.md`, `docs/sql/`.
 - Brugere og roller: `admin`, `instructor`, `student` _(rettighedstabel udfyldes Dag 3)_
 
 ## For AI

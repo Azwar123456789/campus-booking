@@ -1,13 +1,33 @@
 # PROJECT_STATUS
 
-_Sidst opdateret: 2026-12-02 (PR #16 bookingtransaktion: 25/25 tests grønne på Mac. Auth på `feat/auth`, stacked på #16, afventer test)_
+_Sidst opdateret: 2026-12-07 aften (Databaser 2: alle krav implementeret på stablede branches; verifikation på Mac afventer)_
+
+## Databaser 2 – status 2026-12-07
+
+Plan og prioritering: `docs/PLAN.md` (afsnit *Databaser 2*). Checkliste: `docs/REQUIREMENTS.md`. Pensum: `docs/CURRICULUM.md`.
+
+| Branch (stablet i denne rækkefølge oven på `feat/auth`) | Indhold | Verificeret |
+| --- | --- | --- |
+| `feat/db-exam-plan` | Plan, checkliste, CURRICULUM.md | – |
+| `feat/db-roles` | Fire databaselogins, `db:roles`, privilege-tests (ADR-028) | SQL mod PostgreSQL 16 i Claudes miljø; TS: typecheck + lint |
+| `feat/lessons` | Lektionsliste, opret, gennemfør/aflys (transaktion over 2 tabeller), noter, fremskridts-view (ADR-029) | Migration og view mod PG 16; typecheck + lint |
+| `feat/seed-volume` | 164 brugere, ca. 2.400 lektioner, ca. 2.100 bookinger (ADR-031) | Indlæst i PG 16: alle constraints og regler holder |
+| `feat/index-analysis` | `PERFORMANCE.md`, perf-scripts, `hasMore` i stedet for total | Målt på PG 16 med 334.080 lektioner |
+| `feat/ai-summaries` | AI-opsummeringer gemt i databasen (ADR-030) | typecheck + lint |
+| `feat/nosql` | MongoDB + Neo4j-endpoints, migrator, `ALTERNATIVES.md` (ADR-032, ADR-033) | **Ikke typechecket**: kræver `npm install mongodb neo4j-driver` |
+| `feat/deploy` | Dockerfile, prod-compose, Caddy, deploy-workflow, backup + restore-test (ADR-034) | – (kræver server) |
+| `feat/demo-sql` | DataGrip-scripts til eksamen | – |
+| `docs/db-exam-status` | Denne status, README-endpoints, synopsis-disposition | – |
+
+**Næste skridt for udvikleren:** `npm install mongodb@^6 neo4j-driver@^5 -w @campus-booking/api` og `bash scripts/verify-db-exam.sh`.
+Bestil Hetzner-serveren og giv domæne + e-mail (se `docs/DEPLOYMENT.md`). Skriv synopsen ud fra `docs/SYNOPSIS_OUTLINE.md`.
 
 ## Eksamensdatoer (2026-12-02)
 
 - **12. dec:** Databaser 2 (KEA 9941202): synopsis 3-5 normalsider + mundtlig eksamen (10 min oplæg, 15 min eksamination). Projektet i Git.
 - **18. dec:** Aflevering, webudvikling med AI (dette projekts oprindelige eksamensbeskrivelse).
 - **Prioritet til 12. dec:** de dele, der tæller til begge: bookingtransaktion, auth/RBAC, backup og migrationer. Web, mobil og deploy 13.-17. dec.
-- **Uafklaret:** om synopsen skal afleveres før den 12., og om det er godkendt at gå alene op i Databaser 2.
+- **Afklaret 7/12:** synopsen afleveres 10/12; solo er godkendt.
 
 ## Overblik
 
