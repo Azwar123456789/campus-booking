@@ -398,3 +398,24 @@ Ingen distribueret transaktion; korrekthed via idempotens og validering. Detalje
 **Konsekvens:** ADR-025's verifikation (`certbot renew --dry-run`) erstattes af Caddys egen fornyelse; tjek certifikatet med
 `curl -vI https://…`.
 
+
+## ADR-035 – Bookingportal, gear og smileyevalueringer (P0)
+**Status:** Besluttet 2026-12-07. Se docs/PRODUCT_REQUIREMENTS.md.
+**Beslutning:**
+- **Én Next.js-app med tre roller** (`/elev`, `/korelaerer`, `/admin`) i stedet for tre portaler og en mobilapp. Siderne
+  er klientkomponenter, der kalder det eksisterende API; ingen forretningslogik i web-laget.
+- **Samme origin:** Caddy sender `booking.campuskoreskole.dk/api/*` til API'et (lokalt en Next-rewrite). Ingen CORS, og
+  tokenet sendes aldrig til en anden vært. Token i sessionStorage (ingen CSRF; risiko ved XSS, som React-escaping og
+  ingen tredjepartsscripts begrænser). httpOnly-cookie er P2.
+- **To logins, ét endpoint:** `portal: 'student' | 'staff'` i login. Forkert portal giver samme 401 som forkert password,
+  så svaret ikke afslører en e-mails rolle.
+- **Gear på lektionen** (`lessons.transmission`, enum, CHECK: kun kørelektioner). En `cars`-tabel er udskudt til P2;
+  med den flyttes gearet til bilen, og lektionen peger på en bil (også dobbeltbooking af biler via EXCLUDE).
+- **Evaluering som tre tabeller:** områder (referencedata), én evaluering pr. booking, én score pr. område. Normaliseret
+  frem for fem faste kolonner, så administratoren kan tilføje områder uden migration. Et område kan ikke omdøbes
+  (trigger), kun deaktiveres, så gamle scorer bevarer deres betydning. Evaluering kræver en gennemført booking, men er
+  adskilt fra gennemførelsen og fra en kommende modulgodkendelse.
+- **Upsert i stedet for DELETE + INSERT** ved ny evaluering: app-loginet har fortsat ingen DELETE-ret.
+**Alternativer:** JSONB-kolonne med scorer (fleksibel, men ingen FK til området og ingen CHECK pr. score); fem kolonner
+på `bookings` (enkelt, men kræver migration for hvert nyt område); separate apps pr. rolle (mere kode, samme API).
+**Konsekvens:** NoSQL-modellerne får `transmission`; evalueringer forbliver i Postgres.

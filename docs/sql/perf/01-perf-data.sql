@@ -16,9 +16,10 @@ INSERT INTO student_profiles (user_id, driving_lessons_goal, theory_lessons_goal
 SELECT id, 20, 29 FROM users WHERE role = 'student';
 
 -- 8 driving slots per weekday per instructor, from 3 years ago to 1 year ahead.
-INSERT INTO lessons (type, instructor_id, starts_at, ends_at, capacity, status)
+INSERT INTO lessons (type, instructor_id, starts_at, ends_at, capacity, status, transmission)
 SELECT 'driving', i.id, s, s + interval '45 minutes', 1,
-       CASE WHEN s < now() THEN 'completed'::lessons_status_enum ELSE 'scheduled'::lessons_status_enum END
+       CASE WHEN s < now() THEN 'completed'::lessons_status_enum ELSE 'scheduled'::lessons_status_enum END,
+       'manual'
   FROM (SELECT id FROM users WHERE role = 'instructor') i
  CROSS JOIN generate_series(date_trunc('day', now()) - interval '3 years',
                             date_trunc('day', now()) + interval '1 year', interval '1 day') d
