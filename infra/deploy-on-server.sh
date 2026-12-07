@@ -2,6 +2,9 @@
 # Runs ON the server, called by .github/workflows/deploy.yml over SSH (ADR-024, ADR-034).
 # backup → pull → roles → migrations → start. Every step stops the deploy if it fails.
 set -euo pipefail
+# Nothing below may read this script's stdin: with `ssh host bash -s < script` (or a heredoc), docker
+# compose exec/run would otherwise swallow the rest of the script and it would end silently with exit 0.
+exec </dev/null
 cd /opt/campus-booking
 # Reads KEY=VALUE lines from an env file WITHOUT executing it as shell code: values may contain
 # spaces, & or ? (e.g. MongoDB URIs), which `source .env` would run as commands. One pair of

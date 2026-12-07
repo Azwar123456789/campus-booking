@@ -2,6 +2,9 @@
 # Run as deploy on the server (scripts/verify-production.sh does it over SSH): container state, a fresh
 # Postgres → MongoDB/Neo4j migration with validation (resets the demo copies), roles and resources.
 set -uo pipefail
+# Nothing below may read this script's stdin: with `ssh host bash -s < script` (or a heredoc), docker
+# compose exec/run would otherwise swallow the rest of the script and it would end silently with exit 0.
+exec </dev/null
 cd /opt/campus-booking
 # Reads KEY=VALUE lines from an env file WITHOUT executing it as shell code: values may contain
 # spaces, & or ? (e.g. MongoDB URIs), which `source .env` would run as commands. One pair of
@@ -39,4 +42,5 @@ echo "== backup"
 BACKUP_WORKDIR=/opt/campus-booking COMPOSE_FILE=docker-compose.prod.yml BACKUP_DIR=/opt/campus-booking/backups bash ./db-backup.sh || FAIL=1
 echo "== resources"
 bash ./stats.sh
+[ $FAIL -eq 0 ] && echo "SERVER CHECK COMPLETE"
 exit $FAIL

@@ -39,8 +39,10 @@ node scripts/verify-production.mjs "https://$DOMAIN" "$SEED_DEMO_PASSWORD" 2>&1 
 [ "${PIPESTATUS[0]}" -eq 0 ] || FAIL=1
 
 echo "== on the server: migrator validation and resources" | tee -a "$LOG"
-ssh "deploy@$HOST" 'bash -s' <infra/server/04-check.sh 2>&1 | tee .verify/prod-server.log | tee -a "$LOG"
-[ "${PIPESTATUS[0]}" -eq 0 ] || FAIL=1
+# The script is copied to the server by the deploy workflow; the last line must be the marker, so a
+# script that stops early can never count as passed.
+ssh "deploy@$HOST" 'bash /opt/campus-booking/04-check.sh' 2>&1 | tee .verify/prod-server.log | tee -a "$LOG"
+[ "${PIPESTATUS[0]}" -eq 0 ] && [ "$(tail -1 .verify/prod-server.log)" = "SERVER CHECK COMPLETE" ] || { bad "server check did not complete"; }
 
 echo
 [ $FAIL -eq 0 ] && echo "PRODUCTION VERIFIED" | tee -a "$LOG" || { echo "PRODUCTION CHECK FAILED (see $LOG)" | tee -a "$LOG"; exit 1; }

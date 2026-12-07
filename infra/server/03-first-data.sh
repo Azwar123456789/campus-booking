@@ -4,6 +4,9 @@
 # Seeds the FICTIVE demo data (refuses if users exist; reset is impossible in production) and copies
 # it to MongoDB and Neo4j with the migrator. Then shows resource usage.
 set -euo pipefail
+# Nothing below may read this script's stdin: with `ssh host bash -s < script` (or a heredoc), docker
+# compose exec/run would otherwise swallow the rest of the script and it would end silently with exit 0.
+exec </dev/null
 cd /opt/campus-booking
 # Reads KEY=VALUE lines from an env file WITHOUT executing it as shell code: values may contain
 # spaces, & or ? (e.g. MongoDB URIs), which `source .env` would run as commands. One pair of
