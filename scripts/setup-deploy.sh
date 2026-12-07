@@ -10,7 +10,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 HOST=${DEPLOY_HOST:-65.108.144.218}
 DOMAIN=${API_DOMAIN:-api.booking.campuskoreskole.dk}
-: "${ACME_EMAIL:?set ACME_EMAIL (e-mail for Let's Encrypt)}"
+: "${ACME_EMAIL:?set ACME_EMAIL (e-mail for ACME)}"
 KEY="$HOME/.ssh/campus_booking_deploy"
 set -a; source .env; set +a   # only SEED_DEMO_PASSWORD is reused (the demo password you already know)
 
