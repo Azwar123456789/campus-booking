@@ -60,7 +60,15 @@ uændret (scp skriver i den samme fil).
 (docs/PRODUCT_REQUIREMENTS.md, afsnit 5b). Årsagen til 45-minutters tider var seed-data; seed har nu 90-minutters tider kl.
 08–15.30, og progressionen tæller lektioner à 45 min i alle tre databaser (ADR-036). Seed med dags dato: 164 brugere,
 ca. 1.870 lektioner, ca. 1.800 bookinger, ca. 185 AI-opsummeringer og ca. 810 evalueringer (alle tabeller med
-forretningsdata ≥ 100 rækker). Afventer `verify-db-exam.sh`.
+forretningsdata ≥ 100 rækker).
+
+**Verificeret 2026-12-07 23:59 på udviklerens Mac:** `verify-db-exam.sh` 16/16 OK på `feat/p0-portal` (PostgreSQL 18,
+MongoDB 7, Neo4j 5; alle e2e-, unit- og NoSQL-tests, migratorens 11 valideringer, performance, backup og gendannelse,
+image, audit) og `next build` af portalen uden fejl. Portalen er afprøvet manuelt som elev, kørelærer og admin.
+
+**Afslutning 2026-12-08:** ny funktionalitet er stoppet. Gennemgangen mod kravmatrixen fandt én reel mangel:
+`GET /api/admin/students` returnerede alle elever (DB19). Rettet med pagination og søgning i databasen og en e2e-test.
+`verify-production.sh` tjekker nu også portalen (DNS, HTTPS, certifikat, `/api` på samme origin).
 
 Eksamensversionen er tagget `exam-verified-2026-12-07` (f7f7cbe), før produktfasen (`docs/PRODUCT_REQUIREMENTS.md`) begyndte.
 

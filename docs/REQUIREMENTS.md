@@ -58,10 +58,10 @@ Pensumhenvisninger står i `CURRICULUM.md`. Verifikation: `bash scripts/verify-d
 | DB16 | Migrationsproces til de to andre databaser | D | `docs/ALTERNATIVES.md` | ☑ |
 | DB17 | Migrator-applikation med validering | S | `apps/api/src/migrator` | ☑ |
 | DB18 | AI-genererede data gemt i domænemodellen | S | `ai_student_summaries` | ☑ |
-| DB19 | Pagination, filtrering, sortering; ingen endpoints med ubegrænsede data | S | `GET /api/lessons` | ☑ |
+| DB19 | Pagination, filtrering, sortering; ingen endpoints med ubegrænsede data | S | `GET /api/lessons`, `GET /api/admin/students` (pagineret og søgbar i databasen); kalenderen er begrænset til 14 dage. Elevens egne lister (bookinger, evalueringer) er afgrænset af én elevs forløb | ☑ |
 | DB20 | Integrationstests mod rigtig database, inkl. transaktioner | S | `apps/api/test` | ☑ |
 | DB21 | Udviklingsmiljø i Docker Compose | D, S | `infra/docker-compose.yml` | ☑ |
-| DB22 | Produktionsmiljø i skyen (web-app + database) | D, S | Hetzner: API + 3 databaser verificeret 7/12 (29/29); bookingportal på booking.campuskoreskole.dk afventer DNS | ◐ |
+| DB22 | Produktionsmiljø i skyen (web-app + database) | D, S | Hetzner: API + 3 databaser verificeret 7/12 (29/29). Bookingportal og DNS klar; sættes til ☑, når `verify-production.sh` er grøn efter deploy af `feat/p0-portal` | ◐ |
 | DB23 | Backup og testet gendannelse | U (Security) | `scripts/db-backup.sh` | ☑ |
 | DB24 | Synopsis 3–5 normalsider: kontekst, valg, refleksion | K | Afleveres 10/12 | ☐ |
 | DB25 | Projektet tilgængeligt i Git under eksamen | K | GitHub + tag `synopsis-2026-12-10` | ◐ |
