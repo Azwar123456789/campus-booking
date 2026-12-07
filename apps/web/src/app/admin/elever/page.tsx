@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { PageHeader } from '../../../components/portal-shell';
 import { Button, Card, Notice, input } from '../../../components/ui';
 import { useApi } from '../../../lib/api';
+import type { Page } from '../../../lib/types';
 
 interface StudentRow {
   id: string;
@@ -21,22 +22,22 @@ interface StudentRow {
 
 const PAGE_SIZE = 20;
 
-/** The API returns all students with progress (about 150); search and paging happen here. */
+/** Search and paging run in the database: the API returns one page at a time (DB19). */
 export default function Students() {
-  const { data, error } = useApi<StudentRow[]>('/admin/students');
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<'active' | 'inactive' | 'all'>('active');
   const [page, setPage] = useState(1);
-  const filtered = (data ?? []).filter(
-    (s) =>
-      (status === 'all' || (status === 'active') === s.isActive) &&
-      `${s.firstName} ${s.lastName} ${s.email}`
-        .toLowerCase()
-        .includes(search.toLowerCase()),
+  const query = new URLSearchParams({
+    page: String(page),
+    limit: String(PAGE_SIZE),
+    status,
+    ...(search.trim() ? { search: search.trim() } : {}),
+  });
+  const { data, error } = useApi<Page<StudentRow>>(
+    `/admin/students?${query.toString()}`,
   );
-  const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const current = Math.min(page, pages);
-  const shown = filtered.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
+  const shown = data?.items ?? [];
+  const current = page;
 
   return (
     <>
@@ -68,9 +69,6 @@ export default function Students() {
             <option value="inactive">Stoppet</option>
             <option value="all">Alle</option>
           </select>
-          <span className="self-center text-sm text-muted">
-            {filtered.length} elever
-          </span>
         </div>
         {error && <Notice kind="error">{error}</Notice>}
         <div className="overflow-x-auto">
@@ -132,12 +130,10 @@ export default function Students() {
           >
             Forrige
           </Button>
-          <span className="text-muted">
-            Side {current} af {pages}
-          </span>
+          <span className="text-muted">Side {current}</span>
           <Button
             variant="secondary"
-            disabled={current >= pages}
+            disabled={!data?.hasMore}
             onClick={() => setPage(current + 1)}
           >
             Næste

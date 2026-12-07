@@ -1,5 +1,6 @@
 import { Role } from '@campus-booking/shared';
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, Query } from '@nestjs/common';
+import type { Page } from '../common/pagination';
 import { Roles } from '../auth/decorators/roles.decorator';
 import {
   InstructorView,
@@ -7,6 +8,7 @@ import {
   StaffService,
   StudentRow,
 } from './staff.service';
+import { StudentsQuery } from './students.query';
 
 @Controller()
 export class StaffController {
@@ -20,8 +22,8 @@ export class StaffController {
 
   @Get('admin/students')
   @Roles(Role.Admin)
-  students(): Promise<StudentRow[]> {
-    return this.staff.students();
+  students(@Query() query: StudentsQuery): Promise<Page<StudentRow>> {
+    return this.staff.students(query);
   }
 
   @Get('admin/overview')

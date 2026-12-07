@@ -429,7 +429,26 @@ describe('Evaluations and booking portal (e2e)', () => {
         .get('/api/admin/students')
         .set(auth('boss'))
         .expect(200);
-      expect(students.body).toHaveLength(2);
+      expect(students.body).toMatchObject({ page: 1, hasMore: false });
+      expect((students.body as { items: unknown[] }).items).toHaveLength(2);
+      // Paginated and searchable like every list (DB19); % in the search is a literal, not a wildcard.
+      const page = await http()
+        .get('/api/admin/students?limit=1&search=ann')
+        .set(auth('boss'))
+        .expect(200);
+      expect(page.body).toMatchObject({ hasMore: false });
+      expect(
+        (page.body as { items: { email: string }[] }).items.map((s) => s.email),
+      ).toEqual(['anna@example.com']);
+      const wildcard = await http()
+        .get('/api/admin/students?search=%25')
+        .set(auth('boss'))
+        .expect(200);
+      expect((wildcard.body as { items: unknown[] }).items).toHaveLength(0);
+      await http()
+        .get('/api/admin/students?limit=500')
+        .set(auth('boss'))
+        .expect(400);
     });
   });
 });

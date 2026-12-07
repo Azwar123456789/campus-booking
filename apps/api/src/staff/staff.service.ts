@@ -1,6 +1,8 @@
 import { Role } from '@campus-booking/shared';
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
+import type { Page } from '../common/pagination';
+import type { StudentsQuery } from './students.query';
 
 export interface InstructorView {
   id: string;
@@ -78,8 +80,15 @@ export class StaffService {
     }));
   }
 
-  /** Students with their progress, read from the student_progress view. */
-  async students(): Promise<StudentRow[]> {
+  /**
+   * Students with their progress, read from the student_progress view. One page at a time with a
+   * parameterised search (ILIKE with escaped wildcards), like every other list (DB19).
+   */
+  async students(query: StudentsQuery): Promise<Page<StudentRow>> {
+    const search = query.search
+      ? `%${query.search.replace(/[\\%_]/g, (c) => `\\${c}`)}%`
+      : null;
+    const active = query.status === 'all' ? null : query.status === 'active';
     const rows: {
       id: string;
       first_name: string;
@@ -97,9 +106,15 @@ export class StaffService {
               p.driving_completed, p.driving_lessons_goal, p.theory_completed, p.theory_lessons_goal,
               p.upcoming, p.no_shows
          FROM users u JOIN student_progress p ON p.student_id = u.id
-        ORDER BY u.is_active DESC, u.first_name, u.last_name`,
+        WHERE ($1::boolean IS NULL OR u.is_active = $1)
+          AND ($2::text IS NULL
+               OR u.first_name || ' ' || u.last_name ILIKE $2
+               OR u.email ILIKE $2)
+        ORDER BY u.first_name, u.last_name, u.id
+        LIMIT $3 OFFSET $4`,
+      [active, search, query.limit + 1, (query.page - 1) * query.limit],
     );
-    return rows.map((r) => ({
+    const items = rows.slice(0, query.limit).map((r) => ({
       id: r.id,
       firstName: r.first_name,
       lastName: r.last_name,
@@ -112,6 +127,12 @@ export class StaffService {
       upcoming: r.upcoming,
       noShows: r.no_shows,
     }));
+    return {
+      items,
+      page: query.page,
+      limit: query.limit,
+      hasMore: rows.length > query.limit,
+    };
   }
 
   /**
