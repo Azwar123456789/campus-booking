@@ -93,14 +93,20 @@ describe('Lessons and progress (e2e)', () => {
   });
 
   describe('GET /api/lessons', () => {
-    it('paginates and reports the total', async () => {
+    it('paginates and says whether there is a next page', async () => {
       for (let h = 2; h <= 6; h++) await insertLesson(h);
       const res = await http()
         .get('/api/lessons?limit=2&page=2')
         .set(auth('anna'))
         .expect(200);
-      expect(res.body).toMatchObject({ page: 2, limit: 2, total: 5 });
+      expect(res.body).toMatchObject({ page: 2, limit: 2, hasMore: true });
       expect((res.body as { items: unknown[] }).items).toHaveLength(2);
+      const last = await http()
+        .get('/api/lessons?limit=2&page=3')
+        .set(auth('anna'))
+        .expect(200);
+      expect(last.body).toMatchObject({ hasMore: false });
+      expect((last.body as { items: unknown[] }).items).toHaveLength(1);
     });
 
     it('never returns unlimited data (limit max 100)', () =>

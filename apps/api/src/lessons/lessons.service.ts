@@ -39,14 +39,13 @@ interface LessonRow {
   first_name: string;
   last_name: string;
   booked_count: number;
-  total: number;
 }
 
 /**
  * Lessons: the calendar students book from and the instructor's own schedule (ADR-029).
  *
  * The list is written as one parameterised SQL statement, because it is the query the index
- * analysis is about (docs/PERFORMANCE.md): you can copy it into DataGrip and EXPLAIN it as it is.
+ * analysis is about (docs/PERFORMANCE.md, Q1): you can copy it into DataGrip and EXPLAIN it as it is.
  */
 @Injectable()
 export class LessonsService {
@@ -85,14 +84,14 @@ export class LessonsService {
     if (query.type) add('l.type = ?', query.type);
     if (query.instructorId) add('l.instructor_id = ?', query.instructorId);
     if (query.onlyAvailable) where.push('coalesce(bc.booked, 0) < l.capacity');
-    params.push(query.limit, (query.page - 1) * query.limit);
+    // One row more than the page size tells whether there is a next page, so LIMIT can stop the scan
+    // early. A total via count(*) OVER () cost 13.7 ms instead of 0.45 ms (docs/PERFORMANCE.md, E6).
+    params.push(query.limit + 1, (query.page - 1) * query.limit);
 
-    // count(*) OVER () is computed before LIMIT, so one round trip gives both the page and the total.
     const rows: LessonRow[] = await this.dataSource.query(
       `SELECT l.id, l.type, l.status, l.starts_at, l.ends_at, l.capacity, l.location,
               l.instructor_id, u.first_name, u.last_name,
-              coalesce(bc.booked, 0)::int AS booked_count,
-              count(*) OVER ()::int AS total
+              coalesce(bc.booked, 0)::int AS booked_count
          FROM lessons l
          JOIN users u ON u.id = l.instructor_id
          LEFT JOIN LATERAL (
@@ -106,10 +105,10 @@ export class LessonsService {
       params,
     );
     return {
-      items: rows.map(toLessonView),
+      items: rows.slice(0, query.limit).map(toLessonView),
       page: query.page,
       limit: query.limit,
-      total: rows[0]?.total ?? 0,
+      hasMore: rows.length > query.limit,
     };
   }
 
@@ -151,7 +150,6 @@ export class LessonsService {
         first_name: instructor.firstName,
         last_name: instructor.lastName,
         booked_count: 0,
-        total: 1,
       });
     } catch (error) {
       // The database is the last line of defence (DATABASE.md, Constraints).

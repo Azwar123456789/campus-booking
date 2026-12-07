@@ -35,6 +35,7 @@ step roles npm run db:roles
 step migrate npm run db:migrate
 step seed env SEED_RESET=true npm run db:seed   # fictive demo data only
 step check npm run check
+step perf bash scripts/perf-analysis.sh
 step audit npm audit --omit=dev
 
 date >>"$OUT/summary.txt"

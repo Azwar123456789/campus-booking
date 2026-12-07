@@ -19,9 +19,13 @@ export class PageQuery {
   limit: number = 20;
 }
 
+/**
+ * One page plus whether another one exists. No total count: counting every matching row prevents
+ * LIMIT from stopping early and made the lesson list 30x slower (docs/PERFORMANCE.md, E6).
+ */
 export interface Page<T> {
   items: T[];
   page: number;
   limit: number;
-  total: number;
+  hasMore: boolean;
 }
