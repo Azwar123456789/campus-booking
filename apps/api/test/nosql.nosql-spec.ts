@@ -42,6 +42,17 @@ describe('MongoDB and Neo4j (nosql e2e)', () => {
     });
 
   beforeAll(async () => {
+    // These tests replace the contents of MongoDB and Neo4j: refuse anything but a local server.
+    const local =
+      /@(localhost|127\.0\.0\.1)[:/]|\/\/(localhost|127\.0\.0\.1)[:/]/;
+    if (
+      !local.test(env.MONGODB_MIGRATOR_URI ?? '') ||
+      !local.test(env.NEO4J_URI ?? '')
+    ) {
+      throw new Error(
+        'NoSQL tests only run against localhost MongoDB and Neo4j.',
+      );
+    }
     owner = new DataSource(buildDataSourceOptions(env, 'migrator'));
     readonly = new DataSource(buildDataSourceOptions(env, 'readonly'));
     await Promise.all([owner.initialize(), readonly.initialize()]);

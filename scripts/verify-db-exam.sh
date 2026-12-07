@@ -15,6 +15,9 @@ ONLY=("$@")
 want() { [ ${#ONLY[@]} -eq 0 ] || [[ " ${ONLY[*]} " == *" $1 "* ]]; }
 
 : >"$OUT/summary.txt"
+# Only ever local development and test data (seed resets, tests truncate, NoSQL tests replace data).
+set -a; source .env; set +a
+case "${DATABASE_HOST:-}" in localhost|127.0.0.1) ;; *) echo "Refusing: DATABASE_HOST is not local"; exit 1 ;; esac
 step() {
   local name=$1
   shift

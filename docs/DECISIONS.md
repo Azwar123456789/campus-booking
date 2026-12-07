@@ -240,6 +240,12 @@ og `app.booking.`. Fornyelse kører automatisk to gange i døgnet, og Nginx geni
   besluttes Dag 8 sammen med pris og kryptering. Gendannelse testes.
 - DNS: Udvikleren tager først et skærmbillede af de nuværende records hos Simply.com og opretter derefter A- og AAAA-records
   for de tre subdomæner. Ingen andre records røres.
+- _Opdatering 2026-12-07:_ Oprettet som **CPX22** (2 AMD vCPU, 4 GB RAM, 80 GB SSD, AMD64) i **Helsinki** med Ubuntu 24.04.5.
+  CX23 var ikke tilgængelig, og Helsinki var billigere end Falkenstein og Nürnberg. CPX22 har samme RAM og arkitektur
+  (AMD64), så images bygget til `linux/amd64` virker uændret. Latens fra Danmark til Helsinki (ca. 20–30 ms) er uden betydning
+  for et API. Serveren bruges som udgangspunkt kun i 14 dage (eksamen 12/12 og aflevering 18/12) og slettes derefter;
+  backups hentes ned først. Hetzner Cloud Firewall `campus-booking-firewall` tillader TCP 22, 80, 443 og ICMP; `ufw` på
+  serveren gør det samme (forsvar i lag). Opgradering sker kun, hvis målingerne (`infra/server/stats.sh`) viser behov.
 
 ## ADR-027 – Auth som standard, fejlkoder og bookingendpoints
 **Status:** Foreslået 2026-12-02 (afventer udviklerens review i PR). Uddyber ADR-005 og ADR-017.

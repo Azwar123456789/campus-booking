@@ -10,31 +10,36 @@ Internet ─443─> Caddy (Let's Encrypt) ─> api:3000 ─┬─> db:5432 (Post
 Kun 22, 80 og 443 er åbne (UFW). Databaserne har ingen porte uden for Docker-netværket.
 ```
 
-## Engangsopsætning (udvikleren, ca. 30 min)
+## Engangsopsætning
 
-1. **Server:** Hetzner CX23, Ubuntu 24.04, din `id_ed25519.pub`, IPv4 + IPv6 (ADR-026).
-2. **DNS hos Simply.com:** A- og AAAA-record for `api.booking.<domæne>` til serverens IP. Intet andet ændres (ADR-009).
-3. **Server-hærdning og Docker** (som root, første gang):
-   ```bash
-   adduser --disabled-password deploy && usermod -aG docker deploy   # efter Docker er installeret
-   apt update && apt -y upgrade && apt -y install ufw unattended-upgrades
-   curl -fsSL https://get.docker.com | sh
-   ufw default deny incoming && ufw allow 22 && ufw allow 80 && ufw allow 443 && ufw enable
-   mkdir -p /opt/campus-booking/mongo /opt/campus-booking/backups && chown -R deploy /opt/campus-booking
-   ```
-   Læg en separat deploy-nøgle (ed25519) i `/home/deploy/.ssh/authorized_keys` (ADR-024). Slå password-login fra i `sshd_config`.
-4. **Hemmeligheder på serveren** (`chmod 600`): `/opt/campus-booking/.env` fra `infra/server.env.example` og
-   `/opt/campus-booking/api.env` fra `infra/api.env.example`. Generér værdier med `openssl rand -hex 24`.
-   API-containeren får kun `api.env`. Admin- og migrator-passwords ligger aldrig i den kørende API.
-5. **GitHub Secrets** (Settings → Secrets → Actions): `DEPLOY_HOST`, `DEPLOY_USER` (`deploy`), `DEPLOY_SSH_KEY`
-   (privat deploy-nøgle), `DEPLOY_KNOWN_HOSTS` (`ssh-keyscan <ip>`), `API_DOMAIN`.
-6. **Første deploy:** Actions → Deploy → Run workflow. Derefter demodata én gang:
-   ```bash
-   cd /opt/campus-booking && set -a && source .env && set +a
-   docker compose -f docker-compose.prod.yml run --rm --no-deps -e DATABASE_MIGRATOR_USER -e DATABASE_MIGRATOR_PASSWORD \
-     -e SEED_DEMO_PASSWORD api node apps/api/dist/database/seed.js
-   ```
-7. **Tjek:** `curl https://api.booking.<domæne>/api/health` → `{"status":"ok","database":"up"}`.
+Server: `Campus-booking-prod`, Hetzner CPX22, Helsinki, `65.108.144.218` / `2a01:4f9:c018:8799::1` (ADR-026).
+
+1. **Hærdning, Docker, deploy-bruger, swap, ufw** (som root, idempotent):
+   `ssh root@65.108.144.218 'bash -s' < infra/server/01-bootstrap.sh`
+2. **Test deploy-brugeren** i en ny terminal: `ssh deploy@65.108.144.218 docker ps`. Først når det virker:
+   `ssh root@65.108.144.218 'bash -s' < infra/server/02-lock-root.sh` (slår root- og password-login fra).
+3. **Deploy-nøgle, hemmeligheder på serveren og GitHub Secrets** (fra din Mac):
+   `ACME_EMAIL=<din e-mail> bash scripts/setup-deploy.sh`
+   Hemmelighederne genereres på serveren og vises aldrig. API-containeren får kun `api.env` (ADR-034).
+4. **DNS hos Simply.com** (domæne `campuskoreskole.dk`). Opret kun disse to records; ret ikke andet:
+
+   | Type | Navn (host) | Værdi | TTL |
+   | --- | --- | --- | --- |
+   | A | `api.booking` | `65.108.144.218` | 3600 |
+   | AAAA | `api.booking` | `2a01:4f9:c018:8799::1` | 3600 |
+
+   Records på et nyt subdomæne påvirker ikke `campuskoreskole.dk`, `www`, MX (`mx.simply.com`) eller SPF/DKIM. Domænet har
+   ingen CAA-record, så Let's Encrypt må udstede certifikatet. `booking.` og `app.booking.` (web og mobil) oprettes først til
+   afleveringen 18/12.
+5. **Første deploy:** GitHub → Actions → Deploy → Run workflow (eller `gh workflow run deploy.yml`).
+6. **Demodata og NoSQL-kopi** (én gang): `ssh deploy@65.108.144.218 'bash -s' < infra/server/03-first-data.sh`
+7. **Tjek:** `curl https://api.booking.campuskoreskole.dk/api/health` og ressourceforbruget med `infra/server/stats.sh`.
+
+**Hetzner Cloud Firewall:** kontrollér i Hetzner Console → Firewalls, at `campus-booking-firewall` står under "Applied to"
+med serveren. `ufw` på serveren åbner de samme porte, så serveren er beskyttet, også hvis firewallen ikke er tilknyttet.
+
+**MongoDB og Neo4j i produktion:** kører (`DEPLOY_PROFILES=--profile nosql`), så de tre databaser kan demonstreres live med samme
+API. Postgres er den primære database. Viser `stats.sh` hukommelsespres, slås profilen fra, og NoSQL demonstreres lokalt.
 
 ## Hvert deploy (automatisk)
 

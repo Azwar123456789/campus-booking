@@ -50,11 +50,22 @@ export interface SeedBooking {
   cancelledAt: Date | null;
   instructorNote: string | null;
 }
+export interface SeedSummary {
+  id: string;
+  studentId: string;
+  requestedBy: string;
+  provider: string;
+  model: string;
+  summary: string;
+  sourceLessonCount: number;
+  createdAt: Date;
+}
 export interface SeedData {
   users: SeedUser[];
   profiles: SeedProfile[];
   lessons: SeedLesson[];
   bookings: SeedBooking[];
+  summaries: SeedSummary[];
 }
 
 const MINUTE = 60_000;
@@ -435,5 +446,41 @@ export function generateSeedData(
     }
   }
 
-  return { users, profiles, lessons, bookings };
+  // Synthetic rows for ai_student_summaries, so every table has at least 100 rows (Introduction s. 23).
+  // Clearly marked as NOT produced by a model: provider 'fake', model 'synthetic-seed'.
+  const summaries: SeedSummary[] = [];
+  const lessonById = new Map(lessons.map((l) => [l.id, l]));
+  const goalOf = new Map(profiles.map((p) => [p.userId, p.drivingLessonsGoal]));
+  for (const s of students) {
+    const done = bookings
+      .filter((b) => b.studentId === s.id && b.status === 'completed')
+      .map((b) => ({ b, l: lessonById.get(b.lessonId)! }))
+      .sort((x, y) => y.l.startsAt.getTime() - x.l.startsAt.getTime());
+    if (done.length === 0) continue;
+    const driving = done.filter((d) => d.l.type === 'driving').length;
+    const note =
+      done.find((d) => d.b.instructorNote)?.b.instructorNote ??
+      'ingen noter endnu';
+    const versions = chance(0.3) ? 2 : 1;
+    for (let v = 0; v < versions; v++) {
+      const basedOn = done.slice(v === 0 ? 0 : Math.floor(done.length / 2));
+      summaries.push({
+        id: uuid(),
+        studentId: s.id,
+        requestedBy: pick(instructors).id,
+        provider: 'fake',
+        model: 'synthetic-seed',
+        summary:
+          `Syntetisk testdata (ikke genereret af en AI-model). ${driving} af ${goalOf.get(s.id) ?? 20} ` +
+          `køretimer gennemført. Seneste lærernote: "${note}"`,
+        sourceLessonCount: Math.min(basedOn.length, 15),
+        createdAt: new Date(basedOn[0].l.endsAt.getTime() + int(1, 48) * HOUR),
+      });
+    }
+  }
+  for (const s of summaries) {
+    if (s.createdAt.getTime() > now.getTime()) s.createdAt = now;
+  }
+
+  return { users, profiles, lessons, bookings, summaries };
 }

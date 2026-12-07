@@ -1,5 +1,6 @@
 import * as bcrypt from 'bcrypt';
 import { DataSource, EntityManager, ObjectLiteral } from 'typeorm';
+import { AiStudentSummary } from '../ai/entities/ai-student-summary.entity';
 import { Booking } from '../bookings/entities/booking.entity';
 import { validateEnv } from '../config/env.validation';
 import { loadEnvFiles } from '../config/load-env';
@@ -48,12 +49,14 @@ async function seed(manager: EntityManager, password: string): Promise<string> {
   await insertChunked(manager, StudentProfile, data.profiles);
   await insertChunked(manager, Lesson, data.lessons);
   await insertChunked(manager, Booking, data.bookings);
+  await insertChunked(manager, AiStudentSummary, data.summaries);
 
   const count = (role: string) =>
     data.users.filter((u) => u.role === role).length;
   return (
     `Seeded ${count('admin')} admins, ${count('instructor')} instructors, ${count('student')} students, ` +
-    `${data.profiles.length} student profiles, ${data.lessons.length} lessons and ${data.bookings.length} bookings.`
+    `${data.profiles.length} student profiles, ${data.lessons.length} lessons, ${data.bookings.length} bookings ` +
+    `and ${data.summaries.length} synthetic AI summaries.`
   );
 }
 
@@ -65,6 +68,16 @@ async function main(): Promise<void> {
   }
   const password = env.SEED_DEMO_PASSWORD;
   const reset = process.env.SEED_RESET === 'true';
+  // SEED_RESET empties the tables. Only ever on a local development or test database (never production).
+  const localHosts = ['localhost', '127.0.0.1', '::1'];
+  if (
+    reset &&
+    (env.NODE_ENV === 'production' || !localHosts.includes(env.DATABASE_HOST))
+  ) {
+    throw new Error(
+      `SEED_RESET refused: only allowed on a local database (host ${env.DATABASE_HOST}, NODE_ENV ${env.NODE_ENV}).`,
+    );
+  }
   const dataSource = new DataSource(buildDataSourceOptions(env, 'migrator'));
   await dataSource.initialize();
   try {
