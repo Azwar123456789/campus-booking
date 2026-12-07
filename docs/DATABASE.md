@@ -161,15 +161,17 @@ kolonne bare fordi den er omdøbt i koden. Derfor er den slået fra overalt.
 Første gang: `cp .env.example .env`, ret passwords, og kør så `npm run db:up && npm run db:migrate && npm run db:seed`.
 Testdatabasen `campus_booking_test` oprettes automatisk og genopbygges ved hver `npm run test:e2e`.
 
-## Demo-brugere (kun fiktive data)
+## Demo-data (kun fiktive data, ADR-031)
 
-Alle bruger passwordet fra `SEED_DEMO_PASSWORD` i din lokale `.env`. E-mails bruger `example.com`, som er reserveret til eksempler.
+`npm run db:seed` laver 164 brugere, 150 elevprofiler, ca. 2.400 lektioner og ca. 2.100 bookinger. Alle bruger passwordet fra
+`SEED_DEMO_PASSWORD` i din lokale `.env`. E-mails bruger `example.com`, som er reserveret til eksempler.
+Erstat eksisterende demodata med `SEED_RESET=true npm run db:seed`.
 
-| Rolle | E-mail |
+| Rolle | Faste demo-brugere |
 | --- | --- |
-| admin | `admin@example.com` |
-| instructor | `anna.kjaer@example.com`, `bo.lund@example.com` |
-| student | `emma.hansen@example.com`, `frederik.nielsen@example.com`, `ida.petersen@example.com`, `oliver.madsen@example.com` |
+| admin | `admin@example.com`, `kontor@example.com` |
+| instructor | `anna.kjaer@example.com`, `bo.lund@example.com` (+ 10 genererede) |
+| student | `emma.hansen@example.com`, `frederik.nielsen@example.com`, `ida.petersen@example.com`, `oliver.madsen@example.com` (+ 146 genererede) |
 
 ## DataGrip – lokal forbindelse
 

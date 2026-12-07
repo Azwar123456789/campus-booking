@@ -306,3 +306,17 @@ kører servicen med app-login, så `SELECT ... FOR UPDATE` er vist at virke med 
 på dybe sider, men offset er enklere for en kalender med få sider; materialiseret view for fremskridt (kræver opdatering og
 giver forældede tal); TypeORM `@ViewEntity` (gemmer viewdefinitionen i `typeorm_metadata` og gør `migration:check` skrøbelig).
 
+## ADR-031 – Syntetiske testdata i realistisk mængde
+**Status:** Besluttet 2026-12-07. Krav: ≥ 20 rækker pr. entitet (projektbeskrivelsen), ≥ 100 (Introduction-slides).
+**Beslutning:** `seed-data.ts` genererer data deterministisk (seedet PRNG, også UUID'er), relativt til dags dato:
+164 brugere (2 admins, 12 kørelærere, 150 elever), 150 elevprofiler, ca. 2.400 lektioner over 6 uger bagud og 3 uger frem
+og ca. 2.100 bookinger med ca. 900 lærernoter. Tallene for admins og lærere følger en rigtig køreskoles størrelse;
+kravet om 100 er opfyldt for `users`, `student_profiles`, `lessons` og `bookings`.
+- Data overholder alle constraints og også de regler, kun servicen håndhæver: ingen overlap for elever, kapacitet, højst
+  3 kommende køretimer pr. elev, noter kun efter lektionen. Det er kontrolleret med SQL efter indlæsning.
+- Indsættes i bidder á 500 rækker i én transaktion som `campus_migrator`. `SEED_RESET=true` tømmer tabellerne først.
+- MongoDB og Neo4j seedes ikke selvstændigt: de fyldes af migratoren fra Postgres (Introduction s. 23).
+**Alternativer:** Faker-biblioteket (en afhængighed mere og ikke deterministisk uden ekstra opsætning); AI-genererede data
+(foreslået i slides, men giver ikke garanteret gyldige data, og reglerne skal alligevel håndhæves i kode); `generate_series` i
+SQL (bruges til performance-datasættet, men giver urealistiske navne og forløb).
+
