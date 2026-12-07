@@ -61,7 +61,7 @@ Pensumhenvisninger står i `CURRICULUM.md`. Verifikation: `bash scripts/verify-d
 | DB19 | Pagination, filtrering, sortering; ingen endpoints med ubegrænsede data | S | `GET /api/lessons` | ☑ |
 | DB20 | Integrationstests mod rigtig database, inkl. transaktioner | S | `apps/api/test` | ☑ |
 | DB21 | Udviklingsmiljø i Docker Compose | D, S | `infra/docker-compose.yml` | ☑ |
-| DB22 | Produktionsmiljø i skyen (web-app + database) | D, S | Hetzner | ◐ |
+| DB22 | Produktionsmiljø i skyen (web-app + database) | D, S | Hetzner: API + 3 databaser verificeret 7/12 (29/29); bookingportal på booking.campuskoreskole.dk afventer DNS | ◐ |
 | DB23 | Backup og testet gendannelse | U (Security) | `scripts/db-backup.sh` | ☑ |
 | DB24 | Synopsis 3–5 normalsider: kontekst, valg, refleksion | K | Afleveres 10/12 | ☐ |
 | DB25 | Projektet tilgængeligt i Git under eksamen | K | GitHub + tag `synopsis-2026-12-10` | ◐ |

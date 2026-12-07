@@ -41,7 +41,14 @@ Server: `Campus-booking-prod`, Hetzner CPX22, Helsinki, `65.108.144.218` / `2a01
    at AI er slået fra, samme lektioner og fremskridt fra Postgres, MongoDB og Neo4j, booking + aflysning i alle tre,
    migratorens validering på serveren, backup og ressourceforbrug. Resultat i `.verify/prod-*.log`.
 
-**Status 2026-12-07:** trin 1–4 udført af udvikleren (bootstrap, root-login slået fra og verificeret, deploy-nøgle,
+**Resultat 2026-12-07:** trin 1–7 udført; 29/29 API-tjek, migrator 11/11 på 8 s, RAM 1.237/3.814 MiB, disk 12 %, swap 0
+(detaljer og den fundne stdin-fejl i `PROJECT_STATUS.md`).
+
+**Bookingportalen (ADR-035)** kører som containeren `web` bag samme Caddy på `WEB_DOMAIN` (standard booking.campuskoreskole.dk).
+Kræver A 65.108.144.218 og AAAA 2a01:4f9:c018:8799::1 for `booking` hos Simply (wildcard-recorden peger ellers på Simply).
+Indtil da henter Caddy blot ikke certifikat til det navn; API'et påvirkes ikke.
+
+**Status 2026-12-07 (før deploy):** trin 1–4 udført af udvikleren (bootstrap, root-login slået fra og verificeret, deploy-nøgle,
 hemmeligheder på serveren, fem GitHub Secrets, DNS A + AAAA verificeret). `ACME_EMAIL` = info@campuskoreskole.dk.
 
 **Serverens `.env` læses aldrig som shell-kode.** Scripts bruger `load_env`, der kun læser `KEY=VALUE`-linjer. `source .env`

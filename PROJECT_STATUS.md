@@ -29,6 +29,24 @@ high/critical i produktion). Undervejs fundet og rettet ved roden: typefejl i mi
 migratoren (E11000), pool større end rollens forbindelsesgrænse, og en stikprøvekontrol, der talte dokumenter i stedet for
 bookinger. Ingen tests eller constraints svækket.
 
+**Produktion verificeret 2026-12-07 (udvikleren; PR #18, commit f7f7cbe, Actions-run 47891956191):** Hetzner CPX22,
+Helsinki. `scripts/verify-production.sh`: 29/29 API-tjek – DNS A/AAAA, HTTP→HTTPS (308), Let's Encrypt-certifikat
+(gyldigt til 7. marts 2027), HSTS/nosniff/DENY, IPv6, port 3000/5432/27017/7474/7687 lukkede, 401/403, AI slået fra (503),
+login, samme lektioner og fremskridt fra Postgres, MongoDB og Neo4j, booking + dobbeltbooking (409) + aflysning i alle tre.
+Første datakørsel (`03-first-data.sh`): migration Postgres → MongoDB/Neo4j på 8 s, 11/11 valideringer OK. Data: 164
+brugere, 150 elevprofiler, 2.374 lektioner, 2.131 bookinger, 185 syntetiske AI-opsummeringer. Ressourcer: RAM 1.237 af
+3.814 MiB, disk 12 %, swap 0. PostgreSQL 18.7.
+
+**Fejl fundet i loggen (`.verify/prod-server.log`):** serverdelen af verifikationen stoppede efter Postgres-versionen, men
+meldte alligevel OK. Årsag: `docker compose exec` arver scriptets stdin, og med `ssh … bash -s < script` læste den første
+`exec` resten af scriptet. Migratorvalidering, backup og ressourcemåling i den kørsel blev derfor ikke udført af
+verifikationen (migratoren var verificeret af `03-first-data.sh`, ressourcerne målt separat af udvikleren). Samme fejl
+betød, at `docker logout` i deploy-trinnet aldrig kørte. Rettet på branch `fix/server-check-stdin`: alle serverscripts
+læser stdin fra `/dev/null`, verifikationen kører serverens kopi af scriptet og kræver slutlinjen `SERVER CHECK COMPLETE`.
+**Skal køres igen** efter næste deploy.
+
+Eksamensversionen er tagget `exam-verified-2026-12-07` (f7f7cbe), før produktfasen (`docs/PRODUCT_REQUIREMENTS.md`) begyndte.
+
 **Næste skridt for udvikleren:** `npm install mongodb@^6 neo4j-driver@^5 -w @campus-booking/api` og `bash scripts/verify-db-exam.sh`.
 Bestil Hetzner-serveren og giv domæne + e-mail (se `docs/DEPLOYMENT.md`). Skriv synopsen ud fra `docs/SYNOPSIS_OUTLINE.md`.
 
@@ -141,7 +159,7 @@ Ingen endnu.
 
 ## Deploymentstatus
 
-Kode: privat repo https://github.com/Azwar123456789/campus-booking (`main`). Ingen server endnu. Accepteret som udgangspunkt: Hetzner CX23 (2 vCPU, 4 GB, Ubuntu 24.04). Bestilles af udvikleren Dag 2
+Kode: privat repo https://github.com/Azwar123456789/campus-booking (`main`). **Kører på Hetzner siden 2026-12-07**, se *Produktion verificeret* ovenfor. Historik: Accepteret som udgangspunkt: Hetzner CX23 (2 vCPU, 4 GB, Ubuntu 24.04). Bestilles af udvikleren Dag 2
 efter fælles gennemgang. DNS: tre nye A/AAAA-records hos Simply.com; eksisterende hjemmeside og e-mail røres ikke.
 
 ## Hvad udvikleren har lært

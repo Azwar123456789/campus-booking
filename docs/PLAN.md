@@ -5,6 +5,20 @@ Kilden til projektets plan. Ændringer i planen skrives her (og begrundes i `DEC
 > **Gælder fra 2026-12-07:** Projektet bruges til to eksamener. Afsnittet *Databaser 2 – handlingsplan* nedenfor har
 > forrang frem til 12. december. Den oprindelige 10-dages plan længere nede gælder for *webudvikling med AI* (aflevering 18/12).
 
+## Produktfase (fra 2026-12-07)
+
+Produktvision, gap-analyse og P0/P1/P2: `docs/PRODUCT_REQUIREMENTS.md`. Udgangspunkt: tag `exam-verified-2026-12-07`.
+Eksamenskravene har forrang; synopsen (10/12) går forud for P1.
+
+| Dag | Opgave | Branch | Status |
+| --- | --- | --- | --- |
+| 7/12 | Ret serververifikation (stdin), produktkrav, gap-analyse | `fix/server-check-stdin`, `feat/p0-portal` | Færdig |
+| 7/12 | P0: migration (gear, slug, smileys), API, web-portal for elev/kørelærer/admin, web i produktion | `feat/p0-portal` | Kode færdig, typecheck + lint grønne; e2e afventer verify |
+| 8/12 | verify + CI, merge, deploy, DNS for booking-domænet, produktionsverifikation | – | |
+| 8–10/12 | Synopsis (udvikleren skriver); smileys/gear som eksempel på skemaudvidelse med constraints og trigger | – | |
+| 11/12 | Øve mundtlig: demo i portalen + DataGrip | – | |
+| efter 12/12 | P1 i prioriteret rækkefølge, derefter P2 | | |
+
 ## Databaser 2 – handlingsplan (KEA 9941202)
 
 **Datoer:** synopsis afleveres **10/12**, mundtlig eksamen **12/12**, aflevering webudvikling med AI **18/12**. Solo er godkendt.
