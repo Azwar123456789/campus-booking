@@ -41,7 +41,7 @@ export interface SeedLesson {
   capacity: number;
   location: string;
   status: LessonStatus;
-  transmission: 'manual' | 'automatic' | null;
+  transmission: 'manual' | 'automatic' | 'both' | null;
 }
 export interface SeedBooking {
   id: string;
@@ -51,6 +51,7 @@ export interface SeedBooking {
   bookedAt: Date;
   cancelledAt: Date | null;
   instructorNote: string | null;
+  transmission: 'manual' | 'automatic' | null;
 }
 export interface SeedSummary {
   id: string;
@@ -332,8 +333,10 @@ export function generateSeedData(
           capacity: 1,
           location: pick(LOCATIONS),
           status: 'scheduled',
-          // Every fourth instructor teaches in an automatic car (Bo Lund is the first).
-          transmission: i % 4 === 1 ? 'automatic' : 'manual',
+          // Every fourth instructor has an automatic car (Bo Lund is the first), and one in four
+          // has both cars (ADR-035). No random numbers, so the rest of the data is unchanged.
+          transmission:
+            i % 4 === 1 ? 'automatic' : i % 4 === 2 ? 'both' : 'manual',
         });
       }
     }
@@ -414,6 +417,7 @@ export function generateSeedData(
             bookedAt: new Date(cancelledAt.getTime() - int(1, 7) * DAY),
             cancelledAt,
             instructorNote: null,
+            transmission: null,
           });
         }
       }
@@ -474,7 +478,24 @@ export function generateSeedData(
         bookedAt,
         cancelledAt,
         instructorNote,
+        transmission: null,
       });
+    }
+  }
+
+  // The gear type each driving booking was made in (ADR-035): the slot's own, or for a slot offering
+  // both, alternately manual and automatic. Deterministic, so no other row changes.
+  {
+    const lessonGear = new Map(lessons.map((l) => [l.id, l.transmission]));
+    let alternate = 0;
+    for (const b of bookings) {
+      const offer = lessonGear.get(b.lessonId) ?? null;
+      b.transmission =
+        offer === 'both'
+          ? alternate++ % 2 === 0
+            ? 'manual'
+            : 'automatic'
+          : offer;
     }
   }
 

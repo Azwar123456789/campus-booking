@@ -57,8 +57,11 @@ export class StaffService {
       transmissions: string[] | null;
     }[] = await this.dataSource.query(
       `SELECT u.id, u.first_name, u.last_name, u.booking_slug,
-              (SELECT array_agg(DISTINCT l.transmission::text ORDER BY l.transmission::text)
+              (SELECT array_agg(DISTINCT g ORDER BY g)
                  FROM lessons l
+                 CROSS JOIN LATERAL unnest(CASE WHEN l.transmission = 'both'
+                                                THEN ARRAY['manual', 'automatic']
+                                                ELSE ARRAY[l.transmission::text] END) AS g
                 WHERE l.instructor_id = u.id AND l.type = 'driving' AND l.status = 'scheduled'
                   AND l.starts_at > now() AND l.starts_at < now() + interval '92 days') AS transmissions
          FROM users u

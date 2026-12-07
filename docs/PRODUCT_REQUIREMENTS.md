@@ -86,7 +86,7 @@ Intet heraf er implementeret; en P1-demo skal tydeligt mærkes "demonstration �
 | Simpelt elevdashboard | Mangler (web var en tom Next.js-skabelon) | `/elev`: forløb, kommende lektioner, booking, teorihold, udvikling |
 | Booking og afbestilling af kørsel | API komplet (låse, regler, 3 databaser) | UI på API'et; fejlkoder vises som dansk tekst |
 | Kørelærerens kalender og ledige tider | API: opret lektion, liste pr. kørelærer | `/korelaerer`: kalender, opret ledig tid (45/90 min, gear, mødested), aflys |
-| Manuel/automatgear | Mangler | `lessons.transmission` + CHECK; filter i liste; valg i UI. Også i MongoDB/Neo4j og migratoren |
+| Manuel/automatgear | Mangler | Tid tilbyder manual/automatic/both (`lessons.transmission` + CHECK); elevens valg på bookingen; filter i liste; valg i UI. Lektionens gear også i MongoDB/Neo4j og migratoren |
 | Elevens progression | API + view `student_progress` | Vist som fremskridtsbjælker |
 | Simpel administratorportal | Mangler | `/admin`: nøgletal, alle kalendere, teorihold med kapacitet, elever, vurderingsområder |
 | Smileyvurderinger | Kun fritekstnote | `evaluation_areas`, `lesson_evaluations`, `lesson_evaluation_scores`; kørelæreren evaluerer efter registreret gennemførelse; eleven ser en udviklingstabel |
@@ -124,13 +124,27 @@ fuld mobilapp · udvidet administration, audit log og statistik · alt øvrigt i
   egen PRNG). Ca. 980 evalueringer og 4.900 smileys. `evaluation_areas` har 5 rækker: det er referencedata, ikke en entitet
   med forretningsdata, så 100-rækkers-kravet giver ikke mening for den tabel.
 
-## 6. Uafklarede forretningsbeslutninger
+## 6. Ejerens beslutninger (2026-12-07)
 
-1. Logo og farver til portalen (i dag pladsholdere i `apps/web/src/app/globals.css`).
-2. Afbestillingsfrist og maks. aktive køretimer: i dag 24 timer og 3 (foreløbige standarder, ADR-018).
-3. Skal DNS for booking.campuskoreskole.dk oprettes nu (A 65.108.144.218, AAAA 2a01:4f9:c018:8799::1)?
-4. E-mailafsender til P1-notifikationer (fx eksisterende Simply-postkasse via SMTP – gratis – eller en betalt tjeneste).
-5. Hvilke kørelærere har automatgear, og hvad er deres slugs på hjemmesiden?
+| Beslutning | Fase | Status |
+|---|---|---|
+| Portalen bruger Campus Køreskoles logo, farver og typografi fra campuskoreskole.dk | P0 | Implementeret: hjemmesidens logo, navy #0F2A52, gul #FFC533 (pilleknapper), Space Grotesk og Inter |
+| DNS for booking.campuskoreskole.dk (A + AAAA) | P0 | Oprettet og verificeret af ejeren |
+| E-mailafsender: info@campuskoreskole.dk | P1 | Noteret til e-mailnotifikationer |
+| Afbestillingsfrist 24 timer som standard, konfigurerbar på sigt | P0 / P2 | Er standard i dag (`BOOKING_CANCELLATION_HOURS`); admin-UI i P2 |
+| Almindelig praktisk kørsel bookes i 90 minutter | P0 | Standard ved oprettelse af ledig tid (45 min kan stadig vælges til ekstra kørsel) |
+| Elever booker selv kun tider med start fra 08.00 til og med 17.00 | P0 | Håndhæves i API'et (Postgres, MongoDB og Neo4j, samme funktion) og i portalen |
+| Kørelæreren bestemmer selv, hvilke dage og tider der åbnes | P0 | Som i dag: kørelæreren opretter ledige tider |
+| Kørelæreren kan booke elever manuelt uden for disse tider og vælge andre starttider | P1 | Ikke implementeret; reglen ovenfor gælder kun elevens egen booking, så det kan tilføjes uden at ændre den |
+| Pauser og blokerede tider | P1 | Ikke implementeret; databasen forhindrer allerede overlap med kørelærerens øvrige lektioner |
+| Samme kørelærer kan tilbyde både manuel og automat; en ledig tid kan tilbyde manuel, automat eller begge | P0 | `lessons.transmission` = manual, automatic eller both |
+| Booking i den ene geartype blokerer samme tid for den anden | P0 | En køretid har kapacitet 1, så bookingen optager tiden; eleven skal vælge gear på en "begge"-tid (`bookings.transmission`) |
+| Administrator administrerer kørelærernes geartyper og bookinglinks | P1 | Data findes (`users.booking_slug`, gear pr. tid); admin-skærm mangler |
+| Ekstra kørsel på 45 eller 90 min efter gennemført lovpakke | P2 | Kræver lovpakker (P1) |
+| Maks. aktive bookinger: 3 som foreløbig standard | P0 | Uændret (`BOOKING_MAX_ACTIVE_DRIVING=3`) |
+
+Begrænsning: MongoDB- og Neo4j-endpoints viser "both" og anvender tidsvinduet, men gemmer ikke elevens gearvalg på
+bookingen. Gearvalget er en produktfunktion i Postgres; NoSQL-delen er en sammenligning af bookingkernen (ADR-032).
 
 Kilder: [Bekendtgørelse nr. 1150/2025](https://www.retsinformation.dk/eli/lta/2025/1150/pdf) ·
 [Modulplan kategori B, version 1.1](https://cdn.fstyr.dk/faerdselsstyrelsen/Media/639141849506212908/fs-a5-modulplan-kategori-b-version-11-april-2026-digital.pdf) ·

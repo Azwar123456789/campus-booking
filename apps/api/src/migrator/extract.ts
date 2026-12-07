@@ -22,7 +22,7 @@ export interface SourceLesson {
   ends_at: Date;
   capacity: number;
   location: string | null;
-  transmission: 'manual' | 'automatic' | null;
+  transmission: 'manual' | 'automatic' | 'both' | null;
   instructor_id: string;
 }
 export interface SourceBooking {

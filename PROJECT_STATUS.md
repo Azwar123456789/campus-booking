@@ -45,6 +45,17 @@ betød, at `docker logout` i deploy-trinnet aldrig kørte. Rettet på branch `fi
 læser stdin fra `/dev/null`, verifikationen kører serverens kopi af scriptet og kræver slutlinjen `SERVER CHECK COMPLETE`.
 **Skal køres igen** efter næste deploy.
 
+**Lokal verifikation af `feat/p0-portal` (2026-12-07, 12/16 trin):** fire trin fejlede af to årsager, begge rettet ved roden:
+1. `check` og `test-nosql`: migrationen oprettede en funktion med `CREATE FUNCTION`. Testenes `dropDatabase()` fjerner
+   tabeller, views og typer, men ikke funktioner, så anden kørsel fejlede. Nu `CREATE OR REPLACE FUNCTION`.
+2. `nosql-migrate` og `nosql-restore`: Neo4j havde 21 BOOKED-relationer for mange. Seed genbruger id'er, og MERGE på hele
+   mønstret lavede en ny relation ved siden af den gamle, når samme booking-id nu forbandt en anden elev eller lektion.
+   Oprydningen sletter nu relationer, hvis id **eller** endepunkter ikke længere findes i Postgres (BOOKED, TEACHES, ABOUT,
+   REQUESTED_BY), og rolle-labels nulstilles. Migratorens validering fangede fejlen, som den skal.
+MongoDB "unhealthy" (ENOENT for init-scriptet): en bind mount af én fil binder filens inode; `git checkout` erstatter filen,
+så den kørende container ser en slettet fil. Udviklingscompose monterer nu mappen `infra/mongo` i stedet. Produktion er
+uændret (scp skriver i den samme fil).
+
 Eksamensversionen er tagget `exam-verified-2026-12-07` (f7f7cbe), før produktfasen (`docs/PRODUCT_REQUIREMENTS.md`) begyndte.
 
 **Næste skridt for udvikleren:** `npm install mongodb@^6 neo4j-driver@^5 -w @campus-booking/api` og `bash scripts/verify-db-exam.sh`.

@@ -25,8 +25,10 @@ describe('MongoDB and Neo4j (nosql e2e)', () => {
   const tokens: Record<string, string> = {};
   const http = () => request(app.getHttpServer());
   const auth = (who: string) => ({ Authorization: `Bearer ${tokens[who]}` });
-  const hours = (h: number) =>
-    new Date(Date.now() + h * 3600_000).toISOString();
+  // Hours from 09:00 UTC today (10:00 or 11:00 in Denmark), so the driving lessons always start
+  // inside the students' own booking hours, 08:00–17:00 (ADR-035), whatever time the tests run.
+  const base = new Date().setUTCHours(9, 0, 0, 0);
+  const hours = (h: number) => new Date(base + h * 3600_000).toISOString();
 
   const migrate = () =>
     migrateNosql({

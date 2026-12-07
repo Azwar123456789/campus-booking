@@ -8,7 +8,7 @@ export interface LessonView {
   bookedCount: number;
   seatsLeft: number;
   location: string | null;
-  transmission: 'manual' | 'automatic' | null;
+  transmission: 'manual' | 'automatic' | 'both' | null;
   instructor: { id: string; firstName: string; lastName: string };
 }
 export interface Page<T> {
@@ -36,6 +36,7 @@ export interface MyBooking {
   lessonId: string;
   status: 'booked' | 'cancelled' | 'completed' | 'no_show';
   instructorNote: string | null;
+  transmission: 'manual' | 'automatic' | null;
   lesson: {
     id: string;
     type: 'driving' | 'theory';
@@ -43,7 +44,7 @@ export interface MyBooking {
     startsAt: string;
     endsAt: string;
     location: string | null;
-    transmission: 'manual' | 'automatic' | null;
+    transmission: 'manual' | 'automatic' | 'both' | null;
     status: string;
   };
 }

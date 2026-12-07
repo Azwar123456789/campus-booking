@@ -1,4 +1,4 @@
-import { LessonType, Transmission } from '@campus-booking/shared';
+import { GearOffer, LessonType } from '@campus-booking/shared';
 import { Type } from 'class-transformer';
 import {
   IsIn,
@@ -36,8 +36,8 @@ export class CreateLessonDto {
 
   /** Required for driving lessons, not allowed for theory (CHK_lessons_transmission_driving_only). */
   @IsOptional()
-  @IsIn(Object.values(Transmission))
-  transmission?: Transmission;
+  @IsIn(Object.values(GearOffer))
+  transmission?: GearOffer;
 
   /** Admins create lessons for an instructor. Instructors always create their own. */
   @IsOptional()

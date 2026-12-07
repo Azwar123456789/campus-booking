@@ -3,14 +3,18 @@ import {
   LessonStatus,
   LessonType,
   Role,
-  Transmission,
+  GearOffer,
 } from '@campus-booking/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import neo4j, { ManagedTransaction } from 'neo4j-driver';
 import type { AuthUser } from '../../auth/auth-user';
 import { BookingError, BookingErrorCode } from '../../bookings/booking-errors';
-import { BOOKING_RULES, type BookingRules } from '../../bookings/booking-rules';
+import {
+  assertStudentBookingHours,
+  BOOKING_RULES,
+  type BookingRules,
+} from '../../bookings/booking-rules';
 import type { Page } from '../../common/pagination';
 import type { ListLessonsQuery } from '../../lessons/dto/list-lessons.query';
 import type { LessonView } from '../../lessons/lesson-views';
@@ -64,7 +68,7 @@ export class Neo4jBookingsService {
              AND ($status IS NULL OR l.status = $status)
              AND ($type IS NULL OR l.type = $type)
              AND ($instructorId IS NULL OR i.id = $instructorId)
-             AND ($transmission IS NULL OR l.transmission = $transmission)
+             AND ($transmission IS NULL OR l.transmission IN [$transmission, 'both'])
            OPTIONAL MATCH (:Student)-[b:BOOKED {status: 'booked'}]->(l)
            WITH l, i, count(b) AS booked
            WHERE NOT $onlyAvailable OR booked < l.capacity
@@ -100,7 +104,7 @@ export class Neo4jBookingsService {
           0,
         ),
         location: r.get('location') as string | null,
-        transmission: r.get('transmission') as Transmission | null,
+        transmission: r.get('transmission') as GearOffer | null,
         instructor: {
           id: r.get('instructorId') as string,
           firstName: r.get('firstName') as string,
@@ -183,6 +187,7 @@ export class Neo4jBookingsService {
         'The lesson has already started',
       );
     }
+    assertStudentBookingHours(row.get('type') as string, new Date(startsAt));
 
     // 2. Every rule in one pattern-matching query, read while both locks are held.
     const checks = await tx.run(

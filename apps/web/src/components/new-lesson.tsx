@@ -20,7 +20,8 @@ export function NewLesson({
 }) {
   const [date, setDate] = useState('');
   const [start, setStart] = useState('08:00');
-  const [minutes, setMinutes] = useState(type === 'driving' ? 45 : 120);
+  // Ordinary driving lessons are 90 minutes (owner's decision); 45 minutes is for extra lessons.
+  const [minutes, setMinutes] = useState(type === 'driving' ? 90 : 120);
   const [gear, setGear] = useState('manual');
   const [capacity, setCapacity] = useState(16);
   const [location, setLocation] = useState(
@@ -107,7 +108,7 @@ export function NewLesson({
           value={minutes}
           onChange={(e) => setMinutes(Number(e.target.value))}
         >
-          {(type === 'driving' ? [45, 90] : [90, 120, 180]).map((m) => (
+          {(type === 'driving' ? [90, 45] : [90, 120, 180]).map((m) => (
             <option key={m} value={m}>
               {m} min
             </option>
@@ -124,6 +125,7 @@ export function NewLesson({
           >
             <option value="manual">Manuelt</option>
             <option value="automatic">Automatisk</option>
+            <option value="both">Begge (eleven vælger)</option>
           </select>
         </label>
       ) : (
@@ -153,6 +155,13 @@ export function NewLesson({
           {type === 'driving' ? 'Opret ledig tid' : 'Opret teorihold'}
         </Button>
       </div>
+      {type === 'driving' && (
+        <p className="text-xs text-muted sm:col-span-2 lg:col-span-3">
+          Elever kan selv booke tider med start fra kl. 08.00 til og med 17.00.
+          En tid med begge geartyper er én bil ad gangen: når eleven booker den
+          ene, er tiden optaget for den anden.
+        </p>
+      )}
       {message && (
         <div className="sm:col-span-2 lg:col-span-3">
           <Notice kind={message.kind}>{message.text}</Notice>

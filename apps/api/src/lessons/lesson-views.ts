@@ -2,7 +2,7 @@ import type {
   BookingStatus,
   LessonStatus,
   LessonType,
-  Transmission,
+  GearOffer,
 } from '@campus-booking/shared';
 
 /** Response shapes (DTO pattern): what clients see, independent of the entities. */
@@ -16,8 +16,8 @@ export interface LessonView {
   bookedCount: number;
   seatsLeft: number;
   location: string | null;
-  /** Manual or automatic for driving lessons, null for theory (ADR-035). */
-  transmission: Transmission | null;
+  /** Manual, automatic or both for driving lessons, null for theory (ADR-035). */
+  transmission: GearOffer | null;
   instructor: { id: string; firstName: string; lastName: string };
 }
 

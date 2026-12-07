@@ -210,7 +210,7 @@ export class EvaluationsService {
     params: unknown[],
   ): Promise<EvaluationView[]> {
     const rows: EvaluationRow[] = await this.dataSource.query(
-      `SELECT e.booking_id, l.id AS lesson_id, l.starts_at, l.transmission,
+      `SELECT e.booking_id, l.id AS lesson_id, l.starts_at, b.transmission,
               i.id AS instructor_id, i.first_name, i.last_name, e.comment, e.updated_at,
               json_agg(json_build_object('areaId', a.id, 'code', a.code, 'name', a.name, 'score', s.score)
                        ORDER BY a.sort_order, a.code) AS scores
@@ -221,7 +221,7 @@ export class EvaluationsService {
          JOIN lesson_evaluation_scores s ON s.booking_id = e.booking_id
          JOIN evaluation_areas a ON a.id = s.area_id
         WHERE ${where}
-        GROUP BY e.booking_id, l.id, i.id
+        GROUP BY e.booking_id, b.id, l.id, i.id
         ORDER BY l.starts_at DESC`,
       params,
     );

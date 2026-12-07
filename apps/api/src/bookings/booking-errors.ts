@@ -29,6 +29,10 @@ export const BookingErrorCode = {
   AiDisabled: 'AI_DISABLED',
   AiUnavailable: 'AI_UNAVAILABLE',
   NothingToSummarize: 'NOTHING_TO_SUMMARIZE',
+  // Booking portal (ADR-035)
+  OutsideStudentHours: 'OUTSIDE_STUDENT_HOURS',
+  GearRequired: 'GEAR_REQUIRED',
+  GearNotOffered: 'GEAR_NOT_OFFERED',
   // Evaluations, instructors and admin overview (ADR-035)
   EvaluationNotAllowed: 'EVALUATION_NOT_ALLOWED',
   InvalidEvaluation: 'INVALID_EVALUATION',

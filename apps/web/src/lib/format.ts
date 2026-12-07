@@ -33,7 +33,13 @@ export function byDay<T>(items: T[], at: (item: T) => string): [string, T[]][] {
 }
 
 export const gearLabel = (t: string | null) =>
-  t === 'automatic' ? 'Automatgear' : t === 'manual' ? 'Manuelt gear' : '';
+  t === 'automatic'
+    ? 'Automatgear'
+    : t === 'manual'
+      ? 'Manuelt gear'
+      : t === 'both'
+        ? 'Manuelt og automatgear'
+        : '';
 
 export const iso = (msFromNow: number) =>
   new Date(Date.now() + msFromNow).toISOString();

@@ -1,4 +1,4 @@
-import { LessonStatus, LessonType, Transmission } from '@campus-booking/shared';
+import { GearOffer, LessonStatus, LessonType } from '@campus-booking/shared';
 import {
   Check,
   Column,
@@ -65,9 +65,9 @@ export class Lesson {
   @Column({ type: 'varchar', length: 200, nullable: true })
   location!: string | null;
 
-  /** Manual or automatic car; only for driving lessons (CHK_lessons_transmission_driving_only). */
-  @Column({ type: 'enum', enum: Transmission, nullable: true })
-  transmission!: Transmission | null;
+  /** Manual, automatic or both; only for driving lessons (CHK_lessons_transmission_driving_only). */
+  @Column({ type: 'enum', enum: GearOffer, nullable: true })
+  transmission!: GearOffer | null;
 
   @Column({
     type: 'enum',

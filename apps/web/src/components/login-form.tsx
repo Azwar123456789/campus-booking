@@ -44,7 +44,7 @@ export function LoginForm({ portal }: { portal: 'student' | 'staff' }) {
   }
 
   return (
-    <div className="grid min-h-screen place-items-center bg-surface px-4">
+    <div className="grid min-h-screen place-items-center bg-navy px-4">
       <form
         onSubmit={submit}
         className="w-full max-w-sm space-y-4 rounded-xl border border-line bg-white p-6 shadow-sm"

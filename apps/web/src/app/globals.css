@@ -1,20 +1,32 @@
 @import 'tailwindcss';
 
 /*
- * Campus Køreskole's colours. Placeholder values in one place, to be replaced with the school's
- * own identity (docs/PRODUCT_REQUIREMENTS.md, open decision 1).
+ * Campus Køreskole's identity, read from campuskoreskole.dk on 2026-12-07: navy #0F2A52 (hero, text on
+ * buttons), yellow #FFC533 (call-to-action buttons, pill-shaped), Space Grotesk for headings and Inter
+ * for text. The logo is the website's own file (components/ui.tsx).
  */
 @theme {
-  --color-brand: #0b4f8a;
-  --color-brand-dark: #083a66;
-  --color-brand-light: #dbeafe;
-  --color-surface: #f4f6f9;
+  --color-navy: #0f2a52;
+  --color-navy-dark: #0a1d3a;
+  --color-brand: #0f2a52;
+  --color-brand-dark: #0a1d3a;
+  --color-brand-light: #e7edf6;
+  --color-cta: #ffc533;
+  --color-cta-dark: #f2b411;
+  --color-surface: #f5f6f8;
   --color-line: #e2e6ec;
   --color-muted: #5b6676;
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-space-grotesk);
 }
 
 body {
-  color: #172033;
+  color: #212121;
   background: #ffffff;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
 }

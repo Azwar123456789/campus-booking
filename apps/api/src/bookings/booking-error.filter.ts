@@ -15,6 +15,7 @@ const STATUS_BY_CODE: Partial<Record<BookingErrorCode, HttpStatus>> = {
   [BookingErrorCode.NotYourLesson]: HttpStatus.FORBIDDEN,
   [BookingErrorCode.InstructorNotFound]: HttpStatus.BAD_REQUEST,
   [BookingErrorCode.InvalidLesson]: HttpStatus.BAD_REQUEST,
+  [BookingErrorCode.GearRequired]: HttpStatus.BAD_REQUEST,
   [BookingErrorCode.InvalidEvaluation]: HttpStatus.BAD_REQUEST,
   [BookingErrorCode.AreaNotFound]: HttpStatus.NOT_FOUND,
   [BookingErrorCode.AiDisabled]: HttpStatus.SERVICE_UNAVAILABLE,

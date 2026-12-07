@@ -18,16 +18,25 @@ export const SCALE = [
   { score: 5, emoji: '😃', label: 'Meget selvstændig' },
 ] as const;
 
+/** The school's own logo from campuskoreskole.dk (480×320), so the portal looks like the website. */
+const LOGO =
+  'https://campuskoreskole.dk/wp-content/uploads/2026/12/campus-koreskole-logo-480.webp';
+
 export function Brand() {
   return (
     <Link
       href="/"
-      className="flex items-center gap-2 font-semibold tracking-tight"
+      className="flex items-center gap-3 font-semibold tracking-tight text-navy"
     >
-      <span className="grid h-9 w-9 place-items-center rounded-lg bg-brand text-sm font-bold text-white">
-        CK
-      </span>
-      <span className="leading-tight">
+      {/* eslint-disable-next-line @next/next/no-img-element -- external logo, no image optimisation needed */}
+      <img
+        src={LOGO}
+        alt="Campus Køreskole"
+        width={72}
+        height={48}
+        className="h-12 w-auto"
+      />
+      <span className="leading-tight font-display">
         Campus Køreskole
         <span className="block text-xs font-normal text-muted">Booking</span>
       </span>
@@ -78,7 +87,7 @@ export function Shell({
         </div>
       </header>
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-6">
-        <h1 className="text-2xl font-semibold">{title}</h1>
+        <h1 className="text-3xl font-bold text-navy">{title}</h1>
         {children(session)}
       </main>
     </div>
@@ -98,7 +107,9 @@ export function Card({
     <section className="rounded-xl border border-line bg-white p-5 shadow-sm">
       {(title || action) && (
         <div className="mb-4 flex items-center justify-between gap-2">
-          {title && <h2 className="text-lg font-semibold">{title}</h2>}
+          {title && (
+            <h2 className="text-lg font-semibold text-navy">{title}</h2>
+          )}
           {action}
         </div>
       )}
@@ -115,14 +126,14 @@ export function Button({
   variant?: 'primary' | 'secondary' | 'danger';
 }) {
   const styles = {
-    primary: 'bg-brand text-white hover:bg-brand-dark',
-    secondary: 'border border-line bg-white hover:bg-surface',
+    primary: 'bg-cta text-navy hover:bg-cta-dark',
+    secondary: 'border border-navy/20 bg-white text-navy hover:bg-brand-light',
     danger: 'border border-red-200 bg-white text-red-700 hover:bg-red-50',
   }[variant];
   return (
     <button
       {...props}
-      className={`rounded-md px-3 py-1.5 text-sm font-medium transition disabled:opacity-50 ${styles} ${className}`}
+      className={`rounded-full px-4 py-1.5 text-sm font-semibold transition disabled:opacity-50 ${styles} ${className}`}
     />
   );
 }

@@ -320,13 +320,68 @@ describe('Evaluations and booking portal (e2e)', () => {
          VALUES ('driving', $1, $2, $3, 1, 'manual')`,
         [ids.teacher, hour(32), hour(33)],
       );
+      const [both]: { id: string }[] = await db.query(
+        `INSERT INTO lessons (type, instructor_id, starts_at, ends_at, capacity, transmission)
+         VALUES ('driving', $1, $2, $3, 1, 'both') RETURNING id`,
+        [ids.teacher, hour(34), hour(35)],
+      );
       const res = await http()
         .get('/api/lessons?type=driving&transmission=automatic')
         .set(auth('anna'))
         .expect(200);
+      // A slot offering both gear types is found under either.
       expect(
         (res.body as { items: { id: string }[] }).items.map((l) => l.id),
-      ).toEqual([lesson.id]);
+      ).toEqual([lesson.id, both.id]);
+    });
+
+    describe('student booking of driving slots', () => {
+      // 09:00 UTC is 10:00 or 11:00 in Denmark; 05:00 UTC is 06:00 or 07:00.
+      const dayAhead = (utcHour: number) => {
+        const d = new Date();
+        d.setUTCDate(d.getUTCDate() + 3);
+        d.setUTCHours(utcHour, 0, 0, 0);
+        return d;
+      };
+      const slot = async (utcHour: number, gear: string): Promise<string> => {
+        const start = dayAhead(utcHour);
+        const [row]: { id: string }[] = await db.query(
+          `INSERT INTO lessons (type, instructor_id, starts_at, ends_at, capacity, transmission)
+           VALUES ('driving', $1, $2, $3, 1, $4) RETURNING id`,
+          [ids.teacher, start, new Date(start.getTime() + 90 * 60_000), gear],
+        );
+        return row.id;
+      };
+      const book = (lessonId: string, who: string, transmission?: string) =>
+        http()
+          .post(`/api/lessons/${lessonId}/bookings`)
+          .set(auth(who))
+          .send(transmission ? { transmission } : {});
+
+      it('needs a gear choice when the slot offers both, and stores it', async () => {
+        const id = await slot(9, 'both');
+        const missing = await book(id, 'anna').expect(400);
+        expect(missing.body).toMatchObject({ error: 'GEAR_REQUIRED' });
+        const ok = await book(id, 'anna', 'automatic').expect(201);
+        expect(ok.body).toMatchObject({ transmission: 'automatic' });
+        // One slot, one car at a time: the other gear type is now taken too.
+        const other = await book(id, 'bo', 'manual').expect(409);
+        expect(other.body).toMatchObject({ error: 'LESSON_FULL' });
+      });
+
+      it('takes the slot’s own gear type and refuses the other one', async () => {
+        const id = await slot(9, 'manual');
+        const wrong = await book(id, 'anna', 'automatic').expect(409);
+        expect(wrong.body).toMatchObject({ error: 'GEAR_NOT_OFFERED' });
+        const ok = await book(id, 'anna').expect(201);
+        expect(ok.body).toMatchObject({ transmission: 'manual' });
+      });
+
+      it('lets students book only from 08:00 to 17:00 Danish time', async () => {
+        const early = await slot(5, 'manual');
+        const res = await book(early, 'anna').expect(409);
+        expect(res.body).toMatchObject({ error: 'OUTSIDE_STUDENT_HOURS' });
+      });
     });
 
     it('creates driving lessons in a manual car unless told otherwise, and never gives theory a gear', async () => {

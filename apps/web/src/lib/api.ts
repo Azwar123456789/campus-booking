@@ -22,6 +22,10 @@ const MESSAGES: Record<string, string> = {
   INVALID_EVALUATION: 'Giv en smiley for hvert vurderingsområde.',
   AREA_CODE_TAKEN: 'Der findes allerede et område med den kode.',
   NOT_YOUR_LESSON: 'Det er ikke din lektion.',
+  OUTSIDE_STUDENT_HOURS:
+    'Elever kan selv booke køretider med start fra kl. 08.00 til 17.00.',
+  GEAR_REQUIRED: 'Vælg manuelt eller automatisk gear.',
+  GEAR_NOT_OFFERED: 'Tiden tilbydes ikke med den geartype.',
 };
 
 export class ApiError extends Error {

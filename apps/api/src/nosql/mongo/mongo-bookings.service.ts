@@ -3,13 +3,18 @@ import {
   LessonStatus,
   LessonType,
   Role,
+  GearOffer,
 } from '@campus-booking/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { Filter } from 'mongodb';
 import type { AuthUser } from '../../auth/auth-user';
 import { BookingError, BookingErrorCode } from '../../bookings/booking-errors';
-import { BOOKING_RULES, type BookingRules } from '../../bookings/booking-rules';
+import {
+  assertStudentBookingHours,
+  BOOKING_RULES,
+  type BookingRules,
+} from '../../bookings/booking-rules';
 import type { Page } from '../../common/pagination';
 import type { ListLessonsQuery } from '../../lessons/dto/list-lessons.query';
 import type { LessonView } from '../../lessons/lesson-views';
@@ -75,7 +80,9 @@ export class MongoBookingsService {
     if (status) filter.status = status;
     if (query.type) filter.type = query.type;
     if (query.instructorId) filter['instructor._id'] = query.instructorId;
-    if (query.transmission) filter.transmission = query.transmission;
+    // A slot offering both gear types matches either filter.
+    if (query.transmission)
+      filter.transmission = { $in: [query.transmission, GearOffer.Both] };
     // The seat count is stored, so "only available" is a plain comparison of two fields.
     if (query.onlyAvailable)
       filter.$expr = { $lt: ['$bookedCount', '$capacity'] };
@@ -144,6 +151,7 @@ export class MongoBookingsService {
               'The lesson has already started',
             );
           }
+          assertStudentBookingHours(lesson.type, lesson.startsAt);
 
           // 2. Overlap with the student's other active bookings (across documents).
           const overlapping = await this.lessons.findOne(

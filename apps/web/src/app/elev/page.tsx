@@ -21,6 +21,7 @@ import {
   time,
   useNow,
 } from '../../lib/format';
+import { isWithinStudentBookingHours } from '@campus-booking/shared';
 import { preferredInstructor, type Session } from '../../lib/session';
 import type {
   Evaluation,
@@ -152,7 +153,7 @@ function Upcoming({
                 <p className="text-sm text-muted">
                   {[
                     nameOf(b.lesson.instructorId),
-                    gearLabel(b.lesson.transmission),
+                    gearLabel(b.transmission),
                     b.lesson.location,
                   ]
                     .filter(Boolean)
@@ -201,6 +202,11 @@ function BookDriving({
     ...(instructorId ? { instructorId } : {}),
   });
   const slots = useApi<Page<LessonView>>(`/lessons?${query.toString()}`);
+  // Students book only start times from 08:00 to 17:00 (the API enforces it too); instructors may
+  // open other times for bookings they make themselves.
+  const bookable = (slots.data?.items ?? []).filter((l) =>
+    isWithinStudentBookingHours(new Date(l.startsAt)),
+  );
 
   async function book(lesson: LessonView) {
     try {
@@ -253,37 +259,35 @@ function BookDriving({
         </fieldset>
       </div>
       {slots.error && <Notice kind="error">{slots.error}</Notice>}
-      {slots.data && slots.data.items.length === 0 && (
+      {slots.data && bookable.length === 0 && (
         <p className="text-sm text-muted">
           Ingen ledige tider de næste fire uger med dette valg.
         </p>
       )}
       <div className="space-y-4">
-        {byDay(slots.data?.items ?? [], (l) => l.startsAt).map(
-          ([day, lessons]) => (
-            <div key={day}>
-              <h3 className="mb-2 text-sm font-semibold capitalize text-muted">
-                {dayLabel(lessons[0].startsAt)}
-              </h3>
-              <div className="flex flex-wrap gap-2">
-                {lessons.map((l) => (
-                  <button
-                    key={l.id}
-                    onClick={() => void book(l)}
-                    className="rounded-lg border border-line px-3 py-2 text-left text-sm hover:border-brand hover:bg-brand-light"
-                  >
-                    <span className="block font-medium">
-                      {time(l.startsAt)}–{time(l.endsAt)}
-                    </span>
-                    <span className="block text-xs text-muted">
-                      {l.instructor.firstName} {l.instructor.lastName}
-                    </span>
-                  </button>
-                ))}
-              </div>
+        {byDay(bookable, (l) => l.startsAt).map(([day, lessons]) => (
+          <div key={day}>
+            <h3 className="mb-2 text-sm font-semibold capitalize text-muted">
+              {dayLabel(lessons[0].startsAt)}
+            </h3>
+            <div className="flex flex-wrap gap-2">
+              {lessons.map((l) => (
+                <button
+                  key={l.id}
+                  onClick={() => void book(l)}
+                  className="rounded-lg border border-line px-3 py-2 text-left text-sm hover:border-brand hover:bg-brand-light"
+                >
+                  <span className="block font-medium">
+                    {time(l.startsAt)}–{time(l.endsAt)}
+                  </span>
+                  <span className="block text-xs text-muted">
+                    {l.instructor.firstName} {l.instructor.lastName}
+                  </span>
+                </button>
+              ))}
             </div>
-          ),
-        )}
+          </div>
+        ))}
       </div>
     </Card>
   );

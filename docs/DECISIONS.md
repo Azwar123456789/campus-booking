@@ -409,8 +409,12 @@ Ingen distribueret transaktion; korrekthed via idempotens og validering. Detalje
   ingen tredjepartsscripts begrænser). httpOnly-cookie er P2.
 - **To logins, ét endpoint:** `portal: 'student' | 'staff'` i login. Forkert portal giver samme 401 som forkert password,
   så svaret ikke afslører en e-mails rolle.
-- **Gear på lektionen** (`lessons.transmission`, enum, CHECK: kun kørelektioner). En `cars`-tabel er udskudt til P2;
-  med den flyttes gearet til bilen, og lektionen peger på en bil (også dobbeltbooking af biler via EXCLUDE).
+- **Gear:** tiden tilbyder `manual`, `automatic` eller `both` (`lessons.transmission`, CHECK: kun kørelektioner); bookingen
+  gemmer, hvad eleven kører i (`bookings.transmission`). En køretid har kapacitet 1, så en booking i den ene geartype
+  optager tiden for den anden uden ekstra regel. En `cars`-tabel er udskudt til P2; med den peger lektionen på en bil, og
+  dobbeltbooking af biler forhindres med EXCLUDE.
+- **Elevens bookingtider:** elever booker kun køretider med start 08.00–17.00 dansk tid. Én ren funktion i
+  `@campus-booking/shared` bruges af API'ets tre bookingveje og af portalen, så reglen ikke kan komme ud af trit.
 - **Evaluering som tre tabeller:** områder (referencedata), én evaluering pr. booking, én score pr. område. Normaliseret
   frem for fem faste kolonner, så administratoren kan tilføje områder uden migration. Et område kan ikke omdøbes
   (trigger), kun deaktiveres, så gamle scorer bevarer deres betydning. Evaluering kræver en gennemført booking, men er

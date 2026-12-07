@@ -3,7 +3,7 @@ import {
   LessonStatus,
   LessonType,
   Role,
-  Transmission,
+  GearOffer,
 } from '@campus-booking/shared';
 import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
@@ -36,7 +36,7 @@ interface LessonRow {
   ends_at: Date;
   capacity: number;
   location: string | null;
-  transmission: Transmission | null;
+  transmission: GearOffer | null;
   instructor_id: string;
   first_name: string;
   last_name: string;
@@ -85,7 +85,9 @@ export class LessonsService {
     if (status) add('l.status = ?', status);
     if (query.type) add('l.type = ?', query.type);
     if (query.instructorId) add('l.instructor_id = ?', query.instructorId);
-    if (query.transmission) add('l.transmission = ?', query.transmission);
+    // A slot offering both gear types matches either filter.
+    if (query.transmission)
+      add("l.transmission IN (?, 'both')", query.transmission);
     if (query.onlyAvailable) where.push('coalesce(bc.booked, 0) < l.capacity');
     // One row more than the page size tells whether there is a next page, so LIMIT can stop the scan
     // early. A total via count(*) OVER () cost 13.7 ms instead of 0.45 ms (docs/PERFORMANCE.md, E6).
@@ -144,7 +146,7 @@ export class LessonsService {
         // A theory class with one is rejected by CHK_lessons_transmission_driving_only (→ 400).
         transmission:
           dto.transmission ??
-          (dto.type === LessonType.Driving ? Transmission.Manual : null),
+          (dto.type === LessonType.Driving ? GearOffer.Manual : null),
       });
       return toLessonView({
         id: lesson.id,
