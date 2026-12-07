@@ -321,3 +321,24 @@ kravet om 100 er opfyldt for `users`, `student_profiles`, `lessons` og `bookings
 (foreslået i slides, men giver ikke garanteret gyldige data, og reglerne skal alligevel håndhæves i kode); `generate_series` i
 SQL (bruges til performance-datasættet, men giver urealistiske navne og forløb).
 
+## ADR-030 – AI-opsummering af elevforløb, gemt i databasen
+**Status:** Besluttet 2026-12-07. Krav fra Introduction s. 28 ("AI + Databases").
+**Beslutning:**
+- `POST /api/students/:id/ai-summaries` (lærer, admin) læser elevens fremskridt og de seneste 15 gennemførte lektioner med
+  lærernoter, sender dem til en model og gemmer svaret i `ai_student_summaries` med udbyder, model, antal kilder, hvem der
+  bad om det og hvornår. `GET` viser historikken; en elev ser kun sin egen. Rækker opdateres aldrig: historikken bevares.
+- Slidets fem trin: query data → send til AI → generér → gem → brug som andre data.
+- **Ingen transaktion omkring AI-kaldet** (Transactions: "avoid external calls inside transactions"). Et kald kan tage
+  sekunder; inde i en transaktion ville det holde låse og en forbindelse fra poolen. Læsning og `INSERT` er hver ét statement.
+- **Dataminimering:** prompten indeholder ingen navne, e-mails, telefonnumre eller id'er, kun datoer, lektionstype og noter.
+  Testet i `student-summary.prompt.spec.ts`.
+- **Udbyder via interface:** `AI_PROVIDER=ollama` (lokal model, gratis, ingen data forlader maskinen; udvikling),
+  `openai` (enhver OpenAI-kompatibel API; kræver nøgle), `fake` (deterministisk; tests og CI) eller `disabled` (503).
+  Slidet: lokal model i udvikling, ekstern eller slået fra i produktion. Kald med `fetch` og timeout, ingen ekstra pakker.
+- Fejl fra modellen bliver 503 `AI_UNAVAILABLE`; ingen data gemmes.
+**Alternativer:** Generere ved hver læsning (dyrt, og svaret ændrer sig hver gang; slidet kræver, at resultatet gemmes);
+baggrundsjob efter hver gennemført lektion (giver altid en frisk opsummering, men kræver en kø; overvejes senere);
+OpenAI's SDK (en afhængighed mere for ét HTTP-kald).
+**Konsekvens:** Opsummeringen er et forslag til læreren, ikke en vurdering, som systemet handler på. Modellen kan tage fejl,
+og det står i prompten, at den kun må bruge de oplysninger, den får.
+

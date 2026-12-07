@@ -90,6 +90,29 @@ export class EnvironmentVariables {
   @Min(1)
   BOOKING_MAX_ACTIVE_DRIVING: number = 3;
 
+  /** AI summaries (ADR-030). `disabled` answers 503; `fake` is deterministic and used in tests and CI. */
+  @IsIn(['disabled', 'fake', 'ollama', 'openai'])
+  AI_PROVIDER: 'disabled' | 'fake' | 'ollama' | 'openai' = 'disabled';
+
+  /** Model name; defaults per provider (ollama: llama3.2:3b, openai: gpt-4o-mini). */
+  @IsOptional()
+  @IsString()
+  AI_MODEL?: string;
+
+  /** Base URL; defaults per provider (http://localhost:11434, https://api.openai.com/v1). */
+  @IsOptional()
+  @IsString()
+  AI_BASE_URL?: string;
+
+  /** Only for openai. Never committed; set as a secret in production. */
+  @IsOptional()
+  @IsString()
+  AI_API_KEY?: string;
+
+  @IsInt()
+  @Min(1000)
+  AI_TIMEOUT_MS: number = 30000;
+
   /** Only needed by the seed script (ADR-022). */
   @IsOptional()
   @IsString()

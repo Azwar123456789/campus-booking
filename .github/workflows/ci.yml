@@ -46,6 +46,7 @@ jobs:
       DATABASE_NAME: campus_booking_test
       DATABASE_TEST_NAME: campus_booking_test
       JWT_SECRET: ci-only-secret-not-used-anywhere-else-0123456789
+      AI_PROVIDER: fake
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5

@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { EnvironmentVariables, validateEnv } from './config/env.validation';
+import { AiModule } from './ai/ai.module';
 import { AuthModule } from './auth/auth.module';
 import { BookingsModule } from './bookings/bookings.module';
 import { buildDataSourceOptions } from './database/database.options';
@@ -35,6 +36,7 @@ import { StudentsModule } from './students/students.module';
     BookingsModule,
     LessonsModule,
     StudentsModule,
+    AiModule,
   ],
 })
 export class AppModule {}
