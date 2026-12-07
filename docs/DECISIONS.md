@@ -376,3 +376,19 @@ Ingen distribueret transaktion; korrekthed via idempotens og validering. Detalje
 **Alternativer:** Egen app/workspace (mere opsætning; samme afhængigheder som API'et); `mongoimport`/`neo4j-admin import`
 (ingen transformation eller validering); change data capture fra WAL (robust løbende sync, men overkill for en engangsmigrering).
 
+## ADR-034 – Produktion: Caddy, delte hemmeligheder og deploy-script
+**Status:** Besluttet 2026-12-07. Erstatter Nginx + Certbot fra ADR-008 og ADR-025.
+**Beslutning:**
+- **Caddy** som reverse proxy: henter og fornyer Let's Encrypt-certifikater automatisk. Én container og én konfigurationsfil
+  i stedet for Nginx, Certbot, webroot og et fornyelsesjob.
+- **To env-filer på serveren:** `api.env` (kun appens login, JWT-secret, AI) mountes i API-containeren; `.env` (admin,
+  migrator, read-only, MongoDB-root) bruges af database-containerne og af engangsopgaver med `docker compose run -e`.
+  En angriber, der overtager API'et, finder ikke admin-passwordet i dens miljø (ADR-028).
+- **`deploy-on-server.sh`:** backup → pull → roller → migrations → roller → start, med `set -e`, så et fejlet trin stopper deployet.
+- Images bygges i Actions til `linux/amd64` (multi-stage, kun produktionsafhængigheder og kompileret JavaScript i det
+  endelige image, kører som `node`, ikke root). MongoDB og Neo4j kan slås til med `DEPLOY_PROFILES="--profile nosql"`.
+**Alternativer:** Nginx + Certbot (mere kontrol, flere dele); Traefik (automatiske certifikater, men konfiguration via labels);
+én `.env` til alt (enklere, men API'et ville kende alle passwords).
+**Konsekvens:** ADR-025's verifikation (`certbot renew --dry-run`) erstattes af Caddys egen fornyelse; tjek certifikatet med
+`curl -vI https://…`.
+

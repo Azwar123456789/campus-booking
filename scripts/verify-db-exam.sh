@@ -40,6 +40,9 @@ step nosql-migrate npm run nosql:migrate
 step test-nosql npm run test:nosql
 step nosql-restore npm run nosql:migrate   # demo data back after the tests
 step perf bash scripts/perf-analysis.sh
+step backup bash scripts/db-backup.sh
+step restore-test bash scripts/db-restore-test.sh
+step image docker build --platform linux/amd64 -f apps/api/Dockerfile -t campus-booking-api:verify .
 step audit npm audit --omit=dev
 
 date >>"$OUT/summary.txt"
