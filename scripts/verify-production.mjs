@@ -60,6 +60,14 @@ const badLogin = await call('POST', '/auth/login', null, {
   password: 'wrong-password',
 });
 check('401 on wrong password', badLogin.status === 401);
+// After a password change the old demo password must be refused (given only via the environment).
+if (process.env.DEMO_PASSWORD_OLD) {
+  const oldLogin = await call('POST', '/auth/login', null, {
+    email: 'emma.hansen@example.com',
+    password: process.env.DEMO_PASSWORD_OLD,
+  });
+  check('old demo password refused (401)', oldLogin.status === 401);
+}
 
 const student = await login('emma.hansen@example.com');
 const instructor = await login('anna.kjaer@example.com');

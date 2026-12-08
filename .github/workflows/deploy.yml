@@ -72,7 +72,7 @@ jobs:
       - name: Copy compose files and scripts
         run: |
           scp infra/docker-compose.prod.yml infra/Caddyfile infra/deploy-on-server.sh scripts/db-backup.sh infra/server/stats.sh \
-            infra/server/03-first-data.sh infra/server/04-check.sh \
+            infra/server/03-first-data.sh infra/server/04-check.sh infra/server/05-rotate-demo-password.sh \
             ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/opt/campus-booking/
           scp infra/mongo/init-replica-and-users.js \
             ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:/opt/campus-booking/mongo/

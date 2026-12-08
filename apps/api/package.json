@@ -23,6 +23,7 @@
     "migration:revert": "typeorm-ts-node-commonjs -d src/database/data-source.ts migration:revert",
     "migration:show": "typeorm-ts-node-commonjs -d src/database/data-source.ts migration:show",
     "seed": "ts-node src/database/seed.ts",
+    "db:rotate-demo-password": "ts-node src/database/rotate-demo-password.ts",
     "db:roles": "ts-node src/database/roles.ts",
     "migrate:nosql": "ts-node src/migrator/migrate-nosql.ts",
     "test:nosql": "jest --config ./test/jest-nosql.json --runInBand",
