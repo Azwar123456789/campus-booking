@@ -398,3 +398,45 @@ Ingen distribueret transaktion; korrekthed via idempotens og validering. Detalje
 **Konsekvens:** ADR-025's verifikation (`certbot renew --dry-run`) erstattes af Caddys egen fornyelse; tjek certifikatet med
 `curl -vI https://…`.
 
+
+## ADR-035 – Bookingportal, gear og smileyevalueringer (P0)
+**Status:** Besluttet 2026-12-07. Se docs/PRODUCT_REQUIREMENTS.md.
+**Beslutning:**
+- **Én Next.js-app med tre roller** (`/elev`, `/korelaerer`, `/admin`) i stedet for tre portaler og en mobilapp. Siderne
+  er klientkomponenter, der kalder det eksisterende API; ingen forretningslogik i web-laget.
+- **Samme origin:** Caddy sender `booking.campuskoreskole.dk/api/*` til API'et (lokalt en Next-rewrite). Ingen CORS, og
+  tokenet sendes aldrig til en anden vært. Token i sessionStorage (ingen CSRF; risiko ved XSS, som React-escaping og
+  ingen tredjepartsscripts begrænser). httpOnly-cookie er P2.
+- **To logins, ét endpoint:** `portal: 'student' | 'staff'` i login. Forkert portal giver samme 401 som forkert password,
+  så svaret ikke afslører en e-mails rolle.
+- **Gear:** tiden tilbyder `manual`, `automatic` eller `both` (`lessons.transmission`, CHECK: kun kørelektioner); bookingen
+  gemmer, hvad eleven kører i (`bookings.transmission`). En køretid har kapacitet 1, så en booking i den ene geartype
+  optager tiden for den anden uden ekstra regel. En `cars`-tabel er udskudt til P2; med den peger lektionen på en bil, og
+  dobbeltbooking af biler forhindres med EXCLUDE.
+- **Elevens bookingtider:** elever booker kun køretider med start 08.00–17.00 dansk tid. Én ren funktion i
+  `@campus-booking/shared` bruges af API'ets tre bookingveje og af portalen, så reglen ikke kan komme ud af trit.
+- **Evaluering som tre tabeller:** områder (referencedata), én evaluering pr. booking, én score pr. område. Normaliseret
+  frem for fem faste kolonner, så administratoren kan tilføje områder uden migration. Et område kan ikke omdøbes
+  (trigger), kun deaktiveres, så gamle scorer bevarer deres betydning. Evaluering kræver en gennemført booking, men er
+  adskilt fra gennemførelsen og fra en kommende modulgodkendelse.
+- **Upsert i stedet for DELETE + INSERT** ved ny evaluering: app-loginet har fortsat ingen DELETE-ret.
+**Alternativer:** JSONB-kolonne med scorer (fleksibel, men ingen FK til området og ingen CHECK pr. score); fem kolonner
+på `bookings` (enkelt, men kræver migration for hvert nyt område); separate apps pr. rolle (mere kode, samme API).
+**Konsekvens:** NoSQL-modellerne får `transmission`; evalueringer forbliver i Postgres.
+
+## ADR-036 – Progression i lektioner à 45 min, 90-minutters køretider og personalekalender
+**Status:** Besluttet 2026-12-07.
+**Kontekst:** En almindelig køretime er nu 90 minutter (ejerens beslutning), men `student_progress` talte bookinger, mens
+målet (`driving_lessons_goal`) er et antal lektioner à 45 minutter, som i den officielle uddannelse. En elev med fem
+90-minutters køretimer stod derfor til 5 af 26 i stedet for 10 af 26. Seed-data havde 45-minutters tider kl. 07–15.
+**Beslutning:**
+- Migration `ProgressCountsLessons1796800000000`: `driving_completed` = summen af hele 45-minutters enheder
+  (`floor(varighed / 45 min)`) for gennemførte køretimer. `CREATE OR REPLACE VIEW` med samme kolonner, så API'et er uændret.
+  MongoDB-pipelinen (`$floor` af varigheden) og Neo4j-forespørgslen (`duration.inSeconds`) regner på samme måde, så de tre
+  databaser stadig giver samme svar. Teori tælles fortsat pr. gennemført hold.
+- Seed: køretider på 90 minutter med start 08.00–15.30 (vintertid), inden for elevernes bookingtider. Samme PRNG og regler.
+- `GET /api/lessons/calendar` (kørelærer: egen uge; admin: én eller alle): lektioner med deltagere i én forespørgsel
+  (`json_agg`), så kalenderen kan vise elevens navn og historisk fremmøde i stedet for "0/1 booket". Kun Postgres: det er
+  en produktvisning, ikke en del af databasesammenligningen.
+**Alternativer:** gemme antal lektioner på bookingen (dobbelt data, kan komme ud af trit med tiderne); tælle bookinger og
+omregne målet (forkert, når der findes 45-minutters ekstra kørsel); hente deltagere pr. lektion i kalenderen (N+1 kald).

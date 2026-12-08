@@ -1,4 +1,4 @@
-import { LessonStatus, LessonType } from '@campus-booking/shared';
+import { GearOffer, LessonStatus, LessonType } from '@campus-booking/shared';
 import {
   Check,
   Column,
@@ -25,6 +25,10 @@ import { User } from '../../users/entities/user.entity';
 @Check(
   'CHK_lessons_driving_capacity_one',
   `"type" <> 'driving' OR "capacity" = 1`,
+)
+@Check(
+  'CHK_lessons_transmission_driving_only',
+  `("type" = 'driving') = ("transmission" IS NOT NULL)`,
 )
 @Exclusion(
   'EXCL_lessons_instructor_no_overlap',
@@ -60,6 +64,10 @@ export class Lesson {
 
   @Column({ type: 'varchar', length: 200, nullable: true })
   location!: string | null;
+
+  /** Manual, automatic or both; only for driving lessons (CHK_lessons_transmission_driving_only). */
+  @Column({ type: 'enum', enum: GearOffer, nullable: true })
+  transmission!: GearOffer | null;
 
   @Column({
     type: 'enum',

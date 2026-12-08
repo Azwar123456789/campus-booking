@@ -12,6 +12,11 @@ erDiagram
   users ||--o{ lessons : "underviser (instructor_id)"
   users ||--o{ bookings : "booker (student_id)"
   lessons ||--o{ bookings : "har"
+  bookings ||--o| lesson_evaluations : "evalueres (kun gennemført kørsel)"
+  lesson_evaluations ||--|{ lesson_evaluation_scores : "én smiley pr. område"
+  evaluation_areas ||--o{ lesson_evaluation_scores : "vurderes"
+  users ||--o{ lesson_evaluations : "evaluerer (evaluated_by)"
+  users ||--o{ ai_student_summaries : "om eleven / bestilt af"
 
   users {
     uuid id PK
@@ -21,6 +26,7 @@ erDiagram
     varchar first_name
     varchar last_name
     varchar phone "nullable"
+    varchar booking_slug UK "nullable, kørelærerens link"
     boolean is_active "deaktivering i stedet for sletning"
     timestamptz created_at
     timestamptz updated_at
@@ -28,7 +34,7 @@ erDiagram
   student_profiles {
     uuid user_id PK, FK
     varchar license_category "B"
-    int driving_lessons_goal ">= 0"
+    int driving_lessons_goal ">= 0, lektioner à 45 min"
     int theory_lessons_goal ">= 0"
     date start_date "nullable"
   }
@@ -40,6 +46,7 @@ erDiagram
     timestamptz ends_at "> starts_at"
     int capacity ">= 1, driving = 1"
     varchar location "nullable"
+    lessons_transmission_enum transmission "manual | automatic | both, kun kørsel"
     lessons_status_enum status "scheduled | completed | cancelled"
     timestamptz created_at
     timestamptz updated_at
@@ -49,14 +56,46 @@ erDiagram
     uuid lesson_id FK
     uuid student_id FK
     bookings_status_enum status "booked | cancelled | completed | no_show"
+    bookings_transmission_enum transmission "elevens gear, kun kørsel"
+    varchar instructor_note "kun efter lektionen"
     timestamptz booked_at
     timestamptz cancelled_at "sat hvis og kun hvis cancelled"
+  }
+  evaluation_areas {
+    uuid id PK
+    varchar code UK
+    varchar name "kan ikke omdøbes (trigger)"
+    int sort_order
+    boolean is_active
+  }
+  lesson_evaluations {
+    uuid booking_id PK, FK
+    uuid evaluated_by FK
+    varchar comment "nullable"
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  lesson_evaluation_scores {
+    uuid booking_id PK, FK
+    uuid area_id PK, FK
+    smallint score "1-5"
+  }
+  ai_student_summaries {
+    uuid id PK
+    uuid student_id FK
+    uuid requested_by FK
+    varchar provider
+    varchar model
+    text summary "1-4000 tegn"
+    int source_lesson_count
+    timestamptz created_at
   }
 ```
 
 **Normalisering (3NF):** Hver tabel beskriver én ting. Elevdata ligger i `student_profiles`, så lærere og admins
-ikke har tomme kolonner. Fremskridt gemmes ikke, men beregnes ud fra `bookings` med status `completed`
-(ingen afledte data, der kan blive forkerte).
+ikke har tomme kolonner. Fremskridt gemmes ikke, men beregnes i viewet `student_progress` ud fra `bookings` med status
+`completed` (ingen afledte data, der kan blive forkerte). Kørsel tælles i lektioner à 45 min (ADR-036). Evalueringer er
+normaliseret i tre tabeller i stedet for fem faste kolonner, så et nyt vurderingsområde ikke kræver en migration (ADR-035).
 
 **Tilføjet 2026-12-07 (ADR-029, ADR-030):** `bookings.instructor_note`, viewet `student_progress` og tabellen
 `ai_student_summaries` (`id`, `student_id` FK, `requested_by` FK, `provider`, `model`, `summary`, `source_lesson_count`,
@@ -78,9 +117,17 @@ ikke har tomme kolonner. Fremskridt gemmes ikke, men beregnes ud fra `bookings` 
 | `CHK_student_profiles_goals_non_negative` | CHECK | Mål kan ikke være negative | 23514 |
 | `CHK_bookings_note_after_lesson` | CHECK | Lærernote kun på `completed` eller `no_show` | 23514 |
 | `CHK_ai_student_summaries_summary_length` | CHECK | AI-tekst 1–4000 tegn | 23514 |
+| `CHK_lessons_transmission_driving_only` | CHECK | Gear kun på køretimer, og altid på køretimer (ADR-035) | 23514 |
+| `UQ_users_booking_slug`, `CHK_users_booking_slug_format` | UNIQUE, CHECK | Kørelærerens link er unikt og har formatet `navn-efternavn` | 23505, 23514 |
+| `UQ_evaluation_areas_code`, `CHK_evaluation_areas_code_format` | UNIQUE, CHECK | Én kode pr. område, kun små bogstaver og `_` | 23505, 23514 |
+| `TRG_evaluation_areas_fixed_wording` | TRIGGER (BEFORE UPDATE) | Et vurderingsområde kan ikke omdøbes; gamle scorer bevarer deres betydning | 23514 |
+| `CHK_lesson_evaluation_scores_range` | CHECK | Smiley 1–5 | 23514 |
+| `PK_lesson_evaluation_scores` | Sammensat PRIMARY KEY | Én score pr. område pr. evaluering | 23505 |
 
-Alle constraints er dækket af tests i `apps/api/test/database-constraints.e2e-spec.ts`.
-Elevens egne overlap og `capacity` for teorihold håndhæves i bookingtransaktionen på Dag 4 (ADR-016).
+Constraints er dækket af tests i `apps/api/test/database-constraints.e2e-spec.ts` og (for ADR-035) i
+`apps/api/test/evaluations.e2e-spec.ts`. Regler, der kræver flere rækker (elevens egne overlap, kapacitet på teorihold,
+højst tre kommende køretimer, afbestillingsfrist, elevens bookingtider 08–17), håndhæves i bookingtransaktionen med låse
+(ADR-016), fordi en CHECK kun kan se én række.
 
 ## Bookingtransaktionen (ADR-007, ADR-016, ADR-018)
 

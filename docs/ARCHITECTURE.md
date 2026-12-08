@@ -7,49 +7,49 @@ Diagrammerne er Mermaid og vises direkte på GitHub.
 
 ```mermaid
 flowchart LR
-  admin([Administrator]) -- administrerer elever og lærere --> sys
-  instr([Kørelærer]) -- opretter lektioner, markerer gennemført --> sys
-  stud([Elev]) -- ser ledige tider, booker, aflyser --> sys
-  sys[["campus-booking<br/>booking- og administrationssystem"]]
+  admin([Administrator]) -- overblik, kalendere, teorihold, vurderingsområder --> sys
+  instr([Kørelærer]) -- åbner tider, registrerer fremmøde, evaluerer --> sys
+  stud([Elev]) -- booker og afbestiller, følger sin udvikling --> sys
+  site[campuskoreskole.dk<br/>WordPress] -- links: Elevlogin, Book køretid --> sys
+  sys[["Campus Booking<br/>booking- og undervisningssystem"]]
 ```
 
-Systemet har ingen integrationer med andre systemer (betaling, e-mail og køreskolens hjemmeside er fravalgt, se `PLAN.md` "Won't").
+Hjemmesiden linker kun til portalen; der er ingen dataintegration (betaling, e-mail og automatisk elevoprettelse er P1/P2
+i `PRODUCT_REQUIREMENTS.md`).
 
-## Niveau 2 – Containere
+## Niveau 2 – Containere (produktion, ADR-034 og ADR-035)
 
 ```mermaid
 flowchart TB
   subgraph clients[Klienter]
-    browserWeb[Browser: admin/kørelærer]
-    phone[iPhone/Android: Expo Go eller APK]
-    browserApp[Browser: elev-app web-build]
+    browser[Browser: elev, kørelærer, admin]
   end
-  subgraph server[Hetzner CX23 · Docker Compose]
-    nginx[Nginx<br/>TLS, reverse proxy]
-    web[web<br/>Next.js 16]
-    app[app<br/>statiske filer fra Expo web-build]
-    api[api<br/>NestJS 11 · REST · Swagger]
-    db[(PostgreSQL<br/>volume, ingen ekstern port)]
+  subgraph server[Hetzner CPX22 · Docker Compose]
+    caddy[Caddy<br/>TLS via Let's Encrypt, reverse proxy]
+    web[web<br/>Next.js 16, standalone]
+    api[api<br/>NestJS 11 · REST]
+    db[(PostgreSQL 18<br/>primær database)]
+    mongo[(MongoDB 7<br/>replica set, sammenligning)]
+    neo[(Neo4j 5<br/>sammenligning)]
   end
-  browserWeb -- HTTPS booking.&lt;domæne&gt; --> nginx
-  browserApp -- HTTPS app.booking.&lt;domæne&gt; --> nginx
-  phone -- HTTPS api.booking.&lt;domæne&gt; · Bearer --> nginx
-  browserApp -- HTTPS api.booking.&lt;domæne&gt; · Bearer --> nginx
-  nginx --> web
-  nginx --> app
-  nginx --> api
-  web -- internt Docker-netværk · Bearer --> api
-  api -- TypeORM --> db
+  browser -- HTTPS booking.campuskoreskole.dk --> caddy
+  browser -- HTTPS api.booking.campuskoreskole.dk --> caddy
+  caddy -- "/api/*" --> api
+  caddy -- "øvrige stier" --> web
+  api -- TypeORM, campus_app --> db
+  api -- campusApp-rolle --> mongo
+  api -- Bolt --> neo
 ```
 
 | Container | Ansvar | Teknologi |
 | --- | --- | --- |
-| `web` | UI for admin og kørelærer. Holder JWT i httpOnly-cookie og kalder API'et fra serveren (ADR-017) | Next.js 16, Tailwind, TanStack Query |
-| `app` | Elev-appen som web-build til censor | Expo, Expo Router |
-| Mobil-app | Elev-appen på telefon (Expo Go eller APK) | Expo, `expo-secure-store` |
-| `api` | Al forretningslogik, auth, RBAC, validering | NestJS 11, TypeORM, Passport-JWT |
-| `db` | Data og integritet (constraints, låse) | PostgreSQL med `btree_gist` |
-| `nginx` | TLS (Let's Encrypt) og routing pr. subdomæne | Nginx |
+| `caddy` | Eneste container med åbne porte (80/443). TLS og routing pr. domæne | Caddy 2 |
+| `web` | Portalen. Kalder `/api` på samme origin; ingen hemmeligheder i containeren | Next.js 16 |
+| `api` | Forretningslogik, auth, RBAC, validering, transaktioner | NestJS 11, TypeORM, Passport-JWT |
+| `db` | Data og integritet (constraints, låse, views) | PostgreSQL 18 med `btree_gist` |
+| `mongo`, `neo4j` | Samme bookingfunktionalitet i dokument- og grafmodel (Databaser 2) | MongoDB 7, Neo4j 5 Community |
+
+Databaserne har ingen porte ud af serveren; DataGrip forbinder via SSH-tunnel. Mobilappen (Expo) er næste fase.
 
 ## Niveau 3 – Komponenter i `api`
 
@@ -105,14 +105,14 @@ apps/api          NestJS (CommonJS)
 apps/web          Next.js
 apps/mobile       Expo
 packages/shared   @campus-booking/shared – roller og API-typer, bygges til dist/ (ADR-020)
-infra/            docker-compose, nginx, scripts (Dag 2)
+infra/            docker-compose (dev og prod), Caddyfile, server-scripts
 ```
 
 ## Miljøer
 
 | | Lokalt | Produktion |
 | --- | --- | --- |
-| CPU | ARM64 (Apple M1) | AMD64 (Hetzner CX23) |
+| CPU | ARM64 (Apple M1) | AMD64 (Hetzner CPX22) |
 | Kørsel | `npm run dev` / Docker Compose via OrbStack (`DOCKER_CONTEXT=orbstack`) | Images fra GHCR bygget til `linux/amd64` i Actions |
 | Database | Postgres i Docker | Postgres i Docker, kun internt netværk; DataGrip via SSH-tunnel |
 | Secrets | lokal `.env` (ikke i Git) | GitHub Secrets → `.env` på serveren (`chmod 600`) |

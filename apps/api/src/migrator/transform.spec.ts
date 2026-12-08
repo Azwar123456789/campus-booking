@@ -40,6 +40,7 @@ const src: SourceData = {
       ends_at: at('2030-01-07T18:00Z'),
       capacity: 16,
       location: null,
+      transmission: null,
       instructor_id: 'i1',
     },
   ],

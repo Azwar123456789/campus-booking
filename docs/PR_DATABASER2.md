@@ -26,6 +26,7 @@ Fejl fundet under verifikationen er rettet ved roden; ingen tests eller constrai
 Se især: `apps/api/src/database/role-statements.ts`, `apps/api/src/lessons/lessons.service.ts` (`complete`),
 `apps/api/src/nosql/*/…-bookings.service.ts` (samtidighed), `apps/api/src/migrator/`, `infra/deploy-on-server.sh`.
 
-🤖 Generated with [Claude Code](https://claude.com/claude-code)
+## AI-medvirken
 
-https://claude.ai/code/session_017fNuMvSCbD5mC65HLjjzS6
+Udarbejdet med AI-assistance (Claude) efter processen i `docs/AI_COLLABORATION.md`. Udvikleren har truffet beslutningerne,
+kørt verifikationen og reviewet ændringerne.

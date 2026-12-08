@@ -27,8 +27,8 @@ describe('Database constraints (e2e)', () => {
     opts: { type?: string; capacity?: number; status?: string } = {},
   ): Promise<string> => {
     const rows: { id: string }[] = await db.query(
-      `INSERT INTO lessons (type, instructor_id, starts_at, ends_at, capacity, status)
-       VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+      `INSERT INTO lessons (type, instructor_id, starts_at, ends_at, capacity, status, transmission)
+       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
       [
         opts.type ?? 'driving',
         instructorId,
@@ -36,6 +36,7 @@ describe('Database constraints (e2e)', () => {
         endsAt,
         opts.capacity ?? 1,
         opts.status ?? 'scheduled',
+        (opts.type ?? 'driving') === 'driving' ? 'manual' : null,
       ],
     );
     return rows[0].id;
@@ -65,7 +66,7 @@ describe('Database constraints (e2e)', () => {
 
   beforeEach(async () => {
     await db.query(
-      'TRUNCATE ai_student_summaries, bookings, lessons, student_profiles, users',
+      'TRUNCATE lesson_evaluation_scores, lesson_evaluations, ai_student_summaries, bookings, lessons, student_profiles, users',
     );
     instructorId = await insertUser('instructor@example.com', 'instructor');
     studentId = await insertUser('student@example.com', 'student');

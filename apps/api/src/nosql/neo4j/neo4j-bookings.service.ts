@@ -3,13 +3,18 @@ import {
   LessonStatus,
   LessonType,
   Role,
+  GearOffer,
 } from '@campus-booking/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import neo4j, { ManagedTransaction } from 'neo4j-driver';
 import type { AuthUser } from '../../auth/auth-user';
 import { BookingError, BookingErrorCode } from '../../bookings/booking-errors';
-import { BOOKING_RULES, type BookingRules } from '../../bookings/booking-rules';
+import {
+  assertStudentBookingHours,
+  BOOKING_RULES,
+  type BookingRules,
+} from '../../bookings/booking-rules';
 import type { Page } from '../../common/pagination';
 import type { ListLessonsQuery } from '../../lessons/dto/list-lessons.query';
 import type { LessonView } from '../../lessons/lesson-views';
@@ -63,11 +68,12 @@ export class Neo4jBookingsService {
              AND ($status IS NULL OR l.status = $status)
              AND ($type IS NULL OR l.type = $type)
              AND ($instructorId IS NULL OR i.id = $instructorId)
+             AND ($transmission IS NULL OR l.transmission IN [$transmission, 'both'])
            OPTIONAL MATCH (:Student)-[b:BOOKED {status: 'booked'}]->(l)
            WITH l, i, count(b) AS booked
            WHERE NOT $onlyAvailable OR booked < l.capacity
            RETURN l.id AS id, l.type AS type, l.status AS status, l.capacity AS capacity,
-                  l.location AS location, toString(l.startsAt) AS startsAt, toString(l.endsAt) AS endsAt,
+                  l.location AS location, l.transmission AS transmission, toString(l.startsAt) AS startsAt, toString(l.endsAt) AS endsAt,
                   i.id AS instructorId, i.firstName AS firstName, i.lastName AS lastName, booked
            ORDER BY l.startsAt, l.id
            SKIP $skip LIMIT $limit`,
@@ -77,6 +83,7 @@ export class Neo4jBookingsService {
             status,
             type: query.type ?? null,
             instructorId: query.instructorId ?? null,
+            transmission: query.transmission ?? null,
             onlyAvailable: query.onlyAvailable ?? false,
             // SKIP and LIMIT must be integers; plain JS numbers would be sent as floats.
             skip: neo4j.int((query.page - 1) * query.limit),
@@ -97,6 +104,7 @@ export class Neo4jBookingsService {
           0,
         ),
         location: r.get('location') as string | null,
+        transmission: r.get('transmission') as GearOffer | null,
         instructor: {
           id: r.get('instructorId') as string,
           firstName: r.get('firstName') as string,
@@ -179,6 +187,7 @@ export class Neo4jBookingsService {
         'The lesson has already started',
       );
     }
+    assertStudentBookingHours(row.get('type') as string, new Date(startsAt));
 
     // 2. Every rule in one pattern-matching query, read while both locks are held.
     const checks = await tx.run(
@@ -342,7 +351,8 @@ export class Neo4jBookingsService {
           `MATCH (s:Student {id: $studentId})
            OPTIONAL MATCH (s)-[b:BOOKED]->(l:Lesson)
            RETURN s.drivingLessonsGoal AS drivingGoal, s.theoryLessonsGoal AS theoryGoal,
-                  count(CASE WHEN b.status = 'completed' AND l.type = 'driving' THEN 1 END) AS drivingCompleted,
+                  sum(CASE WHEN b.status = 'completed' AND l.type = 'driving'
+                           THEN toInteger(floor(duration.inSeconds(l.startsAt, l.endsAt).seconds / 2700.0)) ELSE 0 END) AS drivingCompleted,
                   count(CASE WHEN b.status = 'completed' AND l.type = 'theory' THEN 1 END) AS theoryCompleted,
                   count(CASE WHEN b.status = 'no_show' THEN 1 END) AS noShows,
                   count(CASE WHEN b.status = 'booked' AND l.startsAt > datetime() THEN 1 END) AS upcoming`,

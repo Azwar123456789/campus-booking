@@ -1,3 +1,4 @@
+import { Role } from '@campus-booking/shared';
 import { Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -38,13 +39,24 @@ export class AuthService {
   ) {}
 
   /** Returns a token, or null for ANY failure (unknown email, wrong password, deactivated). */
-  async login(email: string, password: string): Promise<LoginResult | null> {
+  async login(
+    email: string,
+    password: string,
+    portal?: 'student' | 'staff',
+  ): Promise<LoginResult | null> {
     const user = await this.users.findOne({ where: { email } });
     const passwordMatches = await bcrypt.compare(
       password,
       user?.passwordHash ?? (await this.dummyHash),
     );
     if (!user || !passwordMatches || !user.isActive) {
+      return null;
+    }
+    const isStudent = user.role === Role.Student;
+    if (
+      (portal === 'student' && !isStudent) ||
+      (portal === 'staff' && isStudent)
+    ) {
       return null;
     }
 

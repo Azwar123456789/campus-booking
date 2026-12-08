@@ -6,9 +6,11 @@ import { AiModule } from './ai/ai.module';
 import { AuthModule } from './auth/auth.module';
 import { BookingsModule } from './bookings/bookings.module';
 import { buildDataSourceOptions } from './database/database.options';
+import { EvaluationsModule } from './evaluations/evaluations.module';
 import { HealthModule } from './health/health.module';
 import { LessonsModule } from './lessons/lessons.module';
 import { NosqlModule } from './nosql/nosql.module';
+import { StaffModule } from './staff/staff.module';
 import { StudentsModule } from './students/students.module';
 
 @Module({
@@ -39,6 +41,8 @@ import { StudentsModule } from './students/students.module';
     StudentsModule,
     AiModule,
     NosqlModule,
+    EvaluationsModule,
+    StaffModule,
   ],
 })
 export class AppModule {}

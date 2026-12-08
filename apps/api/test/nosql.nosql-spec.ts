@@ -25,8 +25,10 @@ describe('MongoDB and Neo4j (nosql e2e)', () => {
   const tokens: Record<string, string> = {};
   const http = () => request(app.getHttpServer());
   const auth = (who: string) => ({ Authorization: `Bearer ${tokens[who]}` });
-  const hours = (h: number) =>
-    new Date(Date.now() + h * 3600_000).toISOString();
+  // Hours from 09:00 UTC today (10:00 or 11:00 in Denmark), so the driving lessons always start
+  // inside the students' own booking hours, 08:00–17:00 (ADR-035), whatever time the tests run.
+  const base = new Date().setUTCHours(9, 0, 0, 0);
+  const hours = (h: number) => new Date(base + h * 3600_000).toISOString();
 
   const migrate = () =>
     migrateNosql({
@@ -57,7 +59,7 @@ describe('MongoDB and Neo4j (nosql e2e)', () => {
     readonly = new DataSource(buildDataSourceOptions(env, 'readonly'));
     await Promise.all([owner.initialize(), readonly.initialize()]);
     await owner.query(
-      'TRUNCATE ai_student_summaries, bookings, lessons, student_profiles, users',
+      'TRUNCATE lesson_evaluation_scores, lesson_evaluations, ai_student_summaries, bookings, lessons, student_profiles, users',
     );
     const hash = await bcrypt.hash('Correct-horse-1', 4);
     const people: [string, string][] = [
@@ -91,9 +93,17 @@ describe('MongoDB and Neo4j (nosql e2e)', () => {
       status = 'scheduled',
     ) => {
       const rows: { id: string }[] = await owner.query(
-        `INSERT INTO lessons (type, instructor_id, starts_at, ends_at, capacity, status)
-         VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-        [type, ids[teacher], hours(start), hours(start + 1), capacity, status],
+        `INSERT INTO lessons (type, instructor_id, starts_at, ends_at, capacity, status, transmission)
+         VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+        [
+          type,
+          ids[teacher],
+          hours(start),
+          hours(start + 1),
+          capacity,
+          status,
+          type === 'driving' ? 'manual' : null,
+        ],
       );
       ids[key] = rows[0].id;
     };

@@ -3,13 +3,18 @@ import {
   LessonStatus,
   LessonType,
   Role,
+  GearOffer,
 } from '@campus-booking/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { Filter } from 'mongodb';
 import type { AuthUser } from '../../auth/auth-user';
 import { BookingError, BookingErrorCode } from '../../bookings/booking-errors';
-import { BOOKING_RULES, type BookingRules } from '../../bookings/booking-rules';
+import {
+  assertStudentBookingHours,
+  BOOKING_RULES,
+  type BookingRules,
+} from '../../bookings/booking-rules';
 import type { Page } from '../../common/pagination';
 import type { ListLessonsQuery } from '../../lessons/dto/list-lessons.query';
 import type { LessonView } from '../../lessons/lesson-views';
@@ -75,6 +80,9 @@ export class MongoBookingsService {
     if (status) filter.status = status;
     if (query.type) filter.type = query.type;
     if (query.instructorId) filter['instructor._id'] = query.instructorId;
+    // A slot offering both gear types matches either filter.
+    if (query.transmission)
+      filter.transmission = { $in: [query.transmission, GearOffer.Both] };
     // The seat count is stored, so "only available" is a plain comparison of two fields.
     if (query.onlyAvailable)
       filter.$expr = { $lt: ['$bookedCount', '$capacity'] };
@@ -143,6 +151,7 @@ export class MongoBookingsService {
               'The lesson has already started',
             );
           }
+          assertStudentBookingHours(lesson.type, lesson.startsAt);
 
           // 2. Overlap with the student's other active bookings (across documents).
           const overlapping = await this.lessons.findOne(
@@ -362,7 +371,15 @@ export class MongoBookingsService {
                       { $eq: ['$type', 'driving'] },
                     ],
                   },
-                  1,
+                  // Full 45-minute lessons, as the student_progress view counts them (ADR-036).
+                  {
+                    $floor: {
+                      $divide: [
+                        { $subtract: ['$endsAt', '$startsAt'] },
+                        2_700_000,
+                      ],
+                    },
+                  },
                   0,
                 ],
               },
@@ -429,6 +446,7 @@ function toLessonView(doc: Omit<LessonDocument, 'bookings'>): LessonView {
     bookedCount: doc.bookedCount,
     seatsLeft: Math.max(doc.capacity - doc.bookedCount, 0),
     location: doc.location,
+    transmission: doc.transmission,
     instructor: {
       id: doc.instructor._id,
       firstName: doc.instructor.firstName,

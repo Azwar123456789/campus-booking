@@ -2,6 +2,9 @@
 # Runs ON the server, called by .github/workflows/deploy.yml over SSH (ADR-024, ADR-034).
 # backup → pull → roles → migrations → start. Every step stops the deploy if it fails.
 set -euo pipefail
+# Nothing below may read this script's stdin: with `ssh host bash -s < script` (or a heredoc), docker
+# compose exec/run would otherwise swallow the rest of the script and it would end silently with exit 0.
+exec </dev/null
 cd /opt/campus-booking
 # Reads KEY=VALUE lines from an env file WITHOUT executing it as shell code: values may contain
 # spaces, & or ? (e.g. MongoDB URIs), which `source .env` would run as commands. One pair of
@@ -35,7 +38,7 @@ if $DC exec -T db psql -U "$DATABASE_ADMIN_USER" -d "$DATABASE_NAME" -Atc "SELEC
   BACKUP_WORKDIR=/opt/campus-booking COMPOSE_FILE=docker-compose.prod.yml BACKUP_DIR=/opt/campus-booking/backups bash ./db-backup.sh
 fi
 # 2. New image.
-$DC pull api
+$DC pull api web
 # 3. Roles and privileges (admin), then migrations (schema owner). Same image, one-off containers.
 $DC run --rm --no-deps -e DATABASE_ADMIN_USER -e DATABASE_ADMIN_PASSWORD -e DATABASE_MIGRATOR_USER \
   -e DATABASE_MIGRATOR_PASSWORD -e DATABASE_READONLY_USER -e DATABASE_READONLY_PASSWORD \

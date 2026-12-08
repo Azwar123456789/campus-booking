@@ -3,6 +3,7 @@ import {
   LessonStatus,
   LessonType,
   Role,
+  GearOffer,
 } from '@campus-booking/shared';
 import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
@@ -14,9 +15,11 @@ import { isPostgresError, PgError } from '../common/postgres-errors';
 import { User } from '../users/entities/user.entity';
 import { CompleteLessonDto } from './dto/complete-lesson.dto';
 import { CreateLessonDto } from './dto/create-lesson.dto';
+import { CalendarQuery } from './dto/calendar.query';
 import { ListLessonsQuery } from './dto/list-lessons.query';
 import { Lesson } from './entities/lesson.entity';
 import type {
+  CalendarLessonView,
   CompletionResult,
   LessonCancellationResult,
   LessonView,
@@ -35,6 +38,7 @@ interface LessonRow {
   ends_at: Date;
   capacity: number;
   location: string | null;
+  transmission: GearOffer | null;
   instructor_id: string;
   first_name: string;
   last_name: string;
@@ -83,6 +87,9 @@ export class LessonsService {
     if (status) add('l.status = ?', status);
     if (query.type) add('l.type = ?', query.type);
     if (query.instructorId) add('l.instructor_id = ?', query.instructorId);
+    // A slot offering both gear types matches either filter.
+    if (query.transmission)
+      add("l.transmission IN (?, 'both')", query.transmission);
     if (query.onlyAvailable) where.push('coalesce(bc.booked, 0) < l.capacity');
     // One row more than the page size tells whether there is a next page, so LIMIT can stop the scan
     // early. A total via count(*) OVER () cost 13.7 ms instead of 0.45 ms (docs/PERFORMANCE.md, E6).
@@ -90,7 +97,7 @@ export class LessonsService {
 
     const rows: LessonRow[] = await this.dataSource.query(
       `SELECT l.id, l.type, l.status, l.starts_at, l.ends_at, l.capacity, l.location,
-              l.instructor_id, u.first_name, u.last_name,
+              l.transmission, l.instructor_id, u.first_name, u.last_name,
               coalesce(bc.booked, 0)::int AS booked_count
          FROM lessons l
          JOIN users u ON u.id = l.instructor_id
@@ -110,6 +117,53 @@ export class LessonsService {
       limit: query.limit,
       hasMore: rows.length > query.limit,
     };
+  }
+
+  /**
+   * The staff calendar: lessons in a period with their participants, in ONE statement (json_agg),
+   * so the calendar needs no request per lesson. Cancelled bookings are left out; completed lessons
+   * show who attended instead of an empty "0/1 booked".
+   */
+  async calendar(
+    user: AuthUser,
+    query: CalendarQuery,
+  ): Promise<CalendarLessonView[]> {
+    const from = new Date(query.from);
+    const to = new Date(query.to);
+    if (to <= from || to.getTime() - from.getTime() > 14 * DAY_MS) {
+      throw new BookingError(
+        BookingErrorCode.InvalidLesson,
+        '"to" must be after "from" and at most 14 days later',
+      );
+    }
+    const instructorId =
+      user.role === Role.Admin ? (query.instructorId ?? null) : user.id;
+    const rows: (LessonRow & {
+      participants: CalendarLessonView['participants'];
+    })[] = await this.dataSource.query(
+      `SELECT l.id, l.type, l.status, l.starts_at, l.ends_at, l.capacity, l.location,
+              l.transmission, l.instructor_id, u.first_name, u.last_name,
+              count(b.id) FILTER (WHERE b.status = 'booked')::int AS booked_count,
+              coalesce(json_agg(json_build_object(
+                         'bookingId', b.id, 'status', b.status, 'transmission', b.transmission,
+                         'student', json_build_object('id', s.id, 'firstName', s.first_name, 'lastName', s.last_name))
+                       ORDER BY s.first_name, s.last_name)
+                       FILTER (WHERE b.id IS NOT NULL), '[]') AS participants
+         FROM lessons l
+         JOIN users u ON u.id = l.instructor_id
+         LEFT JOIN bookings b ON b.lesson_id = l.id AND b.status <> 'cancelled'
+         LEFT JOIN users s ON s.id = b.student_id
+        WHERE l.starts_at >= $1 AND l.starts_at < $2
+          AND ($3::uuid IS NULL OR l.instructor_id = $3)
+        GROUP BY l.id, u.id
+        ORDER BY l.starts_at, l.id
+        LIMIT 1000`,
+      [from, to, instructorId],
+    );
+    return rows.map((r) => ({
+      ...toLessonView(r),
+      participants: r.participants,
+    }));
   }
 
   async create(user: AuthUser, dto: CreateLessonDto): Promise<LessonView> {
@@ -137,6 +191,11 @@ export class LessonsService {
         endsAt: new Date(dto.endsAt),
         capacity: dto.capacity,
         location: dto.location ?? null,
+        // A driving lesson without a gear type is in a manual car, as all lessons were before ADR-035.
+        // A theory class with one is rejected by CHK_lessons_transmission_driving_only (→ 400).
+        transmission:
+          dto.transmission ??
+          (dto.type === LessonType.Driving ? GearOffer.Manual : null),
       });
       return toLessonView({
         id: lesson.id,
@@ -146,6 +205,7 @@ export class LessonsService {
         ends_at: lesson.endsAt,
         capacity: lesson.capacity,
         location: lesson.location,
+        transmission: lesson.transmission,
         instructor_id: instructor.id,
         first_name: instructor.firstName,
         last_name: instructor.lastName,
@@ -162,7 +222,7 @@ export class LessonsService {
       if (isPostgresError(error, PgError.CheckViolation)) {
         throw new BookingError(
           BookingErrorCode.InvalidLesson,
-          'Invalid lesson: check the times and that a driving lesson has capacity 1',
+          'Invalid lesson: check the times, that a driving lesson has capacity 1 and that only driving lessons have a gear type',
         );
       }
       throw error;
@@ -372,6 +432,7 @@ function toLessonView(row: LessonRow): LessonView {
     bookedCount: row.booked_count,
     seatsLeft: Math.max(row.capacity - row.booked_count, 0),
     location: row.location,
+    transmission: row.transmission,
     instructor: {
       id: row.instructor_id,
       firstName: row.first_name,

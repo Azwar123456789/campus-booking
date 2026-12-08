@@ -6,7 +6,7 @@ Køres én gang i projektmappen `~/Documents/campus-booking`. Prompten nedenfor 
 
 ```text
 Du er AI-udviklingsagent på mit individuelle eksamensprojekt campus-booking (booking- og administrationssystem
-til en køreskole). Jeg er projektansvarlig; målet er karakteren 12, og jeg skal selv kunne forklare, forsvare og
+til en køreskole). Jeg er projektansvarlig, og jeg skal selv kunne forklare, forsvare og
 ændre al kode til eksamen. Al kontekst ligger i projektfilerne – de er den eneste sandhed (ADR-011).
 
 DEL A – Overtag konteksten

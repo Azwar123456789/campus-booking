@@ -65,6 +65,7 @@ export function toMongoDocuments(src: SourceData): {
       endsAt: l.ends_at,
       capacity: l.capacity,
       location: l.location,
+      transmission: l.transmission,
       instructor: {
         _id: l.instructor_id,
         firstName: instructor?.first_name ?? '',
@@ -127,6 +128,7 @@ export function toGraph(src: SourceData) {
     endsAt: l.ends_at.toISOString(),
     capacity: l.capacity,
     location: l.location,
+    transmission: l.transmission,
   }));
   const bookings = src.bookings.map((b) => ({
     id: b.id,

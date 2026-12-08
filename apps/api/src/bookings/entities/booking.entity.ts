@@ -1,4 +1,4 @@
-import { BookingStatus } from '@campus-booking/shared';
+import { BookingStatus, Transmission } from '@campus-booking/shared';
 import {
   Check,
   Column,
@@ -77,4 +77,8 @@ export class Booking {
     nullable: true,
   })
   instructorNote!: string | null;
+
+  /** The gear type the student drives in; null for theory (ADR-035). */
+  @Column({ type: 'enum', enum: Transmission, nullable: true })
+  transmission!: Transmission | null;
 }

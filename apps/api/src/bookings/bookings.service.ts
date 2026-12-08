@@ -1,8 +1,11 @@
 import {
   BookingStatus,
   LessonStatus,
+  GearOffer,
   LessonType,
+  offersGear,
   Role,
+  Transmission,
 } from '@campus-booking/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
@@ -10,7 +13,11 @@ import { isPostgresError, PgError } from '../common/postgres-errors';
 import { Lesson } from '../lessons/entities/lesson.entity';
 import { User } from '../users/entities/user.entity';
 import { BookingError, BookingErrorCode } from './booking-errors';
-import { BOOKING_RULES, type BookingRules } from './booking-rules';
+import {
+  assertStudentBookingHours,
+  BOOKING_RULES,
+  type BookingRules,
+} from './booking-rules';
 import { Booking } from './entities/booking.entity';
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -38,6 +45,7 @@ export class BookingsService {
     studentId: string,
     lessonId: string,
     now: Date = new Date(),
+    gear?: Transmission,
   ): Promise<Booking> {
     return this.dataSource.transaction(async (manager) => {
       // Lock 1: the student (SELECT ... FOR UPDATE).
@@ -81,6 +89,8 @@ export class BookingsService {
           'The lesson has already started',
         );
       }
+      assertStudentBookingHours(lesson.type, lesson.startsAt);
+      const transmission = chooseGear(lesson.transmission, gear);
 
       const alreadyBooked = await manager.exists(Booking, {
         where: { lessonId, studentId, status: BookingStatus.Booked },
@@ -122,7 +132,7 @@ export class BookingsService {
 
       try {
         return await manager.save(
-          manager.create(Booking, { lessonId, studentId }),
+          manager.create(Booking, { lessonId, studentId, transmission }),
         );
       } catch (error) {
         // Should be unreachable because of the locks; the index is the safety net.
@@ -232,4 +242,39 @@ export class BookingsService {
     );
     return Number(rows[0].count);
   }
+}
+
+/**
+ * The gear type the student drives in. A slot offering both needs the student's choice; a slot with
+ * one gear type takes that one; theory classes have none (ADR-035).
+ */
+export function chooseGear(
+  offer: GearOffer | null,
+  requested: Transmission | undefined,
+): Transmission | null {
+  if (offer === null) {
+    if (requested) {
+      throw new BookingError(
+        BookingErrorCode.GearNotOffered,
+        'Theory classes have no gear type',
+      );
+    }
+    return null;
+  }
+  if (offer === GearOffer.Both) {
+    if (!requested) {
+      throw new BookingError(
+        BookingErrorCode.GearRequired,
+        'Choose manual or automatic for this lesson',
+      );
+    }
+    return requested;
+  }
+  if (requested && !offersGear(offer, requested)) {
+    throw new BookingError(
+      BookingErrorCode.GearNotOffered,
+      `This lesson is only offered with ${offer} gear`,
+    );
+  }
+  return offer;
 }

@@ -52,3 +52,37 @@ kan en angriber ikke slette data, ændre skemaet eller nå operativsystemet.
 
 CI og `verify-db-exam.sh` fejler på high/critical i produktionsafhængigheder (`npm audit --omit=dev --audit-level=high`).
 
+
+## Demo-adgangskode (2026-12-08)
+
+Demo-adgangskoden har været synlig på et skærmbillede og skiftes før eksamen. Alle demobrugere har samme bcrypt-hash
+(seed'en hasher én gang). `apps/api/src/database/rotate-demo-password.ts` opdaterer **kun** `password_hash` for
+`…@example.com` i én `UPDATE` (én transaktion), som migrator-login, og rører ingen andre data. Det nye password læses fra
+`SEED_DEMO_PASSWORD`, det gamle fra `DEMO_PASSWORD_OLD`; scriptet bekræfter med `bcrypt.compare`, at det nye virker og det
+gamle afvises, og udskriver aldrig et password. `verify-production.sh` prøver også det gamle password mod produktionen,
+når `DEMO_PASSWORD_OLD` er sat, og forventer 401. Fremgangsmåden står i `DEPLOYMENT.md`, afsnit *Skift demo-adgangskode*.
+
+Begrænsning: et JWT udstedt før skiftet er gyldigt, til det udløber (højst 60 minutter, ADR-017).
+
+## Secrets i Git (kontrolleret 2026-12-08)
+
+- Sporede filer: kun `.env.example` matcher `.env*`; ingen `*.pem`, `*.key`, SSH-nøgler, `keyfile`, `backups/` eller dumps.
+- Hele historikken (alle commits): samme resultat. Søgning efter private nøgler, GitHub-tokens og forbindelsesstrenge med
+  password gav kun pladsholdere (`$3`, `change-me`).
+- `.gitignore` udelukker `.env`, `.env.*`, `*.key`, `backups/` og `.verify/` (logs).
+
+## Den offentlige demo
+
+Portalen og API'et er offentligt tilgængelige, men indeholder kun fiktive data. Allerede på plads: HTTPS med HSTS,
+databaserne har ingen åbne porte, app-loginet har ingen DELETE-ret, AI er slået fra, seed-nulstilling afvises på serveren,
+login svarer ens for ukendt e-mail og forkert password, og bcrypt (cost 12) gør gætteri langsomt.
+
+Ikke på plads: rate limiting på login. Muligheder, hvis demoen skal beskyttes yderligere før eksamen (kræver ejerens
+beslutning, ingen er implementeret):
+
+1. **Basic auth i Caddy** foran `booking.campuskoreskole.dk` (indbygget, ingen ny afhængighed). Simpelt, men API-domænet er
+   stadig åbent.
+2. **`@nestjs/throttler`** på `POST /auth/login` (ny afhængighed, ADR kræves). Beskytter API'et direkte.
+3. **Deaktivere demoskrivning** efter eksamen eller lukke serveren, når de 14 dage er gået (ADR-026).
+
+Anbefaling til eksamen: skift passwordet, og vælg evt. 1. Efter eksamen: 2 som del af P1, før rigtige elever kommer på.

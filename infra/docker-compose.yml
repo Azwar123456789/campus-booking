@@ -48,7 +48,9 @@ services:
       - '127.0.0.1:27017:27017'
     volumes:
       - mongo-data:/data/db
-      - ./mongo/init-replica-and-users.js:/scripts/init-replica-and-users.js:ro
+      # The folder, not the single file: a single-file bind mount pins the file's inode, and git replaces
+      # files (new inode) on checkout, so a running container then gets ENOENT and turns unhealthy.
+      - ./mongo:/scripts:ro
     healthcheck:
       test:
         [

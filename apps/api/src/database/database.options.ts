@@ -3,6 +3,9 @@ import { DataSourceOptions } from 'typeorm';
 import { AiStudentSummary } from '../ai/entities/ai-student-summary.entity';
 import { Booking } from '../bookings/entities/booking.entity';
 import { EnvironmentVariables } from '../config/env.validation';
+import { EvaluationArea } from '../evaluations/entities/evaluation-area.entity';
+import { LessonEvaluationScore } from '../evaluations/entities/lesson-evaluation-score.entity';
+import { LessonEvaluation } from '../evaluations/entities/lesson-evaluation.entity';
 import { Lesson } from '../lessons/entities/lesson.entity';
 import { StudentProfile } from '../users/entities/student-profile.entity';
 import { User } from '../users/entities/user.entity';
@@ -13,6 +16,9 @@ export const ENTITIES = [
   Lesson,
   Booking,
   AiStudentSummary,
+  EvaluationArea,
+  LessonEvaluation,
+  LessonEvaluationScore,
 ];
 
 type DatabaseEnv = Pick<

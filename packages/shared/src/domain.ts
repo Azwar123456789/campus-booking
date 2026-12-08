@@ -15,6 +15,72 @@ export const LessonStatus = {
 } as const;
 export type LessonStatus = (typeof LessonStatus)[keyof typeof LessonStatus];
 
+/** Gear type the student drives in; stored on the booking (ADR-035). */
+export const Transmission = {
+  Manual: 'manual',
+  Automatic: 'automatic',
+} as const;
+export type Transmission = (typeof Transmission)[keyof typeof Transmission];
+
+/**
+ * What a driving slot offers: one gear type or both (the instructor has both cars). A slot is one
+ * booking (capacity 1), so booking it in one gear type also takes the time for the other.
+ */
+export const GearOffer = {
+  Manual: 'manual',
+  Automatic: 'automatic',
+  Both: 'both',
+} as const;
+export type GearOffer = (typeof GearOffer)[keyof typeof GearOffer];
+
+export function offersGear(
+  offer: GearOffer | null,
+  gear: Transmission,
+): boolean {
+  return offer === GearOffer.Both || offer === gear;
+}
+
+/**
+ * Students book driving lessons themselves only when the lesson starts from 08:00 up to and
+ * including 17:00 Danish time (owner's decision 2026-12-07). Instructors may open and book other times.
+ */
+export const STUDENT_BOOKING_HOURS = {
+  firstStart: '08:00',
+  lastStart: '17:00',
+  timeZone: 'Europe/Copenhagen',
+} as const;
+
+/** "HH:MM" in Danish time, independent of the server's own time zone. */
+export function danishTimeOfDay(date: Date): string {
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: STUDENT_BOOKING_HOURS.timeZone,
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(date);
+}
+
+export function isWithinStudentBookingHours(startsAt: Date): boolean {
+  const t = danishTimeOfDay(startsAt);
+  return (
+    t >= STUDENT_BOOKING_HOURS.firstStart &&
+    t <= STUDENT_BOOKING_HOURS.lastStart
+  );
+}
+
+/**
+ * The five smileys an instructor gives per evaluation area (ADR-035). Stored as 1–5
+ * (CHK_lesson_evaluation_scores_range); the labels are the school's own wording.
+ */
+export const EVALUATION_SCALE = [
+  { score: 1, emoji: '😟', label: 'Kræver meget øvelse' },
+  { score: 2, emoji: '🙁', label: 'Kræver yderligere øvelse' },
+  { score: 3, emoji: '😐', label: 'Under udvikling' },
+  { score: 4, emoji: '🙂', label: 'Godt' },
+  { score: 5, emoji: '😃', label: 'Meget selvstændig' },
+] as const;
+export type EvaluationScore = (typeof EVALUATION_SCALE)[number]['score'];
+
 export const BookingStatus = {
   Booked: 'booked',
   Cancelled: 'cancelled',

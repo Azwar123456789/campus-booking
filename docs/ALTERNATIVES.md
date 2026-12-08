@@ -118,6 +118,57 @@ SELECT p.student_id, p.driving_completed, p.driving_lessons_goal,
  WHERE p.upcoming = 0 AND p.driving_completed >= p.driving_lessons_goal - 3;
 ```
 
+### PostgreSQL: elevens forløb i lektioner med CTE (samme regel som `student_progress`, ADR-036)
+
+```sql
+WITH driving AS (
+  SELECT b.student_id,
+         l.instructor_id,
+         floor(extract(epoch FROM l.ends_at - l.starts_at) / 2700)::int AS lessons
+    FROM bookings b
+    JOIN lessons l ON l.id = b.lesson_id
+   WHERE b.status = 'completed' AND l.type = 'driving'
+)
+SELECT s.first_name || ' ' || s.last_name AS student,
+       i.first_name AS instructor,
+       sum(d.lessons) AS lessons_with_instructor,
+       sum(sum(d.lessons)) OVER (PARTITION BY d.student_id) AS lessons_total
+  FROM driving d
+  JOIN users s ON s.id = d.student_id
+  JOIN users i ON i.id = d.instructor_id
+ GROUP BY d.student_id, s.first_name, s.last_name, i.first_name
+ ORDER BY lessons_total DESC, student
+ LIMIT 20;
+```
+
+### PostgreSQL: samme spørgsmål som Neo4j-eksemplet "3 hop" nedenfor, skrevet som joins
+
+```sql
+SELECT o.first_name || ' ' || o.last_name AS also_taught_by, count(DISTINCT b1.student_id) AS shared_students
+  FROM users x
+  JOIN lessons l1  ON l1.instructor_id = x.id
+  JOIN bookings b1 ON b1.lesson_id = l1.id
+  JOIN bookings b2 ON b2.student_id = b1.student_id
+  JOIN lessons l2  ON l2.id = b2.lesson_id
+  JOIN users o     ON o.id = l2.instructor_id AND o.id <> x.id
+ WHERE x.email = 'anna.kjaer@example.com'
+ GROUP BY o.id, o.first_name, o.last_name
+ ORDER BY shared_students DESC;
+```
+
+### MongoDB: en elevs bookinger i de indlejrede dokumenter (multikey-index `idx_lessons_booking_student_starts`)
+
+```js
+const emma = db.users.findOne({ email: 'emma.hansen@example.com' })._id;
+db.lessons.find(
+  { bookings: { $elemMatch: { studentId: emma, status: 'booked' } }, startsAt: { $gte: new Date() } },
+  { startsAt: 1, type: 1, 'instructor.firstName': 1, 'bookings.$': 1 }
+).sort({ startsAt: 1 }).explain('executionStats')
+```
+
+Ét dokument pr. lektion med bookingerne indeni: kalenderen kræver ingen join, men en elevs bookinger ligger spredt i mange
+dokumenter og findes via et index på et felt i et array (multikey). I SQL er det `bookings JOIN lessons WHERE student_id = …`.
+
 ### MongoDB: ledige pladser de næste 14 dage (bruger `idx_lessons_status_starts`)
 
 ```js
@@ -228,7 +279,8 @@ Følger "Migration Flow" (Introduction s. 27). Kode: `src/migrator/`. Kør: `npm
 4. **Transform** (rene funktioner, unit-testet i `transform.spec.ts`): dokumenter med indlejrede bookinger og afledt
    `bookedCount`; noder, labels og relationer til grafen.
 5. **Load:** indexes og constraints først. Derefter `replaceOne` med `upsert` i MongoDB og `MERGE` i Neo4j i bidder á 500/1000.
-   Begge er idempotente: en ny kørsel giver samme resultat. Til sidst fjernes det, der ikke længere findes i Postgres.
+   Begge er idempotente: en ny kørsel giver samme resultat. **Først** fjernes det, der ikke længere findes i Postgres
+   (også relationer, hvis id peger på nye endepunkter), så en genoprettet e-mail ikke rammer en unik constraint.
 6. **Validér:** antal brugere, lektioner, bookinger og AI-opsummeringer; antal bookinger pr. status; at summen af `bookedCount`
    er lig antallet af aktive bookinger; stikprøve af hver 20. booking; at ingen lektion mangler en lærer. Afvigelser giver
    exit-kode 2.

@@ -1,5 +1,6 @@
 import { Role } from '@campus-booking/shared';
 import {
+  Body,
   Controller,
   Get,
   HttpCode,
@@ -11,6 +12,7 @@ import type { AuthUser } from '../auth/auth-user';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { BookingsService } from './bookings.service';
+import { BookLessonDto } from './dto/book-lesson.dto';
 import { Booking } from './entities/booking.entity';
 
 /**
@@ -33,8 +35,9 @@ export class BookingsController {
   book(
     @CurrentUser() user: AuthUser,
     @Param('lessonId', ParseUUIDPipe) lessonId: string,
+    @Body() dto: BookLessonDto,
   ): Promise<Booking> {
-    return this.bookings.book(user.id, lessonId);
+    return this.bookings.book(user.id, lessonId, undefined, dto.transmission);
   }
 
   /**

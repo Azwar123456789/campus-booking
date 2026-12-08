@@ -13,6 +13,7 @@ services:
       - '443:443'
     environment:
       API_DOMAIN: ${API_DOMAIN:?set API_DOMAIN}
+      WEB_DOMAIN: ${WEB_DOMAIN:-booking.campuskoreskole.dk}
       ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
@@ -21,6 +22,14 @@ services:
     depends_on:
       api:
         condition: service_healthy
+
+  # Booking portal (ADR-035). Holds no secrets: it only serves pages; the browser calls /api via Caddy.
+  web:
+    image: ${WEB_IMAGE:-ghcr.io/azwar123456789/campus-booking-web}:${API_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+    mem_limit: 256m
 
   api:
     image: ${API_IMAGE:-ghcr.io/azwar123456789/campus-booking-api}:${API_TAG:-latest}

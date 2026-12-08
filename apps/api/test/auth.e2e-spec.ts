@@ -64,15 +64,15 @@ describe('Auth and booking endpoints (e2e)', () => {
 
   beforeEach(async () => {
     await db.query(
-      'TRUNCATE ai_student_summaries, bookings, lessons, student_profiles, users',
+      'TRUNCATE lesson_evaluation_scores, lesson_evaluations, ai_student_summaries, bookings, lessons, student_profiles, users',
     );
     const instructorId = await insertUser('teacher@example.com', 'instructor');
     await insertUser('student@example.com', 'student');
     await insertUser('student2@example.com', 'student');
     await insertUser('gone@example.com', 'student', false);
     const rows: { id: string }[] = await db.query(
-      `INSERT INTO lessons (type, instructor_id, starts_at, ends_at, capacity)
-       VALUES ('driving', $1, '2030-01-07T08:00Z', '2030-01-07T09:00Z', 1) RETURNING id`,
+      `INSERT INTO lessons (type, instructor_id, starts_at, ends_at, capacity, transmission)
+       VALUES ('driving', $1, '2030-01-07T08:00Z', '2030-01-07T09:00Z', 1, 'manual') RETURNING id`,
       [instructorId],
     );
     lessonId = rows[0].id;

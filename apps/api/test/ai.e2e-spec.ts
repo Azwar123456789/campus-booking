@@ -37,7 +37,7 @@ describe('AI summaries (e2e)', () => {
 
   beforeEach(async () => {
     await db.query(
-      'TRUNCATE ai_student_summaries, bookings, lessons, student_profiles, users',
+      'TRUNCATE lesson_evaluation_scores, lesson_evaluations, ai_student_summaries, bookings, lessons, student_profiles, users',
     );
     const hash = await bcrypt.hash('Correct-horse-1', 4);
     for (const [key, role] of [
@@ -63,8 +63,8 @@ describe('AI summaries (e2e)', () => {
       tokens[key] = (res.body as { accessToken: string }).accessToken;
     }
     const lesson: { id: string }[] = await db.query(
-      `INSERT INTO lessons (type, instructor_id, starts_at, ends_at, capacity, status)
-       VALUES ('driving', $1, now() - interval '2 days', now() - interval '2 days' + interval '45 minutes', 1, 'completed')
+      `INSERT INTO lessons (type, instructor_id, starts_at, ends_at, capacity, status, transmission)
+       VALUES ('driving', $1, now() - interval '2 days', now() - interval '2 days' + interval '45 minutes', 1, 'completed', 'manual')
        RETURNING id`,
       [ids.teacher],
     );
