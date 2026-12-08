@@ -92,7 +92,7 @@ den 7.12 kl. 23:59 og igen 8.12 på den mergede version, P = `verify-production.
 | Neo4j-grafdesign | Labels, `TEACHES`, `BOOKED` med properties, constraints, indexes | nosql-spec | ALTERNATIVES 1–3 | L, P |
 | Migration mellem databaser | `src/migrator` (extract/transform/load/validate) | transform.spec, nosql-migrate | ALTERNATIVES 5, ADR-033 | L, P |
 | Datavalidering | DTO'er (class-validator), constraints, migratorens 11 kontroller | e2e | DATABASE.md, ALTERNATIVES | L |
-| Backup og restore | `db-backup.sh`, `db-restore-test.sh`, backup før hver migration | verify-trin `backup`, `restore-test` | DEPLOYMENT.md | L; P: gendannelsestest på serveren 8.12 OK, backup i deployet og i serverkontrollen |
+| Backup og restore | `db-backup.sh`, `db-restore-test.sh`, backup før hver migration | verify-trin `backup`, `restore-test` | DEPLOYMENT.md | L; P: gendannelsestest på serveren 8.12 OK (to gange), backup i deployet og i serverkontrollen; daglig cron konfigureret, første automatiske kørsel ikke verificeret endnu |
 | Docker Compose (udvikling) | `infra/docker-compose.yml` | Hele `verify-db-exam.sh` | DATABASE.md, demo 00-README | L |
 | Produktion på Hetzner | `docker-compose.prod.yml`, Caddy, deploy-workflow | `verify-production.sh` | DEPLOYMENT.md | P (8.12: 30/30, portal, `SERVER CHECK COMPLETE`, `PRODUCTION VERIFIED`) |
 | Testdata ≥ 20 (≥ 100) rækker | Seed: alle tabeller med forretningsdata ≥ 100 rækker | seed i verify | DATABASE.md, PROJECT_STATUS | L; `evaluation_areas` har 5 rækker (referencedata) |
