@@ -62,7 +62,12 @@ Demo-adgangskoden har været synlig på et skærmbillede og skiftes før eksamen
 gamle afvises, og udskriver aldrig et password. `verify-production.sh` prøver også det gamle password mod produktionen,
 når `DEMO_PASSWORD_OLD` er sat, og forventer 401. Fremgangsmåden står i `DEPLOYMENT.md`, afsnit *Skift demo-adgangskode*.
 
-Begrænsning: et JWT udstedt før skiftet er gyldigt, til det udløber (højst 60 minutter, ADR-017).
+Begrænsning: et JWT udstedt før skiftet er gyldigt, til det udløber (højst 60 minutter, ADR-017). Ved releasen 8.12 blev
+`JWT_SECRET` derfor også skiftet; efter deployet blev et token fra før deployet afvist (401), og en skrivebeskyttet
+sammenligning af SHA-256 viste, at containeren bruger den nye værdi (MATCH).
+
+**Udført 2026-12-08:** produktionen fik det nye password før deployet, så den nye portal aldrig accepterede det gamle.
+Kontrol: gammelt password 401, nyt 200, og `verify-production.sh` bekræftede afvisningen af det gamle.
 
 ## Secrets i Git (kontrolleret 2026-12-08)
 

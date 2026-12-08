@@ -136,3 +136,31 @@ Forventet: `Demo users updated: 164`, `New password accepted: yes`, `Old passwor
 read -rs -p "Gammelt demo-password: " OLD; echo
 DEMO_PASSWORD_OLD="$OLD" bash scripts/verify-production.sh; unset OLD
 ```
+
+## Resultat af release 2026-12-08
+
+Commit 6bbe7c5, Actions-run 48065134258. Før deploy: backup og gendannelsestest på serveren (OK), demo-adgangskoden skiftet
+direkte i databasen (164 brugere, én transaktion, uden at statements kunne logges) og ny `JWT_SECRET` i `api.env`. Deployet
+tog sin egen backup før migrationerne (kopieret til Mac'en, SHA-256 kontrolleret) og kørte `TransmissionAndEvaluations` og
+`ProgressCountsLessons`. `verify-production.sh`: 30/30, portal, lukkede porte, `SERVER CHECK COMPLETE`, `PRODUCTION VERIFIED`.
+Et token udstedt før deployet blev afvist bagefter. Skrivebeskyttet kontrol: SHA-256 af `JWT_SECRET` i `api.env` og i den
+kørende container er ens (MATCH); `api.env` ændret 12:54:18 UTC, API-containeren oprettet 13:01:59 UTC.
+
+## Automatisk backup (konfigureret 2026-12-08)
+
+Status: **konfigureret og afprøvet manuelt; første automatiske kørsel er endnu ikke verificeret** (kontrollér
+`tail -3 /opt/campus-booking/backups/cron.log` dagen efter).
+
+To cron-linjer for brugeren `deploy` (mærket `# campus_booking_backup`, beskyttet mod overlap med `flock`):
+
+| Hvornår | Hvad |
+| --- | --- |
+| Dagligt kl. 03.15 | `db-backup.sh` med `BACKUP_KEEP_DAYS=14`: `pg_dump -Fc`, dumps ældre end 14 dage slettes |
+| Søndag kl. 04.00 | `scripts/db-restore-test.sh`: gendanner den nyeste backup i en midlertidig database og sammenligner rækkeantal |
+
+Manuel kørsel med samme miljø 2026-12-08 17:29 UTC: `campus_booking-20261208T172911Z.dump` (236 KB), `RESTORE TEST OK`
+med identiske rækkeantal (users 164/164, lessons 2374/2374, bookings 2133/2133, ai_student_summaries 185/185).
+
+`scripts/db-restore-test.sh` blev kopieret til `/opt/campus-booking/scripts/` 8.12 og opdateres ikke af deploy-workflowet.
+En kopi uden for serveren hentes manuelt til Mac'en med `scp`; betalte løsninger (Hetzner Backups, Storage Box) kræver
+ejerens godkendelse. MongoDB og Neo4j tages der ikke backup af: de bygges af migratoren ud fra PostgreSQL.
