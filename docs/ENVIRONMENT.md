@@ -60,7 +60,7 @@ udviklerens beslutninger og installation af `gh`. Ingen secrets eller nøgleindh
   den normalt.
 - **Projektspecifik Docker-context:** `DOCKER_CONTEXT=orbstack` sættes i projektets scripts (fx npm-scripts til
   `docker compose`), når Compose-filen oprettes Dag 2. `docker context use` (globalt) bruges ikke.
-- **CPU-arkitektur:** Mac'en er ARM64 (Apple M1), mens Hetzner CX23 er AMD64 (x86). Det er et deployment-emne,
+- **CPU-arkitektur:** Mac'en er ARM64 (Apple M1), mens Hetzner CPX22 er AMD64 (x86). Det er et deployment-emne,
   som håndteres i `docs/PLAN.md` (Deployment) senest Dag 2.
 - `brew install gh` kørte automatisk `brew cleanup`, som slettede gamle download-caches i `~/Library/Caches/Homebrew`.
   Det rører ikke installerede programmer.

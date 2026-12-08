@@ -1,7 +1,7 @@
 # DEPLOYMENT – produktion på Hetzner
 
 Produktionsmiljøet (projektbeskrivelsen: "cloud deployment of the whole system") kører API, PostgreSQL og evt. MongoDB og Neo4j
-med Docker Compose på én Hetzner CX23 (ADR-008, ADR-026). HTTPS kommer fra Caddy (ADR-034). Images bygges i GitHub Actions.
+med Docker Compose på én Hetzner CPX22 (ADR-008, ADR-026). HTTPS kommer fra Caddy (ADR-034). Images bygges i GitHub Actions.
 
 ```
 Internet ─443─> Caddy (Let's Encrypt) ─> api:3000 ─┬─> db:5432 (Postgres 18)
@@ -87,6 +87,52 @@ API. Postgres er den primære database. Viser `stats.sh` hukommelsespres, slås 
 ## Hvorfor selvhostet og ikke managed (DBaaS)
 
 Introduction-slides nævner managed services. Fravalgt af pris og læring (ADR-008): en managed Postgres koster mere end hele
-CX23-serveren, og her skal roller, backup og netværk konfigureres og forstås. Konsekvensen er, at vi selv står for
+CPX22-serveren, og her skal roller, backup og netværk konfigureres og forstås. Konsekvensen er, at vi selv står for
 opdateringer (`unattended-upgrades`, nye images), backup og overvågning. Med flere kunder ville en managed database med
 automatisk backup, point-in-time recovery og failover være det rigtige valg.
+
+## Release: rækkefølge, data og rollback (2026-12-08)
+
+**Data bevares:** databaserne ligger i navngivne volumes (`db-data`, `mongo-data`, `neo4j-data`, `caddy-data`).
+`deploy-on-server.sh` kører kun `up -d`, aldrig `down -v`, og et nyt image erstatter kun containeren, ikke volumet.
+
+**Rækkefølge i et deploy:** backup (`pg_dump`, kun hvis tabellerne findes) → pull af `api` og `web` → roller → migrationer
+som `campus_migrator` → roller igen → start. TypeORM kører de ventende migrationer i én transaktion, så en fejlet migration
+efterlader skemaet uændret, og `set -e` stopper deployet, mens den gamle version kører videre.
+
+Migrationer i denne release (rækkefølge efter tidsstempel, alle afprøvet op og ned mod PostgreSQL):
+`TransmissionAndEvaluations1796700000000` (gear, bookinglinks, vurderingsområder med trigger, evalueringer) og
+`ProgressCountsLessons1796800000000` (viewet tæller lektioner à 45 min).
+
+**Rollback:**
+
+1. *Kun kode* (fx en fejl i portalen): sæt `API_TAG` i `/opt/campus-booking/.env` til det forrige SHA og kør
+   `bash deploy-on-server.sh`. **Virker ikke alene efter denne release**: den gamle API-version opretter køretimer uden gear,
+   hvilket `CHK_lessons_transmission_driving_only` afviser.
+2. *Kode og skema*: rul migrationerne tilbage med
+   `docker compose -f docker-compose.prod.yml --env-file .env run --rm --no-deps -e DATABASE_MIGRATOR_USER -e DATABASE_MIGRATOR_PASSWORD api node node_modules/typeorm/cli.js migration:revert -d apps/api/dist/database/data-source.js`
+   (to gange, nyeste først) med det **nye** image, og sæt derefter `API_TAG` tilbage. Evalueringer oprettet efter deploy
+   går tabt.
+3. *Gendannelse*: den backup, deployet tog lige før migrationerne (`/opt/campus-booking/backups/`), gendannes med
+   `pg_restore --clean`. Alt efter backuppen går tabt; MongoDB og Neo4j genopbygges med migratoren.
+
+Med fiktive demodata er 3 den enkleste og sikreste vej. Før deploy: bekræft, at der er plads på disken (`df -h`), og tag
+gerne en ekstra backup og kopiér den til Mac'en (`rsync`).
+
+## Skift demo-adgangskode
+
+Passwords tastes skjult, skrives aldrig i en kommando, en log eller Git, og må ikke indeholde `'`. Databasen opdateres
+først; `.env` skrives først bagefter, så en fejl aldrig efterlader et password i `.env`, der ikke virker.
+
+**Lokalt:** `bash scripts/rotate-demo-password.sh`
+Forventet: `Demo users updated: 164`, `New password accepted: yes`, `Old password rejected: yes`.
+
+**På serveren** (efter deploy af den version, der indeholder scriptet; kræver ejerens godkendelse):
+`ssh -t deploy@65.108.144.218 'bash /opt/campus-booking/05-rotate-demo-password.sh'`
+
+**Kontrol bagefter** fra Mac'en (det gamle password skal give 401):
+
+```bash
+read -rs -p "Gammelt demo-password: " OLD; echo
+DEMO_PASSWORD_OLD="$OLD" bash scripts/verify-production.sh; unset OLD
+```

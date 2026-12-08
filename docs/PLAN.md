@@ -109,7 +109,7 @@ og to tynde klienter. Request-flow: **guard → pipe → controller → service 
 
 ## Deployment
 
-Hetzner CX23 (Ubuntu 24.04) · Docker Compose (nginx, web, api, postgres + volume) · Let's Encrypt ·
+Hetzner CPX22 (Ubuntu 24.04) · Docker Compose (Caddy, web, api, postgres + volumes) · Let's Encrypt via Caddy (ADR-034; oprindeligt planlagt med Nginx) ·
 GitHub Actions: lint → test → build → push til GHCR → SSH-deploy · UFW: kun 22/80/443 · DataGrip via SSH-tunnel.
 
 | Subdomæne | Indhold |
@@ -118,7 +118,7 @@ GitHub Actions: lint → test → build → push til GHCR → SSH-deploy · UFW:
 | `api.booking.<campus-domæne>` | NestJS API + Swagger på `/api/docs` |
 | `app.booking.<campus-domæne>` | Expo web-build af elev-appen |
 
-**CPU-arkitektur (åbent emne, Dag 2):** Lokalt kører vi ARM64 (Apple M1), på Hetzner CX23 AMD64.
+**CPU-arkitektur (åbent emne, Dag 2):** Lokalt kører vi ARM64 (Apple M1), på Hetzner CPX22 AMD64.
 Produktions-images bygges derfor i GitHub Actions til `linux/amd64` og aldrig på Mac'en. Native moduler som `bcrypt`
 installeres inde i image'et (`npm ci` i Dockerfile), og en lokal `node_modules` kopieres ikke ind (`.dockerignore`).
 Lokale images (ARM64) bruges kun til udvikling.
@@ -139,7 +139,7 @@ TestFlight: fravalgt indtil videre.
 | Dag | Fokus | Færdigt når | Skal kunne forklares |
 | --- | --- | --- | --- |
 | 1 | Krav, arkitektur, repo-skelet | Issues + milestones på GitHub; monorepo med apps/api, apps/web, apps/mobile, packages/shared; lint/format/typecheck; CI kører lint + test; ARCHITECTURE.md med C4 | Monorepo, NestJS-moduler, C4 |
-| 2 | Database + første deploy | Entities + første migration; seed; Compose lokalt; DataGrip lokalt; Hetzner-server, SSH-nøgler, UFW, Nginx, DNS, HTTPS; `/api/health` live via Actions | Normalisering, migrations vs synchronize, Docker-netværk, DNS |
+| 2 | Database + første deploy | Entities + første migration; seed; Compose lokalt; DataGrip lokalt; Hetzner-server, SSH-nøgler, UFW, reverse proxy (endte som Caddy, ADR-034), DNS, HTTPS; `/api/health` live via Actions | Normalisering, migrations vs synchronize, Docker-netværk, DNS |
 | 3 | Auth + RBAC | Login, bcrypt, JWT-strategi, RolesGuard, ejerskabstjek; e2e for 401/403 | Authentication vs authorization, JWT-indhold, token-lagring |
 | 4 | Bookingmotor | lessons + bookings endpoints; transaktion + lås + constraints; aflysningsfrist; Swagger; unit + samtidighedstest | Race condition, transaktion, isolation |
 | 5 | Web | Login, elever, lektioner, ugevisning, markér gennemført; deployet | Server vs client components, TanStack Query |

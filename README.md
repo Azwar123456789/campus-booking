@@ -30,6 +30,7 @@ Alle data i projektet er syntetiske. Der findes ingen rigtige elever i databasen
 | Produktion, backup og gendannelse | [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) |
 | DataGrip-demoer til eksamen | `docs/sql/demo/` |
 | Status og verifikationsresultater | [`PROJECT_STATUS.md`](PROJECT_STATUS.md) |
+| Eksamensguide: hvert emne med kode, demo og spørgsmål | [`docs/EXAM_GUIDE.md`](docs/EXAM_GUIDE.md) |
 
 ## Live
 
@@ -95,4 +96,5 @@ Lister er altid paginerede (`page`, `limit` ≤ 100, `hasMore`).
 ## Videre arbejde
 
 Produktvisionen og de prioriterede næste skridt (P1/P2) står i [`docs/PRODUCT_REQUIREMENTS.md`](docs/PRODUCT_REQUIREMENTS.md).
-Konventioner for kode og arbejdsgang: [`CLAUDE.md`](CLAUDE.md) og [`AGENTS.md`](AGENTS.md).
+Konventioner, arbejdsgang og kommandoer: [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md). Opsætning af AI-assistenter:
+[`CLAUDE.md`](CLAUDE.md) og [`AGENTS.md`](AGENTS.md).

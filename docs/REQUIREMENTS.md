@@ -3,6 +3,8 @@
 Kilde: **E** = eksamensbeskrivelsen "Eksamensprojekt – krav og format", **U** = undervisningsmaterialet, **P** = projektets egne krav.
 Status opdateres løbende: ☐ ikke startet · ◐ i gang · ☑ færdig og verificeret.
 
+> Tabellen gælder Full-stack-eksamen (18.12) og opdateres i den fase. Databaser 2 har sin egen checkliste nedenfor.
+
 | # | Krav | Kilde | Bevis i projektet | Dag | Status |
 | --- | --- | --- | --- | --- | --- |
 | R1 | Web i Next.js, mobil i React Native, backend i Nest.js | E | apps/web, apps/mobile, apps/api | 1-7 | ◐ |
@@ -66,4 +68,45 @@ Pensumhenvisninger står i `CURRICULUM.md`. Verifikation: `bash scripts/verify-d
 | DB24 | Synopsis 3–5 normalsider: kontekst, valg, refleksion | K | Afleveres 10/12 | ☐ |
 | DB25 | Projektet tilgængeligt i Git under eksamen | K | GitHub + tag `synopsis-2026-12-10` | ◐ |
 | DB26 | Mundtlig: 10 min oplæg + 15 min eksamination | K | Øves 11/12 | ☐ |
+
+## Afsluttende kontrol (2026-12-08)
+
+Kolonnerne skelner mellem **implementeret** (koden findes), **testet** (automatisk test i `npm run check` eller
+`verify-db-exam.sh`), **dokumenteret** og **verificeret** (kørt med grønt resultat: lokalt L = `verify-db-exam.sh` 16/16
+den 7.12 kl. 23:59, P = `verify-production.sh` 29/29 den 7.12). Ændringer efter 7.12 23:59 (pagination af elevlisten,
+demo-script 07, password-rotation) er typecheck-, lint- og SQL-afprøvet, men afventer den næste fulde kørsel.
+
+| Emne | Implementeret (hvor) | Testet | Dokumenteret | Verificeret |
+| --- | --- | --- | --- | --- |
+| ER-diagram, 3NF | 8 tabeller, 1 view (migrations) | `migration:check` | DATABASE.md (ER + normalisering) | L |
+| PK, FK, UNIQUE, CHECK, EXCLUDE | migrations, `CHK_*`, `EXCL_lessons_instructor_no_overlap` | database-constraints.e2e, evaluations.e2e | DATABASE.md | L, P |
+| Trigger | `TRG_evaluation_areas_fixed_wording` | evaluations.e2e | DATABASE.md, demo 07 | L |
+| Transaktioner, låse, faste låserækkefølger | `bookings.service.ts` (`book`), `lessons.service.ts` (`complete`, `cancel`) | bookings.e2e (inkl. samtidighed) | DATABASE.md, ADR-007/016 | L, P |
+| Isolationsniveauer, deadlocks | Demonstreret (READ COMMITTED i appen; REPEATABLE READ i migratoren) | demo 02–04 (manuel) | demo 00-README, CURRICULUM | Manuelt i DataGrip |
+| Dobbeltbooking | Lås elev → lektion, partial unique index, EXCLUDE for lærere, kapacitet 1 | bookings.e2e, nosql-spec (MongoDB, Neo4j) | DATABASE.md, ALTERNATIVES 2 | L, P |
+| Indexes, EXPLAIN ANALYZE | Indexes i migrations; perf-database 334.080 lektioner | `perf-analysis.sh` | PERFORMANCE.md | L (PG 16 og 18) |
+| Pagination | `hasMore`, `limit` ≤ 100 på alle lister | lessons.e2e, evaluations.e2e | README, DEVELOPMENT | L (elevlisten afventer) |
+| Password hashing | bcrypt cost 12 | auth.e2e | SECURITY.md | L, P |
+| SQL injection | Parametre overalt, DTO-validering, escaped ILIKE | Indirekte: privileges.e2e (app kan ikke køre DDL/DELETE), evaluations.e2e (`%` i søgning er bogstaveligt) | SECURITY.md | L |
+| Least privilege | 4 logins, app uden DELETE/DDL, readonly-migrator | privileges.e2e, demo 06 | DATABASE.md, ADR-028 | L, P |
+| MongoDB-dokumentdesign | Indlejrede bookinger, snapshot, `bookedCount`, indexes, custom role | nosql-spec | ALTERNATIVES 1–3 | L, P |
+| Neo4j-grafdesign | Labels, `TEACHES`, `BOOKED` med properties, constraints, indexes | nosql-spec | ALTERNATIVES 1–3 | L, P |
+| Migration mellem databaser | `src/migrator` (extract/transform/load/validate) | transform.spec, nosql-migrate | ALTERNATIVES 5, ADR-033 | L, P |
+| Datavalidering | DTO'er (class-validator), constraints, migratorens 11 kontroller | e2e | DATABASE.md, ALTERNATIVES | L |
+| Backup og restore | `db-backup.sh`, `db-restore-test.sh`, backup før hver migration | verify-trin `backup`, `restore-test` | DEPLOYMENT.md | L; på serveren efter næste deploy |
+| Docker Compose (udvikling) | `infra/docker-compose.yml` | Hele `verify-db-exam.sh` | DATABASE.md, demo 00-README | L |
+| Produktion på Hetzner | `docker-compose.prod.yml`, Caddy, deploy-workflow | `verify-production.sh` | DEPLOYMENT.md | P for API og databaser; portal og serverkontrol afventer (DB22) |
+| Testdata ≥ 20 (≥ 100) rækker | Seed: alle tabeller med forretningsdata ≥ 100 rækker | seed i verify | DATABASE.md, PROJECT_STATUS | L; `evaluation_areas` har 5 rækker (referencedata) |
+
+**Læringsmål (KEA-kataloget):** avancerede databasearkitekturer og migrationsstrategier (tre databaser, migrator,
+ALTERNATIVES), databaser i cloud-infrastruktur (Hetzner, Compose, Caddy, backup), dataintegritet, transaktioner,
+sikkerhed og performance (afsnittene ovenfor), vurdering og begrundelse af arkitekturen (ADR'er, ALTERNATIVES 4),
+dokumentation og kvalitetssikring (CI, verify-scripts, denne matrix).
+
+**Kun teori, ikke implementeret** (må ikke fremstilles som implementeret): CAP og BASE (perspektivering i ALTERNATIVES 4),
+replikering til flere noder og read replicas, sharding, Redis, point-in-time recovery, row level security, distribuerede
+transaktioner. MongoDB kører som replica set med én node (krævet for transaktioner), ikke for høj tilgængelighed.
+
+**Reelle mangler:** ingen ud over det, der afventer kørsel: DB22 (portal og serverkontrol i produktion), DB24 (synopsis),
+DB25 (tag ved aflevering), DB26 (mundtlig).
 

@@ -146,5 +146,5 @@ Hver tabel: hvad undervisningen lærer → hvor vi bruger det → hvor vi bevids
 | Pensum | Implementering | Afvigelse og begrundelse |
 | --- | --- | --- |
 | Docker Compose til udvikling | Postgres + (profil `nosql`) MongoDB og Neo4j | – |
-| Produktion i skyen | Hetzner CX23 med Docker Compose (ADR-008) | Managed services fravalgt: pris og læring; konsekvens: egen backup og patching |
+| Produktion i skyen | Hetzner CPX22 med Docker Compose (ADR-008) | Managed services fravalgt: pris og læring; konsekvens: egen backup og patching |
 | Replikering og sharding (INTRO s. 19) | Ikke brugt; skaleringsvej beskrevet | Én node er nok for én køreskole |
