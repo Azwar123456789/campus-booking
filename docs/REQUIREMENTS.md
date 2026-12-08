@@ -63,7 +63,7 @@ Pensumhenvisninger står i `CURRICULUM.md`. Verifikation: `bash scripts/verify-d
 | DB19 | Pagination, filtrering, sortering; ingen endpoints med ubegrænsede data | S | `GET /api/lessons`, `GET /api/admin/students` (pagineret og søgbar i databasen); kalenderen er begrænset til 14 dage. Elevens egne lister (bookinger, evalueringer) er afgrænset af én elevs forløb | ☑ |
 | DB20 | Integrationstests mod rigtig database, inkl. transaktioner | S | `apps/api/test` | ☑ |
 | DB21 | Udviklingsmiljø i Docker Compose | D, S | `infra/docker-compose.yml` | ☑ |
-| DB22 | Produktionsmiljø i skyen (web-app + database) | D, S | Hetzner: API + 3 databaser verificeret 7/12 (29/29). Bookingportal og DNS klar; sættes til ☑, når `verify-production.sh` er grøn efter deploy af `feat/p0-portal` | ◐ |
+| DB22 | Produktionsmiljø i skyen (web-app + database) | D, S | Hetzner CPX22: portal, API, PostgreSQL 18, MongoDB 7, Neo4j 5 bag Caddy/HTTPS. `verify-production.sh` 8.12 kl. 14.06: 30/30 API-tjek, portal, lukkede porte, `SERVER CHECK COMPLETE`, `PRODUCTION VERIFIED`; migrator 11/11; backup | ☑ |
 | DB23 | Backup og testet gendannelse | U (Security) | `scripts/db-backup.sh` | ☑ |
 | DB24 | Synopsis 3–5 normalsider: kontekst, valg, refleksion | K | Afleveres 10/12 | ☐ |
 | DB25 | Projektet tilgængeligt i Git under eksamen | K | GitHub + tag `synopsis-2026-12-10` | ◐ |
@@ -73,8 +73,7 @@ Pensumhenvisninger står i `CURRICULUM.md`. Verifikation: `bash scripts/verify-d
 
 Kolonnerne skelner mellem **implementeret** (koden findes), **testet** (automatisk test i `npm run check` eller
 `verify-db-exam.sh`), **dokumenteret** og **verificeret** (kørt med grønt resultat: lokalt L = `verify-db-exam.sh` 16/16
-den 7.12 kl. 23:59, P = `verify-production.sh` 29/29 den 7.12). Ændringer efter 7.12 23:59 (pagination af elevlisten,
-demo-script 07, password-rotation) er typecheck-, lint- og SQL-afprøvet, men afventer den næste fulde kørsel.
+den 7.12 kl. 23:59 og igen 8.12 på den mergede version, P = `verify-production.sh` den 8.12 kl. 14.06 på commit 6bbe7c5).
 
 | Emne | Implementeret (hvor) | Testet | Dokumenteret | Verificeret |
 | --- | --- | --- | --- | --- |
@@ -85,7 +84,7 @@ demo-script 07, password-rotation) er typecheck-, lint- og SQL-afprøvet, men af
 | Isolationsniveauer, deadlocks | Demonstreret (READ COMMITTED i appen; REPEATABLE READ i migratoren) | demo 02–04 (manuel) | demo 00-README, CURRICULUM | Manuelt i DataGrip |
 | Dobbeltbooking | Lås elev → lektion, partial unique index, EXCLUDE for lærere, kapacitet 1 | bookings.e2e, nosql-spec (MongoDB, Neo4j) | DATABASE.md, ALTERNATIVES 2 | L, P |
 | Indexes, EXPLAIN ANALYZE | Indexes i migrations; perf-database 334.080 lektioner | `perf-analysis.sh` | PERFORMANCE.md | L (PG 16 og 18) |
-| Pagination | `hasMore`, `limit` ≤ 100 på alle lister | lessons.e2e, evaluations.e2e | README, DEVELOPMENT | L (elevlisten afventer) |
+| Pagination | `hasMore`, `limit` ≤ 100 på alle lister | lessons.e2e, evaluations.e2e | README, DEVELOPMENT | L |
 | Password hashing | bcrypt cost 12 | auth.e2e | SECURITY.md | L, P |
 | SQL injection | Parametre overalt, DTO-validering, escaped ILIKE | Indirekte: privileges.e2e (app kan ikke køre DDL/DELETE), evaluations.e2e (`%` i søgning er bogstaveligt) | SECURITY.md | L |
 | Least privilege | 4 logins, app uden DELETE/DDL, readonly-migrator | privileges.e2e, demo 06 | DATABASE.md, ADR-028 | L, P |
@@ -93,9 +92,9 @@ demo-script 07, password-rotation) er typecheck-, lint- og SQL-afprøvet, men af
 | Neo4j-grafdesign | Labels, `TEACHES`, `BOOKED` med properties, constraints, indexes | nosql-spec | ALTERNATIVES 1–3 | L, P |
 | Migration mellem databaser | `src/migrator` (extract/transform/load/validate) | transform.spec, nosql-migrate | ALTERNATIVES 5, ADR-033 | L, P |
 | Datavalidering | DTO'er (class-validator), constraints, migratorens 11 kontroller | e2e | DATABASE.md, ALTERNATIVES | L |
-| Backup og restore | `db-backup.sh`, `db-restore-test.sh`, backup før hver migration | verify-trin `backup`, `restore-test` | DEPLOYMENT.md | L; på serveren efter næste deploy |
+| Backup og restore | `db-backup.sh`, `db-restore-test.sh`, backup før hver migration | verify-trin `backup`, `restore-test` | DEPLOYMENT.md | L; P: gendannelsestest på serveren 8.12 OK, backup i deployet og i serverkontrollen |
 | Docker Compose (udvikling) | `infra/docker-compose.yml` | Hele `verify-db-exam.sh` | DATABASE.md, demo 00-README | L |
-| Produktion på Hetzner | `docker-compose.prod.yml`, Caddy, deploy-workflow | `verify-production.sh` | DEPLOYMENT.md | P for API og databaser; portal og serverkontrol afventer (DB22) |
+| Produktion på Hetzner | `docker-compose.prod.yml`, Caddy, deploy-workflow | `verify-production.sh` | DEPLOYMENT.md | P (8.12: 30/30, portal, `SERVER CHECK COMPLETE`, `PRODUCTION VERIFIED`) |
 | Testdata ≥ 20 (≥ 100) rækker | Seed: alle tabeller med forretningsdata ≥ 100 rækker | seed i verify | DATABASE.md, PROJECT_STATUS | L; `evaluation_areas` har 5 rækker (referencedata) |
 
 **Læringsmål (KEA-kataloget):** avancerede databasearkitekturer og migrationsstrategier (tre databaser, migrator,
@@ -107,6 +106,5 @@ dokumentation og kvalitetssikring (CI, verify-scripts, denne matrix).
 replikering til flere noder og read replicas, sharding, Redis, point-in-time recovery, row level security, distribuerede
 transaktioner. MongoDB kører som replica set med én node (krævet for transaktioner), ikke for høj tilgængelighed.
 
-**Reelle mangler:** ingen ud over det, der afventer kørsel: DB22 (portal og serverkontrol i produktion), DB24 (synopsis),
-DB25 (tag ved aflevering), DB26 (mundtlig).
+**Reelle mangler:** ingen tekniske. Tilbage er DB24 (synopsis), DB25 (tag ved aflevering) og DB26 (mundtlig).
 

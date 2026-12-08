@@ -136,3 +136,20 @@ Forventet: `Demo users updated: 164`, `New password accepted: yes`, `Old passwor
 read -rs -p "Gammelt demo-password: " OLD; echo
 DEMO_PASSWORD_OLD="$OLD" bash scripts/verify-production.sh; unset OLD
 ```
+
+## Resultat af release 2026-12-08
+
+Commit 6bbe7c5, Actions-run 48065134258. Før deploy: backup og gendannelsestest på serveren (OK), demo-adgangskoden skiftet
+direkte i databasen (164 brugere, én transaktion, uden at statements kunne logges) og ny `JWT_SECRET` i `api.env`. Deployet
+tog sin egen backup før migrationerne (kopieret til Mac'en, SHA-256 kontrolleret) og kørte `TransmissionAndEvaluations` og
+`ProgressCountsLessons`. `verify-production.sh`: 30/30, portal, lukkede porte, `SERVER CHECK COMPLETE`, `PRODUCTION VERIFIED`.
+Et token udstedt før deployet blev afvist bagefter, så API'et bruger den nye `JWT_SECRET`.
+
+## Automatisk backup (planlagt efter release)
+
+To cron-linjer for brugeren `deploy`: dagligt kl. 03.15 `db-backup.sh` med `BACKUP_KEEP_DAYS=14` (scriptet sletter ældre
+dumps), og søndag kl. 04.00 `scripts/db-restore-test.sh` (kopieret til `/opt/campus-booking/scripts/` 8.12; den kopieres ikke
+af deploy-workflowet). Output i `backups/cron.log`. En kopi uden for serveren hentes manuelt til Mac'en med `scp`; betalte
+løsninger (Hetzner Backups, Storage Box) kræver ejerens godkendelse. MongoDB og Neo4j tages der ikke backup af: de bygges af
+migratoren ud fra PostgreSQL.
+
