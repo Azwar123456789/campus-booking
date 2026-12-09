@@ -1,9 +1,12 @@
 import type { Instructor, MyBooking } from '@campus-booking/shared';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { SectionList, StyleSheet, Text, View } from 'react-native';
 import { BookingCard } from '@/components/booking-card';
+import { Button } from '@/components/button';
 import { Notice } from '@/components/notice';
 import { EmptyState, ErrorState, Loading } from '@/components/screen-state';
+import { screenContent, scrollProps } from '@/constants/layout';
 import { colors, spacing } from '@/constants/theme';
 import { api, errorText } from '@/lib/api';
 import { useApi, useNowOnFocus } from '@/lib/use-api';
@@ -29,6 +32,9 @@ export default function MyBookingsScreen() {
     // Reload either way: after an error the list may also have changed (e.g. the time was cancelled).
     await bookings.reload();
   }
+
+  // The Tider tab's first screen ("/"): free times, ready to book another lesson.
+  const findTime = () => router.navigate('/');
 
   if (bookings.state.status === 'loading') return <Loading />;
   if (bookings.state.status === 'error')
@@ -58,6 +64,7 @@ export default function MyBookingsScreen() {
 
   return (
     <SectionList
+      {...scrollProps}
       style={styles.list}
       contentContainerStyle={styles.content}
       sections={sections}
@@ -66,11 +73,16 @@ export default function MyBookingsScreen() {
       refreshing={bookings.refreshing}
       onRefresh={bookings.refresh}
       ListHeaderComponent={
-        message ? (
-          <View style={styles.message}>
-            <Notice kind={message.kind} text={message.text} />
-          </View>
-        ) : undefined
+        <View style={styles.header}>
+          {message && <Notice kind={message.kind} text={message.text} />}
+          {sections.length > 0 && (
+            <Button
+              title="Book en ny tid"
+              variant="secondary"
+              onPress={findTime}
+            />
+          )}
+        </View>
       }
       renderSectionHeader={({ section }) => (
         <Text style={styles.sectionTitle}>{section.title}</Text>
@@ -86,7 +98,8 @@ export default function MyBookingsScreen() {
       ListEmptyComponent={
         <EmptyState
           title="Ingen bookinger endnu"
-          text="Find en ledig tid under Tider."
+          text="Find en ledig køretime, og book den på et øjeblik."
+          action={{ label: 'Se ledige tider', onPress: findTime }}
         />
       }
     />
@@ -95,8 +108,9 @@ export default function MyBookingsScreen() {
 
 const styles = StyleSheet.create({
   list: { backgroundColor: colors.surface },
-  content: { padding: spacing.md, flexGrow: 1 },
-  message: { marginBottom: spacing.md },
+  // The cards have their own bottom margin, so the list needs no gap.
+  content: { ...screenContent, gap: 0 },
+  header: { gap: spacing.sm, marginBottom: spacing.sm },
   sectionTitle: {
     color: colors.text,
     fontSize: 17,

@@ -1,25 +1,70 @@
+import { SymbolView } from 'expo-symbols';
 import { Tabs } from 'expo-router/js-tabs';
-import { LogoutButton } from '@/components/logout-button';
+import type { ComponentProps } from 'react';
+import type { ColorValue } from 'react-native';
 import { colors } from '@/constants/theme';
+import { headerOptions } from '@/constants/layout';
+
+type SymbolName = ComponentProps<typeof SymbolView>['name'];
+
+/** Tab icon: SF Symbol on iPhone, Material Symbol on Android and web (expo-symbols). */
+function tabIcon(name: SymbolName) {
+  function TabIcon({ color, size }: { color: ColorValue; size: number }) {
+    return <SymbolView name={name} tintColor={color} size={size} />;
+  }
+  return TabIcon;
+}
+
+// Created once, outside the layout, so the icons are not new components on every render.
+const TiderIcon = tabIcon({
+  ios: 'car.fill',
+  android: 'directions_car',
+  web: 'directions_car',
+});
+const BookingsIcon = tabIcon({
+  ios: 'calendar',
+  android: 'event',
+  web: 'event',
+});
+const ProgressIcon = tabIcon({
+  ios: 'chart.bar.fill',
+  android: 'bar_chart',
+  web: 'bar_chart',
+});
 
 /** Tab Navigator: the student's three areas. */
 export default function TabsLayout() {
   return (
     <Tabs
       screenOptions={{
+        ...headerOptions,
         tabBarActiveTintColor: colors.brand,
         tabBarInactiveTintColor: colors.muted,
-        headerTintColor: colors.brand,
-        headerRight: () => <LogoutButton />,
       }}
     >
       {/* The Tider tab holds its own Stack, which draws the header: no second header here. */}
       <Tabs.Screen
         name="(tider)"
-        options={{ title: 'Tider', headerShown: false }}
+        options={{
+          title: 'Tider',
+          headerShown: false,
+          tabBarIcon: TiderIcon,
+        }}
       />
-      <Tabs.Screen name="bookinger" options={{ title: 'Mine bookinger' }} />
-      <Tabs.Screen name="fremskridt" options={{ title: 'Fremskridt' }} />
+      <Tabs.Screen
+        name="bookinger"
+        options={{
+          title: 'Mine bookinger',
+          tabBarIcon: BookingsIcon,
+        }}
+      />
+      <Tabs.Screen
+        name="fremskridt"
+        options={{
+          title: 'Fremskridt',
+          tabBarIcon: ProgressIcon,
+        }}
+      />
     </Tabs>
   );
 }

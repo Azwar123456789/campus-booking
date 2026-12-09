@@ -6,8 +6,10 @@ import {
   Text,
   View,
 } from 'react-native';
+import { Button } from '@/components/button';
 import { ProgressBar } from '@/components/progress-bar';
 import { ErrorState, Loading } from '@/components/screen-state';
+import { screenContent, scrollProps } from '@/constants/layout';
 import { colors, spacing } from '@/constants/theme';
 import { useSession } from '@/lib/session';
 import { useApi } from '@/lib/use-api';
@@ -17,7 +19,7 @@ import { useApi } from '@/lib/use-api';
  * (the student_progress view), so the app only shows it.
  */
 export default function ProgressScreen() {
-  const { session } = useSession();
+  const { session, signOut } = useSession();
   const userId = session?.user.id ?? '';
   const progress = useApi<Progress>(`/students/${userId}/progress`);
 
@@ -30,6 +32,7 @@ export default function ProgressScreen() {
   const p = progress.state.data;
   return (
     <ScrollView
+      {...scrollProps}
       style={styles.screen}
       contentContainerStyle={styles.content}
       refreshControl={
@@ -59,6 +62,17 @@ export default function ProgressScreen() {
         <Fact label="Kommende aftaler" value={String(p.upcoming)} />
         <Fact label="Udeblivelser" value={String(p.noShows)} />
       </View>
+      {/* Log out lives here, not in the header: one clear place, away from the status bar and the
+          development tools that Expo Go draws in the top corner. */}
+      <View style={styles.card}>
+        <Text style={styles.cardTitle}>Konto</Text>
+        <Text style={styles.account}>
+          {session?.user.firstName} {session?.user.lastName}
+          {'\n'}
+          {session?.user.email}
+        </Text>
+        <Button title="Log ud" variant="secondary" onPress={() => signOut()} />
+      </View>
     </ScrollView>
   );
 }
@@ -74,7 +88,7 @@ function Fact({ label, value }: { label: string; value: string }) {
 
 const styles = StyleSheet.create({
   screen: { backgroundColor: colors.surface },
-  content: { padding: spacing.md, gap: spacing.md },
+  content: screenContent,
   title: { color: colors.text, fontSize: 26, fontWeight: '800' },
   card: {
     backgroundColor: colors.card,
@@ -85,6 +99,8 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   note: { color: colors.muted, fontSize: 13 },
+  cardTitle: { color: colors.text, fontSize: 17, fontWeight: '700' },
+  account: { color: colors.muted, fontSize: 15, lineHeight: 22 },
   fact: { flexDirection: 'row', justifyContent: 'space-between' },
   factLabel: { color: colors.muted, fontSize: 15 },
   factValue: { color: colors.text, fontSize: 15, fontWeight: '700' },
