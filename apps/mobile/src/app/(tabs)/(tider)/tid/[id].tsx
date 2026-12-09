@@ -1,31 +1,116 @@
-import { dayLabel, gearLabel, time } from '@campus-booking/shared';
-import { useLocalSearchParams } from 'expo-router';
+import {
+  DEFAULT_CANCELLATION_HOURS,
+  dayLabel,
+  gearLabel,
+  lessonUnits,
+  minutes,
+  time,
+} from '@campus-booking/shared';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Button } from '@/components/button';
+import { Notice } from '@/components/notice';
 import { colors, spacing } from '@/constants/theme';
+import { api, ApiError, errorText } from '@/lib/api';
 
 type Params = {
   id: string;
   startsAt: string;
   endsAt: string;
   instructor: string;
-  transmission: string;
+  location: string;
+  gear: 'manual' | 'automatic';
 };
 
-/** Details of one free time, read from the route parameters. Booking is added in the next stage. */
-export default function LessonDetailsScreen() {
-  const { startsAt, endsAt, instructor, transmission } =
-    useLocalSearchParams<Params>();
+type Result =
+  { kind: 'booked' } | { kind: 'error'; text: string; gone: boolean };
 
+/**
+ * Booking details and confirmation. The screen itself is the confirmation step: nothing is booked
+ * until the student presses "Bekræft booking". The API checks every rule again inside a transaction.
+ */
+export default function BookLessonScreen() {
+  const { id, startsAt, endsAt, instructor, location, gear } =
+    useLocalSearchParams<Params>();
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<Result | null>(null);
+
+  async function book() {
+    setBusy(true);
+    setResult(null);
+    try {
+      // The chosen gear is sent along: a slot offering both needs it, and it is stored on the booking.
+      await api(`/lessons/${id}/bookings`, {
+        method: 'POST',
+        body: { transmission: gear },
+      });
+      setResult({ kind: 'booked' });
+    } catch (e) {
+      // 409: someone else was faster, or a booking rule refused it. 404: the time no longer exists.
+      const gone =
+        e instanceof ApiError && (e.status === 404 || e.code === 'LESSON_FULL');
+      setResult({ kind: 'error', text: errorText(e), gone });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const length = minutes(startsAt, endsAt);
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <Text style={styles.title}>Køretime</Text>
+      <Text style={styles.title}>Book køretime</Text>
       <View style={styles.card}>
         <Row label="Dato" value={dayLabel(startsAt)} />
         <Row label="Tid" value={`${time(startsAt)}–${time(endsAt)}`} />
+        <Row
+          label="Varighed"
+          value={`${length} min (${lessonUnits(startsAt, endsAt)} lektioner)`}
+        />
         <Row label="Kørelærer" value={instructor} />
-        <Row label="Gear" value={gearLabel(transmission || null)} last />
+        <Row label="Gear" value={gearLabel(gear)} last={!location} />
+        {!!location && <Row label="Mødested" value={location} last />}
       </View>
-      <Text style={styles.note}>Booking af tiden kommer i næste etape.</Text>
+
+      {result?.kind === 'booked' ? (
+        <>
+          <Notice
+            kind="ok"
+            text={`Tiden er booket: ${dayLabel(startsAt)} kl. ${time(startsAt)} med ${instructor}.`}
+          />
+          <Button
+            title="Se mine bookinger"
+            onPress={() => {
+              // Close the details screen first, so the Tider tab shows the list next time.
+              router.back();
+              router.navigate('/bookinger');
+            }}
+          />
+          <Button
+            title="Book en tid mere"
+            variant="secondary"
+            onPress={() => router.back()}
+          />
+        </>
+      ) : (
+        <>
+          <Text style={styles.note}>
+            Du kan afbestille gratis indtil {DEFAULT_CANCELLATION_HOURS} timer
+            før start.
+          </Text>
+          {result?.kind === 'error' && (
+            <Notice kind="error" text={result.text} />
+          )}
+          {result?.kind === 'error' && result.gone ? (
+            <Button
+              title="Tilbage til ledige tider"
+              onPress={() => router.back()}
+            />
+          ) : (
+            <Button title="Bekræft booking" onPress={book} busy={busy} />
+          )}
+        </>
+      )}
     </ScrollView>
   );
 }
@@ -72,7 +157,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     flexShrink: 1,
     textAlign: 'right',
-    textTransform: 'capitalize',
   },
   note: { color: colors.muted, textAlign: 'center' },
 });
