@@ -26,6 +26,7 @@ export function LessonCard({ lesson, onPress }: Props) {
           {instructor.firstName} {instructor.lastName} ·{' '}
           {gearLabel(lesson.transmission)}
         </Text>
+        {lesson.location && <Text style={styles.meta}>{lesson.location}</Text>}
       </View>
       <Text style={styles.chevron}>›</Text>
     </Pressable>
