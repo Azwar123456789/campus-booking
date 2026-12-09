@@ -474,3 +474,13 @@ Android-APK) afgøres i en senere etape.
   bookingkortet. `Alert.alert` er fravalgt, fordi den ikke virker i web-buildet.
 - **Forretningsregler bliver i API'et:** appen viser fristen for afbestilling og elevens bookingtider ud fra de fælles
   funktioner i `@campus-booking/shared`, men API'et afgør altid og svarer med en fejlkode, som appen oversætter.
+
+**Tilføjelse, etape 3 (2026-12-09):**
+- **Årsag til skjult indhold på iPhone:** på iOS 26 tegner Expo Routers native Stack en gennemsigtig "Liquid Glass"-header,
+  når ingen baggrund er sat, og skærmens indhold starter under den. Fanernes JavaScript-header er uigennemsigtig, derfor
+  virkede Fremskridt. Løsning uden hardcodede afstande: fælles `headerOptions` med baggrundsfarve til både Tabs og Stack
+  (ens header overalt) og `contentInsetAdjustmentBehavior="automatic"` på alle scroll-lister, så iOS selv lægger plads til
+  header og safe area (`src/constants/layout.ts`).
+- **Ikoner:** `expo-symbols`, som allerede var installeret: SF Symbols på iPhone, Material Symbols på Android og web.
+- **Log ud** ligger på Fremskridt i stedet for i headeren. Tandhjulet øverst til højre er Expo Gos udviklerværktøj og
+  findes ikke i appen eller i et rigtigt build.

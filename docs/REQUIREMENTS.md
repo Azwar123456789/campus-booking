@@ -70,7 +70,7 @@ Aflevering: GitHub-link i Wiseflow 18.12.2026; der må pushes frem til eksamen.
 | P4 | Kun syntetiske data | Seed | ☑ |
 | P5 | Mobil P0: login/logout, ledige tider, filter (kørelærer, gear), detaljer og booking, mine bookinger, afbestilling, fremskridt, loading/error/empty, udløbet login | `apps/mobile` | ◐ implementeret i etape 1–2; etape 2 afprøves på Mac og iPhone |
 | P6 | Mobil P1: teorihold, vurderinger, design | – | ☐ hvis tid |
-| P7 | Mobil UI-rettelser (etape 3), fundet på iPhone 9.12: tandhjulsikonet overlapper "Log ud"; bookingdetaljerne vises ikke fra toppen; bundmenuen mangler ikoner; generel mobiltilpasning | `apps/mobile` | ☐ etape 3 |
+| P7 | Mobil UI-rettelser (etape 3), fundet på iPhone 9.12: tandhjulsikonet overlapper "Log ud"; bookingdetaljerne vises ikke fra toppen; bundmenuen mangler ikoner; generel mobiltilpasning | `apps/mobile` | ◐ rettet 9.12 (fælles header og scroll-insets, ikoner, Log ud på Fremskridt); afprøves på iPhone. Tandhjulet er Expo Gos udviklerknap, ikke appens |
 
 **Fravalgt:** realtime med WebSocket (kræves ikke; mere kompleksitet end værdi), offentlig signup og e-mailbekræftelse
 (køreskolen opretter eleverne), TanStack Query og Redux (intet konkret behov, ADR-037).
