@@ -81,6 +81,15 @@ export class EnvironmentVariables {
   @MinLength(32)
   JWT_SECRET!: string;
 
+  /**
+   * Browser origins allowed to call the API from another address, comma-separated (ADR-037). Only for
+   * the mobile app's web build in development, e.g. http://localhost:8081. Unset = no CORS headers, as
+   * in production, where the portal calls the API on its own address and the native app needs no CORS.
+   */
+  @IsOptional()
+  @IsString()
+  CORS_ORIGINS?: string;
+
   /** Provisional booking rules (ADR-018). */
   @IsInt()
   @Min(0)
