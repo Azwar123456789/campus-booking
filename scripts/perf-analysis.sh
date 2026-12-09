@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Rebuilds the performance database (campus_booking_perf, ~330,000 lessons of 90 minutes) on the local
 # PostgreSQL 18 and runs the EXPLAIN ANALYZE analysis from docs/PERFORMANCE.md several times:
-#   1. one cold run right after the data is loaded (as in a freshly restored database),
+#   1. one first run right after the data is loaded, before VACUUM ("cold": no visibility map yet,
+#      but the pages are still in memory from the load, so not a cold cache),
 #   2. VACUUM (ANALYZE), one discarded warm-up run, then PERF_RUNS warm runs (default 5).
 # Output in .verify/perf/: environment, facts, all plans, times.tsv and summary.md (min/median/max).
 # Never touches the demo database or production: it only drops and creates campus_booking_perf.
@@ -55,7 +56,7 @@ run() { # $1 = phase (cold, warmup, warm), $2 = run number
   PSQL -U "$DATABASE_MIGRATOR_USER" -d campus_booking_perf < docs/sql/perf/03-experiments.sql > "$OUT/$1-$2-experiments.txt"
   if [ "$1" != warmup ]; then
     cat "$OUT/$1-$2-explain.txt" "$OUT/$1-$2-experiments.txt" |
-      awk -v phase="$1" -v run="$2" -f scripts/perf/parse.awk >> "$OUT/times.tsv"
+      LC_ALL=C awk -v phase="$1" -v run="$2" -f scripts/perf/parse.awk >> "$OUT/times.tsv"
   fi
 }
 
@@ -64,7 +65,7 @@ PSQL -U "$DATABASE_MIGRATOR_USER" -d campus_booking_perf -c "VACUUM (ANALYZE) us
 run warmup 1
 for i in $(seq 1 "$RUNS"); do run warm "$i"; done
 
-awk -f scripts/perf/summary.awk "$OUT/times.tsv" > "$OUT/summary.md"
+LC_ALL=C awk -f scripts/perf/summary.awk "$OUT/times.tsv" > "$OUT/summary.md"
 cat "$OUT/environment.txt"
 cat "$OUT/summary.md"
 echo "Plans: $OUT/cold-1-*.txt (cold) and $OUT/warm-1-*.txt (warm). Facts: $OUT/facts.txt"
