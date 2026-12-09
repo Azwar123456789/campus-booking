@@ -1,0 +1,38 @@
+/**
+ * Danish date and time formatting, shared by the web portal and the mobile app. All times are shown
+ * in Danish time, whatever time zone the device or server is in.
+ */
+const TZ = 'Europe/Copenhagen';
+
+/** "onsdag 17. december" */
+export const dayLabel = (iso: string): string =>
+  new Date(iso).toLocaleDateString('da-DK', {
+    timeZone: TZ,
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
+
+/** "09.00" */
+export const time = (iso: string): string =>
+  new Date(iso).toLocaleTimeString('da-DK', {
+    timeZone: TZ,
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+
+export const dateTime = (iso: string): string =>
+  `${dayLabel(iso)} kl. ${time(iso)}`;
+
+/** "2026-12-17": the Danish calendar day, for grouping. */
+export const dayKey = (iso: string): string =>
+  new Date(iso).toLocaleDateString('sv-SE', { timeZone: TZ });
+
+export const gearLabel = (t: string | null): string =>
+  t === 'automatic'
+    ? 'Automatgear'
+    : t === 'manual'
+      ? 'Manuelt gear'
+      : t === 'both'
+        ? 'Manuelt og automatgear'
+        : '';

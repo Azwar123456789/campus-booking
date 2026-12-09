@@ -1,32 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import {
+  API_ERROR_MESSAGES,
+  fallbackErrorMessage,
+} from '@campus-booking/shared';
 import { clearSession, readSession } from './session';
-
-/** Danish texts for the API's machine-readable error codes (BookingErrorCode). */
-const MESSAGES: Record<string, string> = {
-  LESSON_FULL: 'Tiden er desværre lige blevet booket af en anden.',
-  ALREADY_BOOKED: 'Du har allerede booket denne tid.',
-  STUDENT_OVERLAP: 'Du har allerede en anden lektion på det tidspunkt.',
-  MAX_ACTIVE_DRIVING: 'Du har nået det maksimale antal kommende køretimer.',
-  CANCELLATION_TOO_LATE:
-    'Fristen for afbestilling er overskredet. Kontakt køreskolen.',
-  LESSON_IN_PAST: 'Tiden er allerede startet.',
-  LESSON_NOT_BOOKABLE: 'Tiden kan ikke længere bookes.',
-  NOT_CANCELLABLE: 'Bookingen kan ikke afbestilles.',
-  INSTRUCTOR_OVERLAP: 'Du har allerede en lektion i det tidsrum.',
-  INVALID_LESSON: 'Tjek tidspunkt, varighed og geartype.',
-  LESSON_NOT_COMPLETABLE: 'Lektionen kan først afsluttes, når den er startet.',
-  LESSON_NOT_CANCELLABLE: 'Lektionen kan ikke aflyses.',
-  EVALUATION_NOT_ALLOWED: 'Kun gennemførte køretimer kan evalueres.',
-  INVALID_EVALUATION: 'Giv en smiley for hvert vurderingsområde.',
-  AREA_CODE_TAKEN: 'Der findes allerede et område med den kode.',
-  NOT_YOUR_LESSON: 'Det er ikke din lektion.',
-  OUTSIDE_STUDENT_HOURS:
-    'Elever kan selv booke køretider med start fra kl. 08.00 til 17.00.',
-  GEAR_REQUIRED: 'Vælg manuelt eller automatisk gear.',
-  GEAR_NOT_OFFERED: 'Tiden tilbydes ikke med den geartype.',
-};
 
 export class ApiError extends Error {
   constructor(
@@ -62,13 +41,11 @@ export async function api<T>(
       message?: string | string[];
     };
     const code = typeof body.error === 'string' ? body.error : null;
-    const fallback =
-      res.status === 401
-        ? 'Forkert e-mail eller adgangskode.'
-        : res.status === 403
-          ? 'Du har ikke adgang til dette.'
-          : 'Noget gik galt. Prøv igen.';
-    throw new ApiError(res.status, code, (code && MESSAGES[code]) || fallback);
+    throw new ApiError(
+      res.status,
+      code,
+      (code && API_ERROR_MESSAGES[code]) || fallbackErrorMessage(res.status),
+    );
   }
   return data as T;
 }
