@@ -31,8 +31,13 @@ const ProgressIcon = tabIcon({
   android: 'bar_chart',
   web: 'bar_chart',
 });
+const ProfileIcon = tabIcon({
+  ios: 'person.crop.circle',
+  android: 'account_circle',
+  web: 'account_circle',
+});
 
-/** Tab Navigator: the student's three areas. */
+/** Tab Navigator: the student's four areas. */
 export default function TabsLayout() {
   return (
     <Tabs
@@ -64,6 +69,10 @@ export default function TabsLayout() {
           title: 'Fremskridt',
           tabBarIcon: ProgressIcon,
         }}
+      />
+      <Tabs.Screen
+        name="profil"
+        options={{ title: 'Profil', tabBarIcon: ProfileIcon }}
       />
     </Tabs>
   );
