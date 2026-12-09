@@ -1,6 +1,107 @@
-import { EmptyState } from '@/components/screen-state';
+import type { Instructor, MyBooking } from '@campus-booking/shared';
+import { useState } from 'react';
+import { SectionList, StyleSheet, Text, View } from 'react-native';
+import { BookingCard } from '@/components/booking-card';
+import { Notice } from '@/components/notice';
+import { EmptyState, ErrorState, Loading } from '@/components/screen-state';
+import { colors, spacing } from '@/constants/theme';
+import { api, errorText } from '@/lib/api';
+import { useApi, useNowOnFocus } from '@/lib/use-api';
 
-/** Placeholder until stage 2 (GET /bookings and cancellation). */
+/** The student's own bookings: upcoming ones can be cancelled, earlier ones show their status. */
 export default function MyBookingsScreen() {
-  return <EmptyState title="Mine bookinger" text="Kommer i næste etape." />;
+  const bookings = useApi<MyBooking[]>('/bookings');
+  const instructors = useApi<Instructor[]>('/instructors');
+  const now = useNowOnFocus();
+  const [message, setMessage] = useState<{
+    kind: 'ok' | 'error';
+    text: string;
+  } | null>(null);
+
+  async function cancel(booking: MyBooking) {
+    try {
+      // Not DELETE: the booking is kept with status 'cancelled', so history and progress stay right.
+      await api(`/bookings/${booking.id}/cancellation`, { method: 'POST' });
+      setMessage({ kind: 'ok', text: 'Bookingen er afbestilt.' });
+    } catch (e) {
+      setMessage({ kind: 'error', text: errorText(e) });
+    }
+    // Reload either way: after an error the list may also have changed (e.g. the time was cancelled).
+    await bookings.reload();
+  }
+
+  if (bookings.state.status === 'loading') return <Loading />;
+  if (bookings.state.status === 'error')
+    return (
+      <ErrorState message={bookings.state.message} onRetry={bookings.retry} />
+    );
+
+  const nameOf = (id: string) => {
+    if (instructors.state.status !== 'ready') return '';
+    const i = instructors.state.data.find((x) => x.id === id);
+    return i ? `${i.firstName} ${i.lastName}` : '';
+  };
+  const all = bookings.state.data;
+  const upcoming = all
+    .filter(
+      (b) =>
+        b.status === 'booked' && new Date(b.lesson.startsAt).getTime() > now,
+    )
+    .sort((a, b) => a.lesson.startsAt.localeCompare(b.lesson.startsAt));
+  const earlier = all
+    .filter((b) => !upcoming.includes(b))
+    .sort((a, b) => b.lesson.startsAt.localeCompare(a.lesson.startsAt));
+  const sections = [
+    { title: 'Kommende', data: upcoming, upcoming: true },
+    { title: 'Tidligere', data: earlier, upcoming: false },
+  ].filter((s) => s.data.length > 0);
+
+  return (
+    <SectionList
+      style={styles.list}
+      contentContainerStyle={styles.content}
+      sections={sections}
+      keyExtractor={(b) => b.id}
+      stickySectionHeadersEnabled={false}
+      refreshing={bookings.refreshing}
+      onRefresh={bookings.refresh}
+      ListHeaderComponent={
+        message ? (
+          <View style={styles.message}>
+            <Notice kind={message.kind} text={message.text} />
+          </View>
+        ) : undefined
+      }
+      renderSectionHeader={({ section }) => (
+        <Text style={styles.sectionTitle}>{section.title}</Text>
+      )}
+      renderItem={({ item, section }) => (
+        <BookingCard
+          booking={item}
+          instructorName={nameOf(item.lesson.instructorId)}
+          now={now}
+          onCancel={section.upcoming ? cancel : undefined}
+        />
+      )}
+      ListEmptyComponent={
+        <EmptyState
+          title="Ingen bookinger endnu"
+          text="Find en ledig tid under Tider."
+        />
+      }
+    />
+  );
 }
+
+const styles = StyleSheet.create({
+  list: { backgroundColor: colors.surface },
+  content: { padding: spacing.md, flexGrow: 1 },
+  message: { marginBottom: spacing.md },
+  sectionTitle: {
+    color: colors.text,
+    fontSize: 17,
+    fontWeight: '700',
+    marginTop: spacing.sm,
+    marginBottom: spacing.sm,
+  },
+});
