@@ -25,7 +25,7 @@ Beslutninger og deres begrundelser står i [`DECISIONS.md`](DECISIONS.md); produ
 
 ## Arbejdsgang
 
-1. Én opgave pr. branch: `feat/…`, `fix/…`, `docs/…`, `chore/…`. Full-stack-arbejdet sker på branchen `fullstack` og
+1. Én opgave pr. branch: `feat/…`, `fix/…`, `docs/…`, `chore/…`. Full-stack-arbejdet sker på branchen `feat/fullstack-ai` og
    feature branches fra den; den færdige Databaser 2-version på `main` røres ikke.
 2. Små commits med korte Conventional Commits på engelsk, fx `feat(bookings): prevent double booking`. Ingen
    AI-attributionslinjer i commits; AI-assistancen dokumenteres i `AI_COLLABORATION.md`.

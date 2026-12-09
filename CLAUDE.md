@@ -21,8 +21,8 @@ Instruktioner til AI-kodeassistenter i dette repo. Den fælles udviklingsguide, 
 **Beskyttelse af Databaser 2**
 - Den færdige Databaser 2-version bevares: `main` og tagget `synopsis-2026-12-10` (sættes ved aflevering) må ikke
   ændres af Full-stack-arbejdet.
-- Full-stack med AI udvikles på en separat branch (`fullstack`, oprettet fra `main`), med feature branches herfra og
-  PR'er mod `fullstack`.
+- Full-stack med AI udvikles på en separat branch (`feat/fullstack-ai`, oprettet fra `main`), med feature branches herfra og
+  PR'er mod `feat/fullstack-ai`.
 - Produktionsmiljøet på Hetzner ændres kun med udviklerens udtrykkelige godkendelse, også ved deploy, `.env`, cron og
   databaser.
 
