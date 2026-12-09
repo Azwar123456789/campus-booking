@@ -1,0 +1,24 @@
+info:
+  name: 04 Ledige køretider (manuelt gear)
+  type: http
+  seq: 4
+http:
+  method: get
+  url: '{{baseUrl}}/lessons?type=driving&onlyAvailable=true&transmission=manual&limit=20'
+  auth:
+    type: bearer
+    token: '{{token}}'
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        // The first free lesson that starts more than 24 hours from now, so 08 can cancel it.
+        const later = Date.now() + 25 * 60 * 60 * 1000;
+        const lesson = res.body.items.find((l) => new Date(l.startsAt).getTime() > later);
+        if (lesson) bru.setVar("lessonId", lesson.id);
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: '200'
+    - expression: res.body.items
+      operator: isArray

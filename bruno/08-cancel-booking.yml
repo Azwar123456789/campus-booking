@@ -1,0 +1,18 @@
+info:
+  name: 08 Afbestil booking
+  type: http
+  seq: 8
+http:
+  method: post
+  url: '{{baseUrl}}/bookings/{{bookingId}}/cancellation'
+  auth:
+    type: bearer
+    token: '{{token}}'
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: '200'
+    - expression: res.body.status
+      operator: eq
+      value: cancelled

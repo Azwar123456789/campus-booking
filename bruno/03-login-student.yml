@@ -1,0 +1,31 @@
+info:
+  name: 03 Login som elev
+  type: http
+  seq: 3
+http:
+  method: post
+  url: '{{baseUrl}}/auth/login'
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "email": "{{process.env.STUDENT_EMAIL}}",
+        "password": "{{process.env.STUDENT_PASSWORD}}",
+        "portal": "student"
+      }
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("token", res.body.accessToken);
+        bru.setVar("studentId", res.body.user.id);
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: '200'
+    - expression: res.body.user.role
+      operator: eq
+      value: student

@@ -1,0 +1,24 @@
+info:
+  name: 06 Samme booking igen (konflikt)
+  type: http
+  seq: 6
+http:
+  method: post
+  url: '{{baseUrl}}/lessons/{{lessonId}}/bookings'
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "transmission": "manual"
+      }
+  auth:
+    type: bearer
+    token: '{{token}}'
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: '409'

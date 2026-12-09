@@ -1,0 +1,12 @@
+info:
+  name: 01 Health
+  type: http
+  seq: 1
+http:
+  method: get
+  url: '{{baseUrl}}/health'
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: '200'
