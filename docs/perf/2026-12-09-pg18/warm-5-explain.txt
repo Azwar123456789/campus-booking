@@ -1,0 +1,331 @@
+### Q1 Free lessons, all types, 14 days, page 1 (LessonsService.list, LIMIT 20 + 1)
+                                                                                    QUERY PLAN                                                                                    
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=19.86..330.69 rows=21 width=92) (actual time=1.237..1.240 rows=21.00 loops=1)
+   Buffers: shared hit=739
+   ->  Incremental Sort  (cost=19.86..4075.47 rows=274 width=92) (actual time=1.236..1.237 rows=21.00 loops=1)
+         Sort Key: l.starts_at, l.id
+         Presorted Key: l.starts_at
+         Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 28kB  Peak Memory: 28kB
+         Buffers: shared hit=739
+         ->  Nested Loop Left Join  (cost=5.04..4063.14 rows=274 width=92) (actual time=0.123..1.210 rows=25.00 loops=1)
+               Filter: (COALESCE((count(*)), '0'::bigint) < l.capacity)
+               Rows Removed by Filter: 144
+               Buffers: shared hit=730
+               ->  Nested Loop  (cost=0.60..391.87 rows=823 width=88) (actual time=0.027..0.434 rows=169.00 loops=1)
+                     Buffers: shared hit=222
+                     ->  Index Scan using "IDX_lessons_starts_at" on lessons l  (cost=0.30..300.01 rows=823 width=77) (actual time=0.011..0.054 rows=169.00 loops=1)
+                           Index Cond: ((starts_at >= now()) AND (starts_at < (now() + '14 days'::interval)))
+                           Filter: (status = 'scheduled'::lessons_status_enum)
+                           Index Searches: 1
+                           Buffers: shared hit=6
+                     ->  Memoize  (cost=0.29..0.94 rows=1 width=27) (actual time=0.002..0.002 rows=1.00 loops=169)
+                           Cache Key: l.instructor_id
+                           Cache Mode: logical
+                           Hits: 97  Misses: 72  Evictions: 0  Overflows: 0  Memory Usage: 10kB
+                           Buffers: shared hit=216
+                           ->  Index Scan using "PK_users" on users u  (cost=0.28..0.93 rows=1 width=27) (actual time=0.004..0.004 rows=1.00 loops=72)
+                                 Index Cond: (id = l.instructor_id)
+                                 Index Searches: 72
+                                 Buffers: shared hit=216
+               ->  Aggregate  (cost=4.44..4.45 rows=1 width=8) (actual time=0.004..0.004 rows=1.00 loops=169)
+                     Buffers: shared hit=508
+                     ->  Index Only Scan using "UQ_bookings_active_lesson_student" on bookings b  (cost=0.42..4.44 rows=1 width=0) (actual time=0.004..0.004 rows=0.85 loops=169)
+                           Index Cond: (lesson_id = l.id)
+                           Heap Fetches: 0
+                           Index Searches: 169
+                           Buffers: shared hit=508
+ Planning:
+   Buffers: shared hit=378
+ Planning Time: 0.672 ms
+ Execution Time: 1.311 ms
+(38 rows)
+
+### Q1b Free driving lessons in manual gear, 14 days (the student app: type, transmission, LIMIT 100 + 1)
+                                                                                            QUERY PLAN                                                                                             
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=20.46..1574.29 rows=101 width=92) (actual time=0.787..1.644 rows=101.00 loops=1)
+   Buffers: shared hit=1908
+   ->  Incremental Sort  (cost=20.46..3158.89 rows=204 width=92) (actual time=0.786..1.637 rows=101.00 loops=1)
+         Sort Key: l.starts_at, l.id
+         Presorted Key: l.starts_at
+         Full-sort Groups: 4  Sort Methods: top-N heapsort, quicksort  Average Memory: 29kB  Peak Memory: 29kB
+         Buffers: shared hit=1908
+         ->  Nested Loop Left Join  (cost=5.04..3149.71 rows=204 width=92) (actual time=0.022..1.599 rows=112.00 loops=1)
+               Filter: (COALESCE((count(*)), '0'::bigint) < l.capacity)
+               Rows Removed by Filter: 460
+               Buffers: shared hit=1908
+               ->  Nested Loop  (cost=0.60..419.68 rows=612 width=88) (actual time=0.011..0.397 rows=572.00 loops=1)
+                     Buffers: shared hit=191
+                     ->  Index Scan using "IDX_lessons_starts_at" on lessons l  (cost=0.30..316.51 rows=612 width=77) (actual time=0.007..0.153 rows=572.00 loops=1)
+                           Index Cond: ((starts_at >= now()) AND (starts_at < (now() + '14 days'::interval)))
+                           Filter: ((transmission = ANY ('{manual,both}'::lessons_transmission_enum[])) AND (status = 'scheduled'::lessons_status_enum) AND (type = 'driving'::lessons_type_enum))
+                           Rows Removed by Filter: 175
+                           Index Searches: 1
+                           Buffers: shared hit=20
+                     ->  Memoize  (cost=0.29..1.15 rows=1 width=27) (actual time=0.000..0.000 rows=1.00 loops=572)
+                           Cache Key: l.instructor_id
+                           Cache Mode: logical
+                           Hits: 515  Misses: 57  Evictions: 0  Overflows: 0  Memory Usage: 8kB
+                           Buffers: shared hit=171
+                           ->  Index Scan using "PK_users" on users u  (cost=0.28..1.14 rows=1 width=27) (actual time=0.001..0.001 rows=1.00 loops=57)
+                                 Index Cond: (id = l.instructor_id)
+                                 Index Searches: 57
+                                 Buffers: shared hit=171
+               ->  Aggregate  (cost=4.44..4.45 rows=1 width=8) (actual time=0.002..0.002 rows=1.00 loops=572)
+                     Buffers: shared hit=1717
+                     ->  Index Only Scan using "UQ_bookings_active_lesson_student" on bookings b  (cost=0.42..4.44 rows=1 width=0) (actual time=0.002..0.002 rows=0.80 loops=572)
+                           Index Cond: (lesson_id = l.id)
+                           Heap Fetches: 0
+                           Index Searches: 572
+                           Buffers: shared hit=1717
+ Planning:
+   Buffers: shared hit=27
+ Planning Time: 0.197 ms
+ Execution Time: 1.669 ms
+(39 rows)
+
+### Q2 Instructor schedule: GET /api/lessons?instructorId=…
+                                                                      QUERY PLAN                                                                       
+-------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=6.83..141.62 rows=21 width=28) (actual time=0.143..0.145 rows=21.00 loops=1)
+   Buffers: shared hit=42
+   ->  Incremental Sort  (cost=6.83..302.08 rows=46 width=28) (actual time=0.143..0.144 rows=21.00 loops=1)
+         Sort Key: starts_at, id
+         Presorted Key: starts_at
+         Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 26kB  Peak Memory: 26kB
+         Buffers: shared hit=42
+         ->  Index Scan using "IDX_lessons_starts_at" on lessons l  (cost=0.30..300.01 rows=46 width=28) (actual time=0.012..0.137 rows=22.00 loops=1)
+               Index Cond: ((starts_at >= now()) AND (starts_at < (now() + '14 days'::interval)))
+               Filter: (instructor_id = '87eab071-edd4-4901-805b-d8cfb3d17019'::uuid)
+               Rows Removed by Filter: 1726
+               Index Searches: 1
+               Buffers: shared hit=42
+ Planning Time: 0.062 ms
+ Execution Time: 0.155 ms
+(15 rows)
+
+### Q3 Student overlap check inside the booking transaction (BookingsService.hasOverlappingBooking)
+                                                                                                     QUERY PLAN                                                                                                     
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=5.22..285.91 rows=1 width=4) (actual time=0.832..0.833 rows=0.00 loops=1)
+   Buffers: shared hit=111
+   ->  Nested Loop  (cost=5.22..285.91 rows=1 width=4) (actual time=0.832..0.832 rows=0.00 loops=1)
+         Buffers: shared hit=111
+         ->  Bitmap Heap Scan on bookings b  (cost=4.79..184.38 rows=12 width=16) (actual time=0.300..0.385 rows=13.00 loops=1)
+               Recheck Cond: (student_id = '8e6069ba-00ae-4c36-a60e-796971cb25f9'::uuid)
+               Filter: (status = 'booked'::bookings_status_enum)
+               Rows Removed by Filter: 43
+               Heap Blocks: exact=56
+               Buffers: shared hit=59
+               ->  Bitmap Index Scan on "IDX_bookings_student_id"  (cost=0.00..4.79 rows=49 width=0) (actual time=0.024..0.024 rows=56.00 loops=1)
+                     Index Cond: (student_id = '8e6069ba-00ae-4c36-a60e-796971cb25f9'::uuid)
+                     Index Searches: 1
+                     Buffers: shared hit=3
+         ->  Index Scan using "PK_lessons" on lessons l  (cost=0.42..8.46 rows=1 width=16) (actual time=0.033..0.033 rows=0.00 loops=13)
+               Index Cond: (id = b.lesson_id)
+               Filter: ((status <> 'cancelled'::lessons_status_enum) AND (tstzrange(starts_at, ends_at, '[)'::text) && tstzrange((now() + '2 days'::interval), (now() + '2 days 01:30:00'::interval), '[)'::text)))
+               Rows Removed by Filter: 1
+               Index Searches: 13
+               Buffers: shared hit=52
+ Planning:
+   Buffers: shared hit=36 dirtied=1
+ Planning Time: 0.272 ms
+ Execution Time: 0.851 ms
+(24 rows)
+
+### Q4 Upcoming driving lessons per student (BookingsService.countActiveDriving)
+                                                                    QUERY PLAN                                                                     
+---------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=285.78..285.79 rows=1 width=8) (actual time=0.065..0.065 rows=1.00 loops=1)
+   Buffers: shared hit=111
+   ->  Nested Loop  (cost=5.22..285.78 rows=1 width=0) (actual time=0.031..0.062 rows=12.00 loops=1)
+         Buffers: shared hit=111
+         ->  Bitmap Heap Scan on bookings b  (cost=4.79..184.38 rows=12 width=16) (actual time=0.027..0.036 rows=13.00 loops=1)
+               Recheck Cond: (student_id = '8e6069ba-00ae-4c36-a60e-796971cb25f9'::uuid)
+               Filter: (status = 'booked'::bookings_status_enum)
+               Rows Removed by Filter: 43
+               Heap Blocks: exact=56
+               Buffers: shared hit=59
+               ->  Bitmap Index Scan on "IDX_bookings_student_id"  (cost=0.00..4.79 rows=49 width=0) (actual time=0.005..0.005 rows=56.00 loops=1)
+                     Index Cond: (student_id = '8e6069ba-00ae-4c36-a60e-796971cb25f9'::uuid)
+                     Index Searches: 1
+                     Buffers: shared hit=3
+         ->  Index Scan using "PK_lessons" on lessons l  (cost=0.42..8.45 rows=1 width=16) (actual time=0.002..0.002 rows=0.92 loops=13)
+               Index Cond: (id = b.lesson_id)
+               Filter: ((type = 'driving'::lessons_type_enum) AND (status = 'scheduled'::lessons_status_enum) AND (starts_at > now()))
+               Rows Removed by Filter: 0
+               Index Searches: 13
+               Buffers: shared hit=52
+ Planning:
+   Buffers: shared hit=19
+ Planning Time: 0.135 ms
+ Execution Time: 0.076 ms
+(24 rows)
+
+### Q5 Progress for one student (student_progress view, 45-minute units)
+                                                                                 QUERY PLAN                                                                                  
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ GroupAggregate  (cost=616.31..618.66 rows=1 width=40) (actual time=0.951..0.952 rows=1.00 loops=1)
+   Group Key: sp.driving_lessons_goal, sp.theory_lessons_goal
+   Buffers: shared hit=292
+   ->  Sort  (cost=616.31..616.43 rows=49 width=48) (actual time=0.912..0.914 rows=56.00 loops=1)
+         Sort Key: sp.driving_lessons_goal, sp.theory_lessons_goal
+         Sort Method: quicksort  Memory: 28kB
+         Buffers: shared hit=292
+         ->  Nested Loop Left Join  (cost=5.79..614.93 rows=49 width=48) (actual time=0.077..0.886 rows=56.00 loops=1)
+               Buffers: shared hit=289
+               ->  Nested Loop Left Join  (cost=5.37..201.37 rows=49 width=44) (actual time=0.056..0.120 rows=56.00 loops=1)
+                     Buffers: shared hit=65
+                     ->  Nested Loop  (cost=0.56..16.61 rows=1 width=24) (actual time=0.031..0.032 rows=1.00 loops=1)
+                           Buffers: shared hit=6
+                           ->  Index Scan using "PK_users" on users u  (cost=0.28..8.30 rows=1 width=16) (actual time=0.006..0.007 rows=1.00 loops=1)
+                                 Index Cond: (id = '8e6069ba-00ae-4c36-a60e-796971cb25f9'::uuid)
+                                 Filter: (role = 'student'::users_role_enum)
+                                 Index Searches: 1
+                                 Buffers: shared hit=3
+                           ->  Index Scan using "PK_student_profiles" on student_profiles sp  (cost=0.28..8.30 rows=1 width=24) (actual time=0.023..0.024 rows=1.00 loops=1)
+                                 Index Cond: (user_id = '8e6069ba-00ae-4c36-a60e-796971cb25f9'::uuid)
+                                 Index Searches: 1
+                                 Buffers: shared hit=3
+                     ->  Bitmap Heap Scan on bookings b  (cost=4.80..184.27 rows=49 width=36) (actual time=0.025..0.082 rows=56.00 loops=1)
+                           Recheck Cond: (student_id = '8e6069ba-00ae-4c36-a60e-796971cb25f9'::uuid)
+                           Heap Blocks: exact=56
+                           Buffers: shared hit=59
+                           ->  Bitmap Index Scan on "IDX_bookings_student_id"  (cost=0.00..4.79 rows=49 width=0) (actual time=0.006..0.006 rows=56.00 loops=1)
+                                 Index Cond: (student_id = '8e6069ba-00ae-4c36-a60e-796971cb25f9'::uuid)
+                                 Index Searches: 1
+                                 Buffers: shared hit=3
+               ->  Index Scan using "PK_lessons" on lessons l  (cost=0.42..8.44 rows=1 width=36) (actual time=0.013..0.013 rows=1.00 loops=56)
+                     Index Cond: (id = b.lesson_id)
+                     Index Searches: 56
+                     Buffers: shared hit=224
+ Planning:
+   Buffers: shared hit=119
+ Planning Time: 0.775 ms
+ Execution Time: 1.040 ms
+(38 rows)
+
+### Q6 Participants of one lesson (LessonsService.participants)
+                                                                  QUERY PLAN                                                                   
+-----------------------------------------------------------------------------------------------------------------------------------------------
+ Nested Loop  (cost=0.70..16.74 rows=1 width=25) (actual time=0.030..0.031 rows=1.00 loops=1)
+   Buffers: shared hit=7
+   ->  Index Scan using "IDX_bookings_lesson_id" on bookings b  (cost=0.42..8.44 rows=1 width=36) (actual time=0.026..0.026 rows=1.00 loops=1)
+         Index Cond: (lesson_id = 'b2fd4ac6-f512-4b2d-af8f-e109a459145d'::uuid)
+         Index Searches: 1
+         Buffers: shared hit=4
+   ->  Index Scan using "PK_users" on users u  (cost=0.28..8.30 rows=1 width=21) (actual time=0.003..0.003 rows=1.00 loops=1)
+         Index Cond: (id = b.student_id)
+         Index Searches: 1
+         Buffers: shared hit=3
+ Planning:
+   Buffers: shared hit=17
+ Planning Time: 0.109 ms
+ Execution Time: 0.043 ms
+(14 rows)
+
+### Q7 Staff calendar, one instructor, 7 days, with participants (LessonsService.calendar, json_agg)
+                                                                                     QUERY PLAN                                                                                      
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=373.71..373.77 rows=23 width=76) (actual time=0.516..0.518 rows=15.00 loops=1)
+   Buffers: shared hit=138
+   ->  Sort  (cost=373.71..373.77 rows=23 width=76) (actual time=0.516..0.517 rows=15.00 loops=1)
+         Sort Key: l.starts_at, l.id
+         Sort Method: quicksort  Memory: 27kB
+         Buffers: shared hit=138
+         ->  GroupAggregate  (cost=372.45..373.19 rows=23 width=76) (actual time=0.478..0.509 rows=15.00 loops=1)
+               Group Key: l.id
+               Buffers: shared hit=138
+               ->  Sort  (cost=372.45..372.50 rows=23 width=87) (actual time=0.426..0.428 rows=15.00 loops=1)
+                     Sort Key: l.id
+                     Sort Method: quicksort  Memory: 26kB
+                     Buffers: shared hit=126
+                     ->  Nested Loop Left Join  (cost=1.30..371.93 rows=23 width=87) (actual time=0.057..0.411 rows=15.00 loops=1)
+                           Buffers: shared hit=126
+                           ->  Nested Loop Left Join  (cost=1.02..364.98 rows=23 width=76) (actual time=0.043..0.310 rows=15.00 loops=1)
+                                 Buffers: shared hit=96
+                                 ->  Nested Loop  (cost=0.59..170.58 rows=23 width=40) (actual time=0.024..0.141 rows=15.00 loops=1)
+                                       Buffers: shared hit=41
+                                       ->  Index Only Scan using "PK_users" on users u  (cost=0.28..4.30 rows=1 width=16) (actual time=0.006..0.006 rows=1.00 loops=1)
+                                             Index Cond: (id = '87eab071-edd4-4901-805b-d8cfb3d17019'::uuid)
+                                             Heap Fetches: 0
+                                             Index Searches: 1
+                                             Buffers: shared hit=3
+                                       ->  Index Scan using "IDX_lessons_starts_at" on lessons l  (cost=0.31..166.05 rows=23 width=40) (actual time=0.016..0.132 rows=15.00 loops=1)
+                                             Index Cond: ((starts_at >= date_trunc('week'::text, now())) AND (starts_at < (date_trunc('week'::text, now()) + '7 days'::interval)))
+                                             Filter: (instructor_id = '87eab071-edd4-4901-805b-d8cfb3d17019'::uuid)
+                                             Rows Removed by Filter: 1558
+                                             Index Searches: 1
+                                             Buffers: shared hit=38
+                                 ->  Index Scan using "IDX_bookings_lesson_id" on bookings b  (cost=0.42..8.44 rows=1 width=52) (actual time=0.011..0.011 rows=0.67 loops=15)
+                                       Index Cond: (lesson_id = l.id)
+                                       Filter: (status <> 'cancelled'::bookings_status_enum)
+                                       Index Searches: 15
+                                       Buffers: shared hit=55
+                           ->  Index Scan using "PK_users" on users s  (cost=0.28..0.30 rows=1 width=27) (actual time=0.006..0.006 rows=0.67 loops=15)
+                                 Index Cond: (id = b.student_id)
+                                 Index Searches: 10
+                                 Buffers: shared hit=30
+ Planning:
+   Buffers: shared hit=45
+ Planning Time: 0.277 ms
+ Execution Time: 0.545 ms
+(43 rows)
+
+### Q7b Staff calendar, all instructors, 7 days (admin)
+                                                                                          QUERY PLAN                                                                                           
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=8686.12..8688.62 rows=1000 width=76) (actual time=51.131..51.301 rows=1000.00 loops=1)
+   Buffers: shared hit=3887
+   ->  Sort  (cost=8686.12..8690.27 rows=1661 width=76) (actual time=51.130..51.195 rows=1000.00 loops=1)
+         Sort Key: l.starts_at, l.id
+         Sort Method: quicksort  Memory: 413kB
+         Buffers: shared hit=3887
+         ->  GroupAggregate  (cost=8539.14..8597.27 rows=1661 width=76) (actual time=46.290..50.577 rows=1573.00 loops=1)
+               Group Key: l.id, u.id
+               Buffers: shared hit=3887
+               ->  Sort  (cost=8539.14..8543.29 rows=1661 width=87) (actual time=46.256..46.363 rows=1628.00 loops=1)
+                     Sort Key: l.id, u.id
+                     Sort Method: quicksort  Memory: 199kB
+                     Buffers: shared hit=3885
+                     ->  Hash Left Join  (cost=412.66..8450.29 rows=1661 width=87) (actual time=33.572..45.919 rows=1628.00 loops=1)
+                           Hash Cond: (b.student_id = s.id)
+                           Buffers: shared hit=3885
+                           ->  Nested Loop  (cost=182.95..8216.22 rows=1661 width=76) (actual time=32.120..44.190 rows=1628.00 loops=1)
+                                 Buffers: shared hit=3792
+                                 ->  Hash Right Join  (cost=182.66..8144.95 rows=1661 width=76) (actual time=32.080..43.629 rows=1628.00 loops=1)
+                                       Hash Cond: (b.lesson_id = l.id)
+                                       Buffers: shared hit=3639
+                                       ->  Seq Scan on bookings b  (cost=0.00..7242.16 rows=274330 width=52) (actual time=0.005..23.331 rows=274416.00 loops=1)
+                                             Filter: (status <> 'cancelled'::bookings_status_enum)
+                                             Rows Removed by Filter: 16877
+                                             Buffers: shared hit=3601
+                                       ->  Hash  (cost=161.89..161.89 rows=1661 width=40) (actual time=0.305..0.307 rows=1573.00 loops=1)
+                                             Buckets: 2048  Batches: 1  Memory Usage: 127kB
+                                             Buffers: shared hit=38
+                                             ->  Index Scan using "IDX_lessons_starts_at" on lessons l  (cost=0.31..161.89 rows=1661 width=40) (actual time=0.005..0.149 rows=1573.00 loops=1)
+                                                   Index Cond: ((starts_at >= date_trunc('week'::text, now())) AND (starts_at < (date_trunc('week'::text, now()) + '7 days'::interval)))
+                                                   Index Searches: 1
+                                                   Buffers: shared hit=38
+                                 ->  Memoize  (cost=0.29..0.40 rows=1 width=16) (actual time=0.000..0.000 rows=1.00 loops=1628)
+                                       Cache Key: l.instructor_id
+                                       Cache Mode: logical
+                                       Hits: 1552  Misses: 76  Evictions: 0  Overflows: 0  Memory Usage: 10kB
+                                       Buffers: shared hit=153
+                                       ->  Index Only Scan using "PK_users" on users u  (cost=0.28..0.39 rows=1 width=16) (actual time=0.001..0.001 rows=1.00 loops=76)
+                                             Index Cond: (id = l.instructor_id)
+                                             Heap Fetches: 0
+                                             Index Searches: 76
+                                             Buffers: shared hit=153
+                           ->  Hash  (cost=153.76..153.76 rows=6076 width=27) (actual time=1.443..1.443 rows=6076.00 loops=1)
+                                 Buckets: 8192  Batches: 1  Memory Usage: 419kB
+                                 Buffers: shared hit=93
+                                 ->  Seq Scan on users s  (cost=0.00..153.76 rows=6076 width=27) (actual time=0.009..0.730 rows=6076.00 loops=1)
+                                       Buffers: shared hit=93
+ Planning:
+   Buffers: shared hit=39
+ Planning Time: 0.316 ms
+ Execution Time: 51.421 ms
+(51 rows)
+

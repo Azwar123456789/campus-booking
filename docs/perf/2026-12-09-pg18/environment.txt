@@ -1,0 +1,7 @@
+Date: 2026-12-09T21:23:45Z
+Git commit: 4333b7c (docs/perf-90min)
+Machine: MacBookAir10,1, Apple M1
+Memory: 8 GB, macOS 15.7.3
+Docker: 29.8.2, 8 CPUs, 4179832832 bytes for containers
+Warm runs: 5
+Data load: 22 s
