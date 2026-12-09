@@ -11,6 +11,7 @@ import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { GearToggle, InstructorPicker } from '@/components/filters';
 import { LessonCard } from '@/components/lesson-card';
 import { EmptyState, ErrorState, Loading } from '@/components/screen-state';
+import { screenContent, scrollProps } from '@/constants/layout';
 import { colors, spacing } from '@/constants/theme';
 import { useApi } from '@/lib/use-api';
 
@@ -72,6 +73,7 @@ export default function FreeTimesScreen() {
 
   return (
     <FlatList
+      {...scrollProps}
       style={styles.list}
       contentContainerStyle={styles.content}
       data={bookable}
@@ -97,7 +99,8 @@ export default function FreeTimesScreen() {
 
 const styles = StyleSheet.create({
   list: { backgroundColor: colors.surface },
-  content: { padding: spacing.md, flexGrow: 1 },
-  filters: { gap: spacing.sm, marginBottom: spacing.md },
+  // The cards have their own bottom margin, so the list needs no gap.
+  content: { ...screenContent, gap: 0 },
+  filters: { gap: spacing.sm, marginBottom: spacing.sm },
   more: { color: colors.muted, textAlign: 'center', padding: spacing.md },
 });

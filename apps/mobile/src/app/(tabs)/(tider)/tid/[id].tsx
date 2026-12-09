@@ -1,4 +1,5 @@
 import {
+  capitalizeFirst,
   DEFAULT_CANCELLATION_HOURS,
   dayLabel,
   gearLabel,
@@ -11,6 +12,7 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/button';
 import { Notice } from '@/components/notice';
+import { screenContent, scrollProps } from '@/constants/layout';
 import { colors, spacing } from '@/constants/theme';
 import { api, ApiError, errorText } from '@/lib/api';
 
@@ -58,10 +60,14 @@ export default function BookLessonScreen() {
 
   const length = minutes(startsAt, endsAt);
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <ScrollView
+      {...scrollProps}
+      style={styles.screen}
+      contentContainerStyle={styles.content}
+    >
       <Text style={styles.title}>Book køretime</Text>
       <View style={styles.card}>
-        <Row label="Dato" value={dayLabel(startsAt)} />
+        <Row label="Dato" value={capitalizeFirst(dayLabel(startsAt))} />
         <Row label="Tid" value={`${time(startsAt)}–${time(endsAt)}`} />
         <Row
           label="Varighed"
@@ -134,7 +140,7 @@ function Row({
 
 const styles = StyleSheet.create({
   screen: { backgroundColor: colors.surface },
-  content: { padding: spacing.md, gap: spacing.md },
+  content: screenContent,
   title: { color: colors.text, fontSize: 26, fontWeight: '800' },
   card: {
     backgroundColor: colors.card,

@@ -1,15 +1,11 @@
 import { Stack } from 'expo-router';
-import { LogoutButton } from '@/components/logout-button';
-import { colors } from '@/constants/theme';
+import { headerOptions } from '@/constants/layout';
 
 /** Nested Stack inside the Tider tab: the list of free times, then the details of one. */
 export default function TiderStack() {
   return (
-    <Stack screenOptions={{ headerTintColor: colors.brand }}>
-      <Stack.Screen
-        name="index"
-        options={{ title: 'Ledige tider', headerRight: () => <LogoutButton /> }}
-      />
+    <Stack screenOptions={headerOptions}>
+      <Stack.Screen name="index" options={{ title: 'Ledige tider' }} />
       <Stack.Screen name="tid/[id]" options={{ title: 'Bookingdetaljer' }} />
     </Stack>
   );

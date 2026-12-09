@@ -1,4 +1,5 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
+import { MIN_TOUCH } from '@/constants/layout';
 import { colors, spacing } from '@/constants/theme';
 
 interface Props {
@@ -47,7 +48,9 @@ export function Button({
 const styles = StyleSheet.create({
   button: {
     borderRadius: 10,
-    paddingVertical: 14,
+    minHeight: MIN_TOUCH + 4,
+    justifyContent: 'center',
+    paddingVertical: 12,
     alignItems: 'center',
     marginTop: spacing.md,
   },

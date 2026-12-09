@@ -1,5 +1,6 @@
 import type { Instructor, Transmission } from '@campus-booking/shared';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { MIN_TOUCH } from '@/constants/layout';
 import { colors, spacing } from '@/constants/theme';
 
 /** One pill in a row of choices; filled when selected. */
@@ -89,8 +90,9 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
     borderWidth: 1,
     borderRadius: 999,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    paddingHorizontal: 16,
+    minHeight: MIN_TOUCH,
+    justifyContent: 'center',
     backgroundColor: colors.card,
   },
   chipSelected: { backgroundColor: colors.brand, borderColor: colors.brand },

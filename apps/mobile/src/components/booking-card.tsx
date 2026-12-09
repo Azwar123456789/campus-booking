@@ -1,6 +1,7 @@
 import type { MyBooking } from '@campus-booking/shared';
 import {
   BOOKING_STATUS_LABELS,
+  capitalizeFirst,
   DEFAULT_CANCELLATION_HOURS,
   dayLabel,
   gearLabel,
@@ -11,6 +12,7 @@ import {
 } from '@campus-booking/shared';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { MIN_TOUCH } from '@/constants/layout';
 import { colors, spacing } from '@/constants/theme';
 
 interface Props {
@@ -54,7 +56,9 @@ export function BookingCard({ booking, instructorName, now, onCancel }: Props) {
     <View style={styles.card}>
       <View style={styles.header}>
         <View style={styles.when}>
-          <Text style={styles.day}>{dayLabel(lesson.startsAt)}</Text>
+          <Text style={styles.day}>
+            {capitalizeFirst(dayLabel(lesson.startsAt))}
+          </Text>
           <Text style={styles.time}>
             {time(lesson.startsAt)}–{time(lesson.endsAt)}
           </Text>
@@ -81,6 +85,7 @@ export function BookingCard({ booking, instructorName, now, onCancel }: Props) {
               accessibilityRole="button"
               onPress={() => setConfirming(false)}
               disabled={busy}
+              style={styles.textButton}
             >
               <Text style={styles.link}>Fortryd</Text>
             </Pressable>
@@ -100,6 +105,7 @@ export function BookingCard({ booking, instructorName, now, onCancel }: Props) {
             <Pressable
               accessibilityRole="button"
               onPress={() => setConfirming(true)}
+              style={styles.textButton}
             >
               <Text style={styles.cancelLink}>Afbestil</Text>
             </Pressable>
@@ -121,7 +127,7 @@ const styles = StyleSheet.create({
   },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   when: { flex: 1 },
-  day: { color: colors.muted, fontSize: 13, textTransform: 'capitalize' },
+  day: { color: colors.muted, fontSize: 13 },
   time: { color: colors.text, fontSize: 18, fontWeight: '700' },
   status: {
     fontSize: 13,
@@ -148,11 +154,17 @@ const styles = StyleSheet.create({
   question: { flex: 1, color: colors.text, fontWeight: '600' },
   link: { color: colors.brand, fontSize: 15, fontWeight: '600' },
   cancelLink: { color: colors.danger, fontSize: 15, fontWeight: '600' },
+  textButton: {
+    minHeight: MIN_TOUCH,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.sm,
+  },
   dangerButton: {
     backgroundColor: colors.danger,
     borderRadius: 8,
     paddingHorizontal: 14,
-    paddingVertical: 8,
+    minHeight: MIN_TOUCH,
+    justifyContent: 'center',
   },
   dangerText: { color: '#ffffff', fontWeight: '700' },
 });
