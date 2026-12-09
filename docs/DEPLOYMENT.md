@@ -148,8 +148,9 @@ kørende container er ens (MATCH); `api.env` ændret 12:54:18 UTC, API-container
 
 ## Automatisk backup (konfigureret 2026-12-08)
 
-Status: **konfigureret og afprøvet manuelt; første automatiske kørsel er endnu ikke verificeret** (kontrollér
-`tail -3 /opt/campus-booking/backups/cron.log` dagen efter).
+Status: **daglig backup verificeret** – første automatiske kørsel 2026-12-09 03:15 UTC gav
+`campus_booking-20261209T031501Z.dump` (236 KB). **Den ugentlige automatiske gendannelsestest er endnu ikke verificeret**
+(første kørsel søndag 13.12 kl. 04.00 UTC; kontrollér `tail -5 /opt/campus-booking/backups/cron.log`).
 
 To cron-linjer for brugeren `deploy` (mærket `# campus_booking_backup`, beskyttet mod overlap med `flock`):
 
