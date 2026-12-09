@@ -17,8 +17,8 @@ Aflevering: GitHub-link i Wiseflow 18.12.2026; der må pushes frem til eksamen.
 | F4 | Frit valg af database; flere er tilladt | PostgreSQL (primær), MongoDB og Neo4j | ☑ |
 | F5 | Varierede aspekter af platformene og flere understøttende libraries | TypeORM, class-validator, Passport/JWT, bcrypt, @nestjs/config; Expo Router, SecureStore; begrundet i `DECISIONS.md` | ◐ |
 | F6 | "Professionelt opbygget applikation": struktur og kodedesign | Modulær monolit, controller → service → repository, DTO'er, ADR'er | ◐ diagrammer mangler |
-| F7 | Database, backend, web **og mobil** deployet til brugere uden udviklingsværktøjer | API, portal og databaser på Hetzner. Mobil: web-build og Android-APK undersøges | ◐ |
-| F8 | Isoleret demomiljø, så Databaser 2-versionen ikke påvirkes | Planlagt; kræver udviklerens godkendelse | ☐ |
+| F7 | Database, backend, web **og mobil** deployet til brugere uden udviklingsværktøjer | API, portal og databaser på Hetzner. Mobil: plan i `MOBILE_DEPLOYMENT.md` (web-build + APK) | ◐ afventer godkendelse |
+| F8 | Isoleret demomiljø, så Databaser 2-versionen ikke påvirkes | Planlagt i `MOBILE_DEPLOYMENT.md`; kræver udviklerens godkendelse | ☐ |
 | F9 | Alle gruppemedlemmer fremgår (individuelt: fuldt navn og GitHub) | README "Eksamen" | ☑ |
 
 ### README (E)
@@ -26,14 +26,14 @@ Aflevering: GitHub-link i Wiseflow 18.12.2026; der må pushes frem til eksamen.
 | # | Krav | Bevis i projektet | Status |
 | --- | --- | --- | --- |
 | F10 | Censor: fulde navn og GitHub-brugernavn | README | ☑ |
-| F11 | Brugere: formål og brug | README-indledning | ◐ |
-| F12 | Brugere: hvor den er deployet, og hvordan man prøver den (også mobil) | README "Live" | ◐ mobil mangler |
-| F13 | Brugere: brugernavne og passwords | Særskilte demokonti i et isoleret eksamensmiljø (godkendt 9.12) | ☐ |
-| F14 | Udviklere: lokal installation af front- og backend | README "Lokal udvikling" | ◐ mobil mangler |
-| F15 | Udviklere: arkitektur og teknologivalg | `ARCHITECTURE.md`, `DECISIONS.md` | ◐ oversigtsdiagram mangler |
-| F16 | Udviklere: naming conventions og mappestruktur | `DEVELOPMENT.md` | ◐ skal linkes og udvides med mobil |
-| F17 | Udviklere: alle endpoints med method, route og login | README "API" | ◐ gennemgås |
-| F18 | Udviklere: oversigt over brugere og roller | – | ☐ |
+| F11 | Brugere: formål og brug | README "For brugere" | ☑ |
+| F12 | Brugere: hvor den er deployet, og hvordan man prøver den (også mobil) | README "Her kører den" | ◐ mobil efter udrulning |
+| F13 | Brugere: brugernavne og passwords | README "Demo-brugere"; udfyldes, når demomiljøet findes | ☐ |
+| F14 | Udviklere: lokal installation af front- og backend | README "Lokal installation" (API, web, mobil) | ☑ |
+| F15 | Udviklere: arkitektur og teknologivalg | README-tabel, `ARCHITECTURE.md` med diagrammer, `DECISIONS.md` | ☑ |
+| F16 | Udviklere: naming conventions og mappestruktur | README "Mappestruktur" og "Navngivning" | ☑ |
+| F17 | Udviklere: alle endpoints med method, route og login | README "Endpoints", kontrolleret mod alle controllers 9.12 | ☑ |
+| F18 | Udviklere: oversigt over brugere og roller | README "Brugere og roller" | ☑ |
 | F19 | AI: opsætning af agenter | `CLAUDE.md`, `AGENTS.md`, `apps/mobile/AGENTS.md` | ☑ |
 
 ### AI og eksamen (E)
@@ -56,9 +56,9 @@ Aflevering: GitHub-link i Wiseflow 18.12.2026; der må pushes frem til eksamen.
 | U4 | React Native: View, Text, TextInput, FlatList, SectionList, ScrollView, Pressable, state, props, Flexbox | `apps/mobile/src` | ◐ implementeret i etape 1–2; afprøvning udestår |
 | U5 | Navigation: Stack, Tabs, nested Stack, route parameters, `useFocusEffect` | `apps/mobile/src/app`, `src/lib/use-api.ts` | ◐ implementeret; afprøvning udestår |
 | U6 | Lokal AI: Ollama og Continue | AI-funktionen kan bruge Ollama (ADR-030); Continue afprøves | ◐ |
-| U7 | Afprøvning af endpoints med Bruno | `bruno/` | ☐ |
+| U7 | Afprøvning af endpoints med Bruno | `bruno/` (10 requests med assertions) | ◐ afprøves i Bruno |
 | U8 | Deployment i skyen | Hetzner, `DEPLOYMENT.md` | ☑ API og web |
-| U9 | Diagrammer: sekvens og tilstandsmaskine | `ARCHITECTURE.md` (Mermaid) | ☐ |
+| U9 | Diagrammer: sekvens og tilstandsmaskine | `ARCHITECTURE.md`: bookingsekvens, bookingtilstande, appens navigation (Mermaid) | ☑ |
 
 ### Projektets egne krav (P)
 
