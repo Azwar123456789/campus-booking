@@ -13,6 +13,10 @@ export const dayLabel = (iso: string): string =>
     month: 'long',
   });
 
+/** "Torsdag 10. december": only the first letter upper case, as at the start of a Danish sentence. */
+export const capitalizeFirst = (text: string): string =>
+  text.charAt(0).toUpperCase() + text.slice(1);
+
 /** "09.00" */
 export const time = (iso: string): string =>
   new Date(iso).toLocaleTimeString('da-DK', {

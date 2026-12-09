@@ -9,7 +9,14 @@ import {
   isWithinStudentBookingHours,
   offersGear,
 } from './domain.ts';
-import { dayKey, gearLabel, lessonUnits, minutes, time } from './format.ts';
+import {
+  capitalizeFirst,
+  dayKey,
+  gearLabel,
+  lessonUnits,
+  minutes,
+  time,
+} from './format.ts';
 import { fallbackErrorMessage } from './api.ts';
 
 const HOUR = 60 * 60 * 1000;
@@ -90,6 +97,12 @@ describe('formatting', () => {
   it('shows Danish time and day, whatever the device time zone', () => {
     assert.equal(time('2026-12-17T08:00:00Z'), '09.00');
     assert.equal(dayKey('2026-12-17T23:30:00Z'), '2026-12-18');
+  });
+  it('capitalises only the first word (Danish months are lower case)', () => {
+    assert.equal(
+      capitalizeFirst('torsdag 10. december'),
+      'Torsdag 10. december',
+    );
   });
   it('labels gear types', () => {
     assert.equal(gearLabel('automatic'), 'Automatgear');
