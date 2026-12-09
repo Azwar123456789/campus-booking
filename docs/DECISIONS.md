@@ -465,3 +465,12 @@ fanen, men ligger længere tid til rådighed for et injiceret script); httpOnly-
 cookie-login og CSRF-beskyttelse i API'et – P2).
 **Konsekvens:** Appen genbruger de eksisterende endpoints uden ændringer. Distribution til censor (web-build og
 Android-APK) afgøres i en senere etape.
+
+**Tilføjelse, etape 2 (2026-12-09):**
+- **Data hentes ved fokus:** én lille hook, `useApi(path)`, henter data med `useFocusEffect`, når skærmen kommer i fokus,
+  og igen når stien ændres (nye filtre). Kun det nyeste svar må opdatere skærmen. Lister er derfor opdaterede efter en
+  booking eller afbestilling uden en cache som TanStack Query.
+- **Bekræftelse:** bookingskærmen er selv bekræftelsestrinnet ("Bekræft booking"). Afbestilling sker i to tryk på
+  bookingkortet. `Alert.alert` er fravalgt, fordi den ikke virker i web-buildet.
+- **Forretningsregler bliver i API'et:** appen viser fristen for afbestilling og elevens bookingtider ud fra de fælles
+  funktioner i `@campus-booking/shared`, men API'et afgør altid og svarer med en fejlkode, som appen oversætter.
