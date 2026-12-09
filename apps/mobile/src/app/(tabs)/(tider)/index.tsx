@@ -1,58 +1,37 @@
-import type { LessonView, Page } from '@campus-booking/shared';
+import type {
+  Instructor,
+  LessonView,
+  Page,
+  Transmission,
+} from '@campus-booking/shared';
 import { isWithinStudentBookingHours } from '@campus-booking/shared';
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { FlatList, StyleSheet, Text } from 'react-native';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { GearToggle, InstructorPicker } from '@/components/filters';
 import { LessonCard } from '@/components/lesson-card';
 import { EmptyState, ErrorState, Loading } from '@/components/screen-state';
 import { colors, spacing } from '@/constants/theme';
-import { api, errorText } from '@/lib/api';
+import { useApi } from '@/lib/use-api';
 
-type State =
-  | { status: 'loading' }
-  | { status: 'error'; message: string }
-  | { status: 'ready'; lessons: LessonView[]; hasMore: boolean };
-
-/** Free driving lessons in the next 14 days (the API's default period). */
-const QUERY = new URLSearchParams({
-  type: 'driving',
-  onlyAvailable: 'true',
-  limit: '100',
-}).toString();
-
+/** Free driving lessons in the next 14 days (the API's default period), filtered by gear and instructor. */
 export default function FreeTimesScreen() {
-  const [state, setState] = useState<State>({ status: 'loading' });
-  const [refreshing, setRefreshing] = useState(false);
+  const [gear, setGear] = useState<Transmission>('manual');
+  const [instructorId, setInstructorId] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    try {
-      const page = await api<Page<LessonView>>(`/lessons?${QUERY}`);
-      // Students book start times 08:00–17:00 only. The API enforces it too; here we just hide the rest.
-      const lessons = page.items.filter((l) =>
-        isWithinStudentBookingHours(new Date(l.startsAt)),
-      );
-      setState({ status: 'ready', lessons, hasMore: page.hasMore });
-    } catch (e) {
-      setState({ status: 'error', message: errorText(e) });
-    }
-  }, []);
-
-  // useFocusEffect, not useEffect: the list stays mounted while the details screen is on top,
-  // so it must reload every time the tab or screen comes back into focus.
-  useFocusEffect(
-    useCallback(() => {
-      void load();
-    }, [load]),
-  );
-
-  async function refresh() {
-    setRefreshing(true);
-    await load();
-    setRefreshing(false);
-  }
+  // The filters are query parameters: the API filters in the database (ADR-029).
+  const query = new URLSearchParams({
+    type: 'driving',
+    onlyAvailable: 'true',
+    transmission: gear,
+    limit: '100',
+    ...(instructorId ? { instructorId } : {}),
+  }).toString();
+  const lessons = useApi<Page<LessonView>>(`/lessons?${query}`);
+  const instructors = useApi<Instructor[]>('/instructors');
 
   function open(lesson: LessonView) {
-    // Route parameters: the details screen gets the lesson's data in its URL params.
+    // Route parameters: the details screen gets the lesson and the chosen gear in its URL params.
     router.push({
       pathname: '/tid/[id]',
       params: {
@@ -60,40 +39,55 @@ export default function FreeTimesScreen() {
         startsAt: lesson.startsAt,
         endsAt: lesson.endsAt,
         instructor: `${lesson.instructor.firstName} ${lesson.instructor.lastName}`,
-        transmission: lesson.transmission ?? '',
+        location: lesson.location ?? '',
+        gear,
       },
     });
   }
 
-  if (state.status === 'loading') return <Loading />;
-  if (state.status === 'error')
+  const filters = (
+    <View style={styles.filters}>
+      <GearToggle value={gear} onChange={setGear} />
+      {instructors.state.status === 'ready' && (
+        <InstructorPicker
+          instructors={instructors.state.data}
+          value={instructorId}
+          onChange={setInstructorId}
+        />
+      )}
+    </View>
+  );
+
+  if (lessons.state.status === 'loading') return <Loading />;
+  if (lessons.state.status === 'error')
     return (
-      <ErrorState
-        message={state.message}
-        onRetry={() => {
-          setState({ status: 'loading' });
-          void load();
-        }}
-      />
+      <ErrorState message={lessons.state.message} onRetry={lessons.retry} />
     );
+
+  // Students book start times 08:00–17:00 only. The API enforces it too; here we just hide the rest.
+  const page = lessons.state.data;
+  const bookable = page.items.filter((l) =>
+    isWithinStudentBookingHours(new Date(l.startsAt)),
+  );
 
   return (
     <FlatList
       style={styles.list}
       contentContainerStyle={styles.content}
-      data={state.lessons}
+      data={bookable}
       keyExtractor={(lesson) => lesson.id}
       renderItem={({ item }) => <LessonCard lesson={item} onPress={open} />}
-      refreshing={refreshing}
-      onRefresh={refresh}
+      refreshing={lessons.refreshing}
+      onRefresh={lessons.refresh}
+      ListHeaderComponent={filters}
       ListEmptyComponent={
         <EmptyState
           title="Ingen ledige tider"
-          text="Der er ingen ledige køretimer de næste 14 dage. Træk ned for at opdatere."
+          text="Der er ingen ledige køretimer de næste 14 dage med dette valg. Prøv en anden kørelærer eller geartype."
         />
       }
       ListFooterComponent={
-        state.hasMore ? (
+        page.hasMore ? (
           <Text style={styles.more}>Der er flere tider end vist her.</Text>
         ) : undefined
       }
@@ -104,5 +98,6 @@ export default function FreeTimesScreen() {
 const styles = StyleSheet.create({
   list: { backgroundColor: colors.surface },
   content: { padding: spacing.md, flexGrow: 1 },
+  filters: { gap: spacing.sm, marginBottom: spacing.md },
   more: { color: colors.muted, textAlign: 'center', padding: spacing.md },
 });
