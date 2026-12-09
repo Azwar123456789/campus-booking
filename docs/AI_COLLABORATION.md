@@ -29,6 +29,7 @@ en `Co-Authored-By`-linje; denne log er dokumentationen af AI-assistancen. Ældr
 | Dato | Opgave | Udvikleren selv | AI-assistance |
 | --- | --- | --- | --- |
 | 2026-12-09 | Faste projektregler | Formulerede reglerne for Git, samarbejde og beskyttelse af Databaser 2 | Skrev reglerne ind i `CLAUDE.md`, `docs/DEVELOPMENT.md` og denne fil; satte `attribution` i `.claude/settings.json` |
+| 2026-12-09 | Full-stack etape 1: branch, kravmatrix, mobilappens navigation, login og ledige tider | Besluttede omfang, elev-app, teknologier efter undervisningen og branchnavn; afprøver appen lokalt og installerer `expo-secure-store` selv | Kortlagde endpoints og Expo-opsætning; flyttede API-typer, fejltekster og datoformatering til `shared`; skrev skærme, API-klient, session og token-lager; ADR-037; opdaterede kravmatricen |
 
 ## Log (til og med 2026-12-08)
 

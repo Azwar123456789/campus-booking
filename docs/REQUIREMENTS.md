@@ -1,38 +1,78 @@
 # REQUIREMENTS – requirements matrix
 
-Kilde: **E** = eksamensbeskrivelsen "Eksamensprojekt – krav og format", **U** = undervisningsmaterialet, **P** = projektets egne krav.
-Status opdateres løbende: ☐ ikke startet · ◐ i gang · ☑ færdig og verificeret.
+## Full-stack Applikationsudvikling med AI – kravmatrix
 
-> Tabellen gælder Full-stack-eksamen (18.12) og opdateres i den fase. Databaser 2 har sin egen checkliste nedenfor.
+Kilder: **E** = eksamensbeskrivelsen "Eksamensprojekt – krav og format", **U** = undervisningsmaterialet (NestJS og MVC,
+NestJS + TypeORM-relationer, React Native-opsætning og navigation, tab-øvelsen, MVC-præsentationen, Express/Bruno-øvelser),
+**P** = projektets egne krav. Status: ☐ mangler · ◐ i gang · ☑ færdig og verificeret. Opdateret 2026-12-09 (etape 1).
+Aflevering: GitHub-link i Wiseflow 18.12.2026; der må pushes frem til eksamen.
 
-| # | Krav | Kilde | Bevis i projektet | Dag | Status |
-| --- | --- | --- | --- | --- | --- |
-| R1 | Web i Next.js, mobil i React Native, backend i Nest.js | E | apps/web, apps/mobile, apps/api | 1-7 | ◐ |
-| R2 | Frontends med forskellige roller | E | Web: admin + instructor. Mobil: student | 3-6 | ☐ |
-| R3 | Login + oprette/redigere data som andre bruger | E | Lærere opretter tider, elever booker, lærere ser bookinger | 3-6 | ☐ |
-| R4 | Database modelleret professionelt | E, U | ER i 3NF, migrations, constraints, seed | 2 | ◐ |
-| R5 | Authentication | E, U | bcrypt + JWT | 3 | ☐ |
-| R6 | RBAC i backend + ejerskabstjek | P, U | JwtAuthGuard, RolesGuard, @Roles() | 3 | ☐ |
-| R7 | REST efter HTTP-principper | U | Ressource-URL'er, statuskoder, DTO-validering | 4 | ☐ |
-| R8 | Samtidige bookinger håndteres | P | Transaktion + rækkelås + DB-constraint, test | 4 | ☐ |
-| R9 | Flere understøttende libraries, begrundet | E | DECISIONS.md | løbende | ◐ |
-| R10 | Professionel struktur og kodedesign | E | Modulær monolit, lag, DI, C4 | alle | ◐ |
-| R11 | Deployet uden source code | E | Live web, API, elev-app web-build på HTTPS | 2, 8 | ☐ |
-| R12 | Mobil-app kan afprøves af censor | E | Web-build + APK + iPhone-demo | 6, 8 | ☐ |
-| R13 | CI/CD og containerisering | U, P | Actions → GHCR → Hetzner | 2, 8 | ☐ |
-| R14 | Database ikke offentlig | P | Ingen DB-port ude, SSH-tunnel | 8 | ☐ |
-| R15 | README: navn + GitHub-brugernavn | E | README "For eksaminator og censor" | 1 | ☑ |
-| R16 | README: formål, live-links, demo-brugere | E | README "For brugere" | 1, 9 | ◐ |
-| R17 | README: installation, arkitektur, naming, mappestruktur | E | README "For udviklere" | 1, 9 | ◐ |
-| R18 | README: alle endpoints + brugere/roller | E | Endpoint-tabel | 4, 9 | ☐ |
-| R19 | README: opsætning af AI-agenter | E | AGENTS.md, CLAUDE.md | 1 | ☑ |
-| R20 | Struktureret AI-proces med kvalitetssikring | E | AI_COLLABORATION.md, PR'er, CI | alle | ◐ |
-| R21 | Praktiske ændringer i kørende kode til eksamen | E | Træning Dag 10 | 10 | ☐ |
-| R22 | Navigere og forklare arkitekturen | E | ARCHITECTURE.md, daglige spørgsmål | alle | ☐ |
-| R23 | Git-workflow | U | Issues, branches, PR'er, tags | alle | ◐ |
-| R24 | Tests og statisk analyse | U | Jest, Supertest, ESLint, typecheck i CI | 4, 7 | ◐ |
-| R25 | Kun fiktive data | P | Seed-script | 2 | ☑ |
-| R26 | Realtime (Should) | U | WebSocket gateway | 7 | ☐ |
+### Projektet (E)
+
+| # | Krav | Bevis i projektet | Status |
+| --- | --- | --- | --- |
+| F1 | Web i Next.js, mobil i React Native, backend i Nest.js | `apps/web`, `apps/mobile` (Expo), `apps/api` | ◐ mobil i etape 1 |
+| F2 | To frontends; må have forskellige features og roller | Web: admin, kørelærer, elev. Mobil: kun elev (ADR-037) | ◐ |
+| F3 | Login og oprette/redigere data, som andre brugere anvender | Kørelærere opretter tider, elever booker, kørelærere evaluerer | ☑ web, produktion 8.12 |
+| F4 | Frit valg af database; flere er tilladt | PostgreSQL (primær), MongoDB og Neo4j | ☑ |
+| F5 | Varierede aspekter af platformene og flere understøttende libraries | TypeORM, class-validator, Passport/JWT, bcrypt, @nestjs/config; Expo Router, SecureStore; begrundet i `DECISIONS.md` | ◐ |
+| F6 | "Professionelt opbygget applikation": struktur og kodedesign | Modulær monolit, controller → service → repository, DTO'er, ADR'er | ◐ diagrammer mangler |
+| F7 | Database, backend, web **og mobil** deployet til brugere uden udviklingsværktøjer | API, portal og databaser på Hetzner. Mobil: web-build og Android-APK undersøges | ◐ |
+| F8 | Isoleret demomiljø, så Databaser 2-versionen ikke påvirkes | Planlagt; kræver udviklerens godkendelse | ☐ |
+| F9 | Alle gruppemedlemmer fremgår (individuelt: fuldt navn og GitHub) | README "Eksamen" | ☑ |
+
+### README (E)
+
+| # | Krav | Bevis i projektet | Status |
+| --- | --- | --- | --- |
+| F10 | Censor: fulde navn og GitHub-brugernavn | README | ☑ |
+| F11 | Brugere: formål og brug | README-indledning | ◐ |
+| F12 | Brugere: hvor den er deployet, og hvordan man prøver den (også mobil) | README "Live" | ◐ mobil mangler |
+| F13 | Brugere: brugernavne og passwords | Særskilte demokonti i et isoleret eksamensmiljø (godkendt 9.12) | ☐ |
+| F14 | Udviklere: lokal installation af front- og backend | README "Lokal udvikling" | ◐ mobil mangler |
+| F15 | Udviklere: arkitektur og teknologivalg | `ARCHITECTURE.md`, `DECISIONS.md` | ◐ oversigtsdiagram mangler |
+| F16 | Udviklere: naming conventions og mappestruktur | `DEVELOPMENT.md` | ◐ skal linkes og udvides med mobil |
+| F17 | Udviklere: alle endpoints med method, route og login | README "API" | ◐ gennemgås |
+| F18 | Udviklere: oversigt over brugere og roller | – | ☐ |
+| F19 | AI: opsætning af agenter | `CLAUDE.md`, `AGENTS.md`, `apps/mobile/AGENTS.md` | ☑ |
+
+### AI og eksamen (E)
+
+| # | Krav | Bevis i projektet | Status |
+| --- | --- | --- | --- |
+| F20 | Struktureret AI-proces med kvalitetssikring | `AI_COLLABORATION.md` (udvikleren / AI), branches, PR'er, CI | ◐ |
+| F21 | Kunne bruge AI under eksamen til fejlrettelser og nye features | Øvelser i små ændringer gennem alle lag | ☐ |
+| F22 | Navigere i og forklare arkitekturen | `ARCHITECTURE.md`, `EXAM_GUIDE.md` (udvides til Full-stack) | ◐ |
+| F23 | Repo privat; eksaminator og censor får adgang; link i Wiseflow 18.12 | – | ☐ |
+| F24 | 5 min præsentation + 20 min eksamination med praktiske ændringer i kørende kode | – | ☐ |
+
+### Undervisningen (U)
+
+| # | Emne | Hvor i projektet | Status |
+| --- | --- | --- | --- |
+| U1 | NestJS og MVC: module, controller, service, repository, DTO + `ValidationPipe`, `ConfigModule` | `apps/api/src/*`, `app.setup.ts`, `config/env.validation.ts` | ☑ |
+| U2 | TypeORM-relationer og REST-struktur for relationer | `users`↔`student_profiles` (1:1), `lessons`/`bookings` (N:1), `POST /lessons/:id/bookings` | ☑ |
+| U3 | MVC-lag fra 1. semester: router, controller, repository | NestJS-decorators (router), controller, service, repository | ☑ |
+| U4 | React Native: View, Text, TextInput, FlatList, Pressable, state, props, Flexbox | `apps/mobile/src` | ◐ etape 1 |
+| U5 | Navigation: Stack, Tabs, nested Stack, route parameters, `useFocusEffect` | `apps/mobile/src/app` | ◐ etape 1 |
+| U6 | Lokal AI: Ollama og Continue | AI-funktionen kan bruge Ollama (ADR-030); Continue afprøves | ◐ |
+| U7 | Afprøvning af endpoints med Bruno | `bruno/` | ☐ |
+| U8 | Deployment i skyen | Hetzner, `DEPLOYMENT.md` | ☑ API og web |
+| U9 | Diagrammer: sekvens og tilstandsmaskine | `ARCHITECTURE.md` (Mermaid) | ☐ |
+
+### Projektets egne krav (P)
+
+| # | Krav | Bevis i projektet | Status |
+| --- | --- | --- | --- |
+| P1 | Samtidige bookinger håndteres | Transaktion, rækkelås, constraints (Databaser 2) | ☑ |
+| P2 | Database ikke offentlig | Ingen DB-port ude; SSH-tunnel | ☑ |
+| P3 | CI/CD og containere | GitHub Actions → GHCR → Hetzner | ☑ |
+| P4 | Kun syntetiske data | Seed | ☑ |
+| P5 | Mobil P0: login/logout, ledige tider, filter (kørelærer, gear), detaljer og booking, mine bookinger, afbestilling, fremskridt, loading/error/empty, udløbet login | `apps/mobile` | ◐ etape 1: navigation, login/logout, ledige tider |
+| P6 | Mobil P1: teorihold, vurderinger, design | – | ☐ hvis tid |
+
+**Fravalgt:** realtime med WebSocket (kræves ikke; mere kompleksitet end værdi), offentlig signup og e-mailbekræftelse
+(køreskolen opretter eleverne), TanStack Query og Redux (intet konkret behov, ADR-037).
 
 ## Databaser 2 (KEA 9941202) – eksamenschecklist
 

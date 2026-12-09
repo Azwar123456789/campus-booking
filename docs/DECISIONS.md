@@ -440,3 +440,28 @@ målet (`driving_lessons_goal`) er et antal lektioner à 45 minutter, som i den 
   en produktvisning, ikke en del af databasesammenligningen.
 **Alternativer:** gemme antal lektioner på bookingen (dobbelt data, kan komme ud af trit med tiderne); tælle bookinger og
 omregne målet (forkert, når der findes 45-minutters ekstra kørsel); hente deltagere pr. lektion i kalenderen (N+1 kald).
+
+## ADR-037 – Mobilapp for elever (Full-stack, etape 1)
+**Status:** Besluttet 2026-12-09 af udvikleren.
+**Kontekst:** Full-stack-eksamen kræver en mobil frontend i React Native ved siden af Next.js-portalen. De to frontends må
+have forskellige roller. Løsningen skal bygge på undervisningens teknologier, så udvikleren selv kan forklare og ændre den.
+**Beslutning:**
+- **Kun elever** bruger appen; kørelærere og administration bruger webportalen. Login sender `portal: 'student'`, så et
+  personalelogin får samme 401 som en forkert adgangskode.
+- **Expo, TypeScript og Expo Router** med strukturen fra undervisningens tab-øvelse: root Stack (login eller elevområde,
+  styret af `Stack.Protected`), Tab Navigator (Tider, Mine bookinger, Fremskridt) og en nested Stack i Tider (liste →
+  detaljer med route parameters). `useFocusEffect` genindlæser listen, når skærmen kommer i fokus.
+- **Almindelig `fetch`** gennem én API-klient (`src/lib/api.ts`) og React state/context. Ingen TanStack Query eller
+  Redux; appen har få skærme, og API'et ejer al forretningslogik.
+- **Fælles typer:** API'ets svarformer, fejltekster og datoformatering ligger i `@campus-booking/shared` og bruges af
+  både portal og app, så de ikke kan komme ud af trit.
+- **Token:** på iOS/Android i `expo-secure-store` (Keychain/Keystore). SecureStore findes ikke i browseren, så
+  web-buildet bruger `sessionStorage` som portalen (`token-storage.web.ts`; Metro vælger filen efter platform).
+- **CORS kun til udvikling:** `CORS_ORIGINS` (fx `http://localhost:8081`) lader app'en i browseren kalde API'et lokalt.
+  Ikke sat i produktion, så produktionen er uændret; en native app bruger ikke CORS.
+**Alternativer:** React Navigation direkte (undervist, men Expo Router er Expos anbefalede standard og bygger på det);
+TanStack Query (cache og retry, men mere at forklare uden et konkret behov); `localStorage` på web (overlever lukning af
+fanen, men ligger længere tid til rådighed for et injiceret script); httpOnly-cookie (bedst mod XSS, men kræver
+cookie-login og CSRF-beskyttelse i API'et – P2).
+**Konsekvens:** Appen genbruger de eksisterende endpoints uden ændringer. Distribution til censor (web-build og
+Android-APK) afgøres i en senere etape.
