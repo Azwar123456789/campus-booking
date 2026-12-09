@@ -1,23 +1,37 @@
 # Campus Booking
 
-Booking- og undervisningssystem til en køreskole (Campus Køreskole, Køge): elever booker køretimer og teorihold,
-kørelærere styrer deres kalender og evaluerer elever, administrationen har overblik. Ét REST API i NestJS med
-PostgreSQL som primær database, en webportal i Next.js og samme funktionalitet implementeret i MongoDB og Neo4j til
-sammenligning.
+Booking- og undervisningssystem til en køreskole (Campus Køreskole, Køge). Elever booker køretimer og teorihold og
+følger deres fremskridt; kørelærere åbner tider, registrerer fremmøde og evaluerer; administrationen har overblik.
+Ét REST API i NestJS med PostgreSQL, en webportal i Next.js til alle roller og en mobilapp i React Native (Expo) til
+elever.
 
 Alle data i projektet er syntetiske. Der findes ingen rigtige elever i databasen.
 
-## Eksamen
+**Indhold:** [For eksaminator og censor](#for-eksaminator-og-censor) · [For brugere](#for-brugere) ·
+[For udviklere](#for-udviklere) · [For AI](#for-ai)
+
+## For eksaminator og censor
 
 | | |
 | --- | --- |
-| Studerende | Azwar Zarar ([Azwar123456789](https://github.com/Azwar123456789)), individuelt projekt |
-| Databaser 2 (KEA 9941202) | Synopsis 10.12.2026, mundtlig eksamen 12.12.2026. Kravmatrix: [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) |
-| Full-stack Applikationsudvikling med AI | Aflevering 18.12.2026 |
-| Verificeret eksamensversion | Tag `exam-verified-2026-12-07`; synopsens version får tagget `synopsis-2026-12-10` |
-| AI-medvirken | Dokumenteret i [`docs/AI_COLLABORATION.md`](docs/AI_COLLABORATION.md); commits med AI-bidrag har en `Co-Authored-By`-linje |
+| Studerende | **Azwar Zarar**, GitHub [Azwar123456789](https://github.com/Azwar123456789). Individuelt projekt |
+| Full-stack Applikationsudvikling med AI | Aflevering 18.12.2026. Kode på branchen `feat/fullstack-ai` (web, mobil, API) |
+| Databaser 2 (KEA 9941202) | Synopsis 10.12.2026. Den færdige version er `main` med tagget `synopsis-2026-12-10` |
+| Kravmatrix | [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md): hvert krav fra eksamensbeskrivelsen med bevis og status |
+| AI-medvirken | Processen og fordelingen mellem udvikleren og AI: [`docs/AI_COLLABORATION.md`](docs/AI_COLLABORATION.md) |
 
-**Til censor – hvor finder jeg hvad (Databaser 2):**
+**Hurtigt overblik (Full-stack):**
+
+| Emne | Hvor |
+| --- | --- |
+| Arkitektur, sekvens- og tilstandsdiagrammer, appens navigation | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
+| Beslutninger med alternativer (ADR-001 – ADR-037) | [`docs/DECISIONS.md`](docs/DECISIONS.md) |
+| Mobilappen | `apps/mobile/src/app` (skærme), `src/lib` (API-klient, session, token), ADR-037 |
+| Afprøvning af API'et | [`bruno/`](bruno/README.md) |
+| Plan for udrulning af mobilappen | [`docs/MOBILE_DEPLOYMENT.md`](docs/MOBILE_DEPLOYMENT.md) |
+
+<details>
+<summary>Databaser 2: hvor finder jeg hvad</summary>
 
 | Emne | Dokument |
 | --- | --- |
@@ -32,45 +46,115 @@ Alle data i projektet er syntetiske. Der findes ingen rigtige elever i databasen
 | Status og verifikationsresultater | [`PROJECT_STATUS.md`](PROJECT_STATUS.md) |
 | Eksamensguide: hvert emne med kode, demo og spørgsmål | [`docs/EXAM_GUIDE.md`](docs/EXAM_GUIDE.md) |
 
-## Live
+</details>
 
-| Del | Adresse |
-| --- | --- |
-| Bookingportal (elev, kørelærer, administration) | https://booking.campuskoreskole.dk |
-| API | https://api.booking.campuskoreskole.dk/api/health |
+## For brugere
 
-Driften kører på en Hetzner-server i Helsinki (Docker Compose, Caddy med Let's Encrypt). AI-funktionen er slået fra i
-produktion. Demo-logins (fiktive brugere) udleveres ved eksamen og står ikke i repoet.
+### Hvad kan appen
 
-## Teknologi
+| Rolle | Hvor | Hvad |
+| --- | --- | --- |
+| Elev | Mobilappen og webportalen | Logge ind, finde ledige køretimer (filtrer på kørelærer og gear), booke, se og afbestille sine bookinger (gratis indtil 24 timer før), følge sit fremskridt |
+| Kørelærer | Webportalen | Åbne tider, se sin kalender, registrere fremmøde og udeblivelse, skrive noter og give smileyevalueringer |
+| Administrator | Webportalen | Overblik, alle kalendere, elevliste, teorihold og vurderingsområder |
 
-NestJS 11 · TypeORM-migrations · PostgreSQL 18 · MongoDB 7 · Neo4j 5 · Next.js 16 · Expo (mobilapp, næste fase) · Docker Compose · Caddy ·
-GitHub Actions og GHCR · Hetzner.
+Regler, som systemet håndhæver: en tid kan kun bookes af én elev; eleven kan ikke have to aftaler på samme tid og højst
+tre kommende køretimer; elever booker starttider 08.00–17.00; en køretime er 90 minutter og tæller som to lektioner.
 
-## Lokal udvikling
+### Her kører den
 
-Kræver Node 24, npm 11 og Docker (OrbStack).
+| Del | Adresse | Status |
+| --- | --- | --- |
+| Webportal (Databaser 2-versionen) | https://booking.campuskoreskole.dk | Live |
+| API | https://api.booking.campuskoreskole.dk/api/health | Live |
+| Demomiljø med Full-stack-versionen (portal og mobilapp i browseren) | Planlagt: `demo.booking.campuskoreskole.dk`, `app.demo.booking.campuskoreskole.dk` | Ikke udrullet endnu ([plan](docs/MOBILE_DEPLOYMENT.md)) |
+| Mobilapp til Android (APK) | Planlagt download fra app-siden | Ikke bygget endnu |
+
+### Demo-brugere
+
+Demokonti med passwords tilføjes her, når det isolerede demomiljø er sat op. De giver kun adgang til syntetiske data i
+det miljø og bruges ingen andre steder. Produktionens logins står ikke i repoet.
+
+| Rolle | E-mail | Password |
+| --- | --- | --- |
+| Elev | _tilføjes_ | _tilføjes_ |
+| Kørelærer | _tilføjes_ | _tilføjes_ |
+| Administrator | _tilføjes_ | _tilføjes_ |
+
+## For udviklere
+
+### Arkitektur og teknologi
+
+Modulær monolit: ét API og to tynde klienter, der deler typer gennem `@campus-booking/shared`. Al forretningslogik
+(bookingregler, transaktioner, adgang) ligger i API'et. Detaljer og diagrammer: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
+| Del | Teknologi | Hvorfor (ADR) |
+| --- | --- | --- |
+| API | NestJS 11 (MVC: controller → service → repository), TypeORM, class-validator, Passport-JWT, bcrypt | ADR-003, ADR-005, ADR-014, ADR-017 |
+| Database | PostgreSQL 18 med constraints, transaktioner og låse; migrations, ingen `synchronize` | ADR-004, ADR-007, ADR-016, ADR-022 |
+| Webportal | Next.js 16 (App Router), Tailwind CSS | ADR-012, ADR-035 |
+| Mobilapp | React Native med Expo, Expo Router (Stack + Tabs), `expo-secure-store`, `expo-symbols` | ADR-013, ADR-037 |
+| Drift | Docker Compose, Caddy (HTTPS), GitHub Actions → GHCR → Hetzner | ADR-024, ADR-034 |
+| Sammenligning (Databaser 2) | MongoDB 7 og Neo4j 5 med samme bookingfunktionalitet | ADR-032 |
+
+### Lokal installation
+
+Kræver Node 24, npm 11 og Docker (OrbStack). Til mobilappen: Expo Go på telefonen eller en browser.
 
 ```bash
 git clone https://github.com/Azwar123456789/campus-booking.git
 cd campus-booking
-cp .env.example .env            # sæt egne lokale passwords
+cp .env.example .env            # egne lokale passwords; CORS_ORIGINS=http://localhost:8081 til appen i browseren
 npm install
 npm run db:up                   # PostgreSQL 18
 npm run db:migrate && npm run db:seed
 npm run check                   # format, lint, typecheck, unit- og e2e-tests (som CI)
-npm run start:dev -w @campus-booking/api          # http://localhost:3000/api/health
-npm run dev -w @campus-booking/web -- -p 3001     # http://localhost:3001
 ```
 
-Hele databaseverifikationen (roller, migrationer, seed, tests, MongoDB/Neo4j, migrator, performance, backup og
-gendannelse, image, audit) køres med `bash scripts/verify-db-exam.sh`. Produktionen verificeres med
-`bash scripts/verify-production.sh`.
+| Del | Start | Adresse |
+| --- | --- | --- |
+| Backend (API) | `npm run start:dev -w @campus-booking/api` | http://localhost:3000/api/health |
+| Webportal | `npm run dev -w @campus-booking/web -- -p 3001` | http://localhost:3001 |
+| Mobilapp | `cp apps/mobile/.env.example apps/mobile/.env`, derefter `npm run dev:mobile` | Tryk `w` for browser, eller scan QR-koden i Expo Go. På en telefon skal `EXPO_PUBLIC_API_URL` pege på Mac'ens IP-adresse |
 
-## API
+Seed-dataenes elever kan findes med `SELECT email FROM users WHERE role = 'student'` (fx i DataGrip som
+`campus_readonly`). Databaseverifikationen: `bash scripts/verify-db-exam.sh`; produktionen: `bash scripts/verify-production.sh`.
+
+### Mappestruktur
+
+```
+apps/api/src/        NestJS: ét modul pr. område (auth, lessons, bookings, students, evaluations, staff, ai, …)
+  <modul>/           *.controller.ts · *.service.ts · dto/ · entities/ · *.module.ts
+  database/          migrations/, seed, databaseroller
+apps/api/test/       e2e-tests mod en rigtig PostgreSQL
+apps/web/src/        Next.js: app/ (sider pr. rolle: elev, korelaerer, admin), components/, lib/ (API-klient, session)
+apps/mobile/src/     Expo: app/ (skærme og navigatorer, Expo Router), components/, lib/ (api, session, token), constants/
+packages/shared/     Roller, domæneværdier, API-typer, fejltekster, datoformat + unit tests
+bruno/               Bruno-samling til elevens flow
+docs/                Arkitektur, beslutninger, krav, database, sikkerhed, performance, drift
+infra/               Docker Compose (lokalt og produktion), Caddyfile, server-scripts
+scripts/             Verifikation, backup, performance
+```
+
+### Navngivning
+
+| Område | Konvention | Eksempel |
+| --- | --- | --- |
+| Filer og mapper | `kebab-case` | `booking-card.tsx`, `bookings.service.ts` |
+| Klasser, komponenter, typer | `PascalCase` | `BookingsService`, `LessonCard`, `LessonView` |
+| Variabler og funktioner | `camelCase` | `isPastCancellationDeadline` |
+| NestJS | `<navn>.controller.ts`, `<navn>.service.ts`, `<navn>.module.ts`, DTO'er i `dto/` | `book-lesson.dto.ts` |
+| Expo Router | Filnavn = rute; `_layout.tsx` = navigator; `(gruppe)` = gruppe uden URL-del; `[id]` = parameter | `(tabs)/(tider)/tid/[id].tsx` |
+| Database | Tabeller og kolonner i `snake_case`, tabeller i flertal; constraints `PK_`, `FK_`, `UQ_`, `CHK_`, `EXCL_`, `IDX_`, `TRG_` | `bookings.lesson_id`, `UQ_bookings_active_lesson_student` |
+| REST | Ressourcer i flertal, relationer i stien, handlinger som under-ressourcer | `POST /lessons/:id/bookings`, `POST /bookings/:id/cancellation` |
+| Git | Conventional Commits på engelsk; branches `feat/…`, `fix/…`, `docs/…`, `chore/…` | `feat(mobile): profile tab` |
+| Sprog | Kode og commits på engelsk; brugerflade og dokumentation på dansk | |
+
+### Endpoints
 
 Alle routes ligger under `/api`, svarer med JSON og kræver `Authorization: Bearer <token>`, undtagen login og health.
-Lister er altid paginerede (`page`, `limit` ≤ 100, `hasMore`).
+Lister er altid paginerede (`page`, `limit` ≤ 100, `hasMore`). Fejl har en maskinlæsbar `error`-kode (fx `LESSON_FULL`):
+404 ikke fundet, 403 ikke tilladt, 400 ugyldigt input, 409 brud på en bookingregel.
 
 | Metode | Route | Roller |
 | --- | --- | --- |
@@ -93,8 +177,36 @@ Lister er altid paginerede (`page`, `limit` ≤ 100, `hasMore`).
 | POST · GET | `/students/:id/ai-summaries` | POST: instructor, admin · GET: eleven selv, instructor, admin |
 | GET · POST | `/mongo/…` og `/neo4j/…`: `lessons`, `lessons/:id/bookings`, `bookings`, `bookings/:id/cancellation`, `students/:id/progress` | som Postgres-routes |
 
-## Videre arbejde
+### Brugere og roller
 
-Produktvisionen og de prioriterede næste skridt (P1/P2) står i [`docs/PRODUCT_REQUIREMENTS.md`](docs/PRODUCT_REQUIREMENTS.md).
-Konventioner, arbejdsgang og kommandoer: [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md). Opsætning af AI-assistenter:
-[`CLAUDE.md`](CLAUDE.md) og [`AGENTS.md`](AGENTS.md).
+| Rolle | Login | Rettigheder i API'et |
+| --- | --- | --- |
+| `student` | Mobilappen og portalens elevlogin (`portal: student`) | Egne bookinger, booking og afbestilling, eget fremskridt og egne evalueringer |
+| `instructor` | Portalens personalelogin (`portal: staff`) | Oprette tider, egen kalender, deltagere, gennemført/aflyst, noter og evalueringer på egne lektioner |
+| `admin` | Portalens personalelogin | Alt for kørelærere på alle lektioner, elevliste, overblik, vurderingsområder |
+
+Rollerne håndhæves i API'et med globale guards (`JwtAuthGuard`, `RolesGuard`, `@Roles()`) og ejerskabstjek i services,
+ikke kun i brugerfladen. Databasen har sine egne logins med mindste rettigheder: `campus` (admin), `campus_migrator`
+(skema), `campus_app` (API'et; uden `DELETE` og DDL) og `campus_readonly` (DataGrip, rapporter). Se
+[`docs/SECURITY.md`](docs/SECURITY.md).
+
+### Anden dokumentation
+
+[`DEVELOPMENT.md`](docs/DEVELOPMENT.md) (arbejdsgang, regler, kommandoer) · [`DATABASE.md`](docs/DATABASE.md) ·
+[`SECURITY.md`](docs/SECURITY.md) · [`PERFORMANCE.md`](docs/PERFORMANCE.md) · [`DEPLOYMENT.md`](docs/DEPLOYMENT.md) ·
+[`PRODUCT_REQUIREMENTS.md`](docs/PRODUCT_REQUIREMENTS.md) (produktvision og P1/P2) · [`PROJECT_STATUS.md`](PROJECT_STATUS.md)
+
+## For AI
+
+| Fil | Indhold |
+| --- | --- |
+| [`CLAUDE.md`](CLAUDE.md) | Faste projektregler og arbejdsgang for AI-assistenter (start, under arbejdet, afslutning) |
+| [`AGENTS.md`](AGENTS.md) | Samme regler for andre agenter; henviser til `docs/DEVELOPMENT.md` |
+| [`apps/mobile/AGENTS.md`](apps/mobile/AGENTS.md) | Expo-specifikt: brug versionsdokumentationen, `npx expo install` |
+| `.claude/settings.json` | Claude Code-indstillinger for repoet (ingen automatisk AI-attribution i commits) |
+| [`docs/AI_COLLABORATION.md`](docs/AI_COLLABORATION.md) | Processen: lille opgave, branch, AI-forslag, review, tests og CI, PR; log over hvem der gjorde hvad |
+
+**Opsætning:** åbn repoet i Claude Code (eller en anden agent), som læser `CLAUDE.md`/`AGENTS.md` automatisk. Til en
+lokal model, som i undervisningen: Ollama + Continue i VS Code (`ollama pull qwen3:8b`, Continue peger på Ollama). AI-kode
+kvalitetssikres på samme måde som al anden kode: typecheck, lint, tests og CI skal være grønne, og udvikleren skal kunne
+forklare ændringen, før den merges.
