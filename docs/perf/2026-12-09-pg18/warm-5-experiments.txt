@@ -1,0 +1,315 @@
+### E1a Lessons in the next 14 days WITHOUT IDX_lessons_starts_at (PERF s. 15)
+                                                                     QUERY PLAN                                                                     
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=9618.57..9620.90 rows=20 width=24) (actual time=25.535..27.643 rows=20.00 loops=1)
+   Buffers: shared hit=5212
+   ->  Gather Merge  (cost=9618.57..9714.42 rows=823 width=24) (actual time=25.533..27.638 rows=20.00 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=5212
+         ->  Sort  (cost=8618.54..8619.40 rows=343 width=24) (actual time=22.947..22.949 rows=20.00 loops=3)
+               Sort Key: starts_at
+               Sort Method: top-N heapsort  Memory: 26kB
+               Buffers: shared hit=5212
+               Worker 0:  Sort Method: top-N heapsort  Memory: 26kB
+               Worker 1:  Sort Method: top-N heapsort  Memory: 26kB
+               ->  Parallel Seq Scan on lessons  (cost=0.00..8609.42 rows=343 width=24) (actual time=13.409..22.714 rows=1055.67 loops=3)
+                     Filter: ((status = 'scheduled'::lessons_status_enum) AND (starts_at >= now()) AND (starts_at < (now() + '14 days'::interval)))
+                     Rows Removed by Filter: 110158
+                     Buffers: shared hit=5134
+ Planning:
+   Buffers: shared hit=105
+ Planning Time: 0.262 ms
+ Execution Time: 27.671 ms
+(20 rows)
+
+### E1b Same query WITH the index
+                                                                   QUERY PLAN                                                                   
+------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.30..7.59 rows=20 width=24) (actual time=0.015..0.019 rows=20.00 loops=1)
+   Buffers: shared hit=4
+   ->  Index Scan using "IDX_lessons_starts_at" on lessons  (cost=0.30..300.01 rows=823 width=24) (actual time=0.014..0.017 rows=20.00 loops=1)
+         Index Cond: ((starts_at >= now()) AND (starts_at < (now() + '14 days'::interval)))
+         Filter: (status = 'scheduled'::lessons_status_enum)
+         Index Searches: 1
+         Buffers: shared hit=4
+ Planning:
+   Buffers: shared hit=16
+ Planning Time: 0.156 ms
+ Execution Time: 0.030 ms
+(11 rows)
+
+### E2a Function on the indexed column: date(starts_at …) = … (index cannot be used), PERF s. 24-26
+                                                                                 QUERY PLAN                                                                                  
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate  (cost=6978.32..6978.34 rows=1 width=8) (actual time=43.521..44.549 rows=1.00 loops=1)
+   Buffers: shared hit=297
+   ->  Gather  (cost=6978.11..6978.32 rows=2 width=8) (actual time=43.516..44.545 rows=3.00 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=297
+         ->  Partial Aggregate  (cost=5978.11..5978.12 rows=1 width=8) (actual time=41.131..41.132 rows=1.00 loops=3)
+               Buffers: shared hit=297
+               ->  Parallel Index Only Scan using "IDX_lessons_starts_at" on lessons  (cost=0.30..5976.37 rows=695 width=0) (actual time=37.606..41.106 rows=107.00 loops=3)
+                     Filter: (date((starts_at AT TIME ZONE 'Europe/Copenhagen'::text)) = (CURRENT_DATE + 1))
+                     Rows Removed by Filter: 111106
+                     Heap Fetches: 0
+                     Index Searches: 1
+                     Buffers: shared hit=297
+ Planning:
+   Buffers: shared hit=13
+ Planning Time: 0.057 ms
+ Execution Time: 44.574 ms
+(18 rows)
+
+### E2b The column isolated as a range (index used)
+                                                                                                                  QUERY PLAN                                                                                                                  
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=9.67..9.68 rows=1 width=8) (actual time=0.046..0.047 rows=1.00 loops=1)
+   Buffers: shared hit=3
+   ->  Index Only Scan using "IDX_lessons_starts_at" on lessons  (cost=0.32..9.08 rows=238 width=0) (actual time=0.009..0.026 rows=321.00 loops=1)
+         Index Cond: ((starts_at >= (((CURRENT_DATE + 1))::timestamp without time zone AT TIME ZONE 'Europe/Copenhagen'::text)) AND (starts_at < (((CURRENT_DATE + 2))::timestamp without time zone AT TIME ZONE 'Europe/Copenhagen'::text)))
+         Heap Fetches: 0
+         Index Searches: 1
+         Buffers: shared hit=3
+ Planning Time: 0.087 ms
+ Execution Time: 0.058 ms
+(9 rows)
+
+### E3a Index on status alone, the common value completed (low cardinality), PERF s. 49
+                                                                                  QUERY PLAN                                                                                   
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate  (cost=4943.86..4943.87 rows=1 width=8) (actual time=17.651..18.732 rows=1.00 loops=1)
+   Buffers: shared hit=3 read=210
+   ->  Gather  (cost=4943.65..4943.86 rows=2 width=8) (actual time=17.253..18.723 rows=3.00 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=3 read=210
+         ->  Partial Aggregate  (cost=3943.65..3943.66 rows=1 width=8) (actual time=15.089..15.090 rows=1.00 loops=3)
+               Buffers: shared hit=3 read=210
+               ->  Parallel Index Only Scan using idx_tmp_lessons_status on lessons  (cost=0.42..3688.96 rows=101876 width=0) (actual time=0.057..9.735 rows=81850.67 loops=3)
+                     Index Cond: (status = 'completed'::lessons_status_enum)
+                     Heap Fetches: 0
+                     Index Searches: 1
+                     Buffers: shared hit=3 read=210
+ Planning:
+   Buffers: shared hit=11 read=1
+ Planning Time: 0.243 ms
+ Execution Time: 18.751 ms
+(17 rows)
+
+### E3b Same index, the rare value cancelled
+                                                                      QUERY PLAN                                                                      
+------------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=119.40..119.41 rows=1 width=8) (actual time=0.567..0.567 rows=1.00 loops=1)
+   Buffers: shared hit=4 read=4
+   ->  Index Only Scan using idx_tmp_lessons_status on lessons  (cost=0.42..107.03 rows=4949 width=0) (actual time=0.023..0.343 rows=4821.00 loops=1)
+         Index Cond: (status = 'cancelled'::lessons_status_enum)
+         Heap Fetches: 0
+         Index Searches: 1
+         Buffers: shared hit=4 read=4
+ Planning Time: 0.080 ms
+ Execution Time: 0.589 ms
+(9 rows)
+
+### E4a Instructor schedule over 92 days with the starts_at index only, PERF s. 21-23
+                                                                    QUERY PLAN                                                                    
+--------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.30..423.33 rows=100 width=24) (actual time=0.035..1.064 rows=100.00 loops=1)
+   Buffers: shared hit=163
+   ->  Index Scan using "IDX_lessons_starts_at" on lessons  (cost=0.30..1176.33 rows=278 width=24) (actual time=0.034..1.053 rows=100.00 loops=1)
+         Index Cond: ((starts_at >= now()) AND (starts_at < (now() + '92 days'::interval)))
+         Filter: (instructor_id = '87eab071-edd4-4901-805b-d8cfb3d17019'::uuid)
+         Rows Removed by Filter: 7082
+         Index Searches: 1
+         Buffers: shared hit=163
+ Planning:
+   Buffers: shared hit=19
+ Planning Time: 0.435 ms
+ Execution Time: 1.094 ms
+(12 rows)
+
+### E4b Same query with a composite index (instructor_id, starts_at): what the planner chooses
+                                                                          QUERY PLAN                                                                           
+---------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.43..395.42 rows=100 width=24) (actual time=0.025..0.112 rows=100.00 loops=1)
+   Buffers: shared hit=87 read=3
+   ->  Index Scan using idx_tmp_lessons_instructor_starts on lessons  (cost=0.43..1098.51 rows=278 width=24) (actual time=0.024..0.105 rows=100.00 loops=1)
+         Index Cond: ((instructor_id = '87eab071-edd4-4901-805b-d8cfb3d17019'::uuid) AND (starts_at >= now()) AND (starts_at < (now() + '92 days'::interval)))
+         Index Searches: 1
+         Buffers: shared hit=87 read=3
+ Planning:
+   Buffers: shared hit=5 read=1
+ Planning Time: 0.140 ms
+ Execution Time: 0.129 ms
+(10 rows)
+
+### E4c Composite index forced (starts_at index dropped inside the transaction)
+                                                                          QUERY PLAN                                                                           
+---------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.43..395.42 rows=100 width=24) (actual time=0.009..0.040 rows=100.00 loops=1)
+   Buffers: shared hit=90
+   ->  Index Scan using idx_tmp_lessons_instructor_starts on lessons  (cost=0.43..1098.51 rows=278 width=24) (actual time=0.008..0.033 rows=100.00 loops=1)
+         Index Cond: ((instructor_id = '87eab071-edd4-4901-805b-d8cfb3d17019'::uuid) AND (starts_at >= now()) AND (starts_at < (now() + '92 days'::interval)))
+         Index Searches: 1
+         Buffers: shared hit=90
+ Planning:
+   Buffers: shared hit=5
+ Planning Time: 0.064 ms
+ Execution Time: 0.049 ms
+(10 rows)
+
+### E4d Wrong column order (starts_at, instructor_id): range first, equality second
+                                                                          QUERY PLAN                                                                           
+---------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.43..761.06 rows=100 width=24) (actual time=0.061..0.597 rows=100.00 loops=1)
+   Buffers: shared hit=96 read=38
+   ->  Index Scan using idx_tmp_lessons_starts_instructor on lessons  (cost=0.43..2114.99 rows=278 width=24) (actual time=0.060..0.589 rows=100.00 loops=1)
+         Index Cond: ((starts_at >= now()) AND (starts_at < (now() + '92 days'::interval)) AND (instructor_id = '87eab071-edd4-4901-805b-d8cfb3d17019'::uuid))
+         Index Searches: 1
+         Buffers: shared hit=96 read=38
+ Planning:
+   Buffers: shared hit=6 read=1
+ Planning Time: 0.163 ms
+ Execution Time: 0.613 ms
+(10 rows)
+
+### E5a Upcoming driving lessons per student with IDX_bookings_student_id (all statuses)
+                                                                    QUERY PLAN                                                                     
+---------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=285.78..285.79 rows=1 width=8) (actual time=0.550..0.551 rows=1.00 loops=1)
+   Buffers: shared hit=111
+   ->  Nested Loop  (cost=5.22..285.78 rows=1 width=0) (actual time=0.394..0.547 rows=12.00 loops=1)
+         Buffers: shared hit=111
+         ->  Bitmap Heap Scan on bookings b  (cost=4.79..184.38 rows=12 width=16) (actual time=0.372..0.451 rows=13.00 loops=1)
+               Recheck Cond: (student_id = '8e6069ba-00ae-4c36-a60e-796971cb25f9'::uuid)
+               Filter: (status = 'booked'::bookings_status_enum)
+               Rows Removed by Filter: 43
+               Heap Blocks: exact=56
+               Buffers: shared hit=59
+               ->  Bitmap Index Scan on "IDX_bookings_student_id"  (cost=0.00..4.79 rows=49 width=0) (actual time=0.012..0.013 rows=56.00 loops=1)
+                     Index Cond: (student_id = '8e6069ba-00ae-4c36-a60e-796971cb25f9'::uuid)
+                     Index Searches: 1
+                     Buffers: shared hit=3
+         ->  Index Scan using "PK_lessons" on lessons l  (cost=0.42..8.45 rows=1 width=16) (actual time=0.007..0.007 rows=0.92 loops=13)
+               Index Cond: (id = b.lesson_id)
+               Filter: ((type = 'driving'::lessons_type_enum) AND (status = 'scheduled'::lessons_status_enum) AND (starts_at > now()))
+               Rows Removed by Filter: 0
+               Index Searches: 13
+               Buffers: shared hit=52
+ Planning:
+   Buffers: shared hit=161
+ Planning Time: 0.574 ms
+ Execution Time: 0.578 ms
+(24 rows)
+
+### E5b Same query with a partial index (student_id) WHERE status = booked, PERF s. 51
+                                                                       QUERY PLAN                                                                        
+---------------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=151.89..151.90 rows=1 width=8) (actual time=0.232..0.232 rows=1.00 loops=1)
+   Buffers: shared hit=65 read=2
+   ->  Nested Loop  (cost=4.81..151.89 rows=1 width=0) (actual time=0.047..0.228 rows=12.00 loops=1)
+         Buffers: shared hit=65 read=2
+         ->  Bitmap Heap Scan on bookings b  (cost=4.39..50.49 rows=12 width=16) (actual time=0.025..0.042 rows=13.00 loops=1)
+               Recheck Cond: ((student_id = '8e6069ba-00ae-4c36-a60e-796971cb25f9'::uuid) AND (status = 'booked'::bookings_status_enum))
+               Heap Blocks: exact=13
+               Buffers: shared hit=13 read=2
+               ->  Bitmap Index Scan on idx_tmp_bookings_student_active  (cost=0.00..4.38 rows=12 width=0) (actual time=0.016..0.016 rows=13.00 loops=1)
+                     Index Cond: (student_id = '8e6069ba-00ae-4c36-a60e-796971cb25f9'::uuid)
+                     Index Searches: 1
+                     Buffers: shared read=2
+         ->  Index Scan using "PK_lessons" on lessons l  (cost=0.42..8.45 rows=1 width=16) (actual time=0.014..0.014 rows=0.92 loops=13)
+               Index Cond: (id = b.lesson_id)
+               Filter: ((type = 'driving'::lessons_type_enum) AND (status = 'scheduled'::lessons_status_enum) AND (starts_at > now()))
+               Rows Removed by Filter: 0
+               Index Searches: 13
+               Buffers: shared hit=52
+ Planning:
+   Buffers: shared hit=40 read=1
+ Planning Time: 0.369 ms
+ Execution Time: 0.255 ms
+(22 rows)
+
+ partial_size | full_size 
+--------------+-----------
+ 680 kB       | 2376 kB
+(1 row)
+
+### E6a Lesson list WITH a total: count(*) OVER () (the earlier API: page + total)
+                                                                                       QUERY PLAN                                                                                        
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=3675.45..3677.58 rows=20 width=32) (actual time=19.125..19.128 rows=20.00 loops=1)
+   Buffers: shared hit=9576
+   ->  Incremental Sort  (cost=3675.45..3702.58 rows=255 width=32) (actual time=19.124..19.126 rows=20.00 loops=1)
+         Sort Key: l.starts_at, l.id
+         Presorted Key: l.starts_at
+         Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 26kB  Peak Memory: 26kB
+         Buffers: shared hit=9576
+         ->  WindowAgg  (cost=3675.38..3691.11 rows=255 width=32) (actual time=19.108..19.112 rows=25.00 loops=1)
+               Window: w1 AS ()
+               Storage: Memory  Maximum Storage: 50kB
+               Buffers: shared hit=9576
+               ->  Nested Loop Left Join  (cost=4.74..3686.64 rows=255 width=32) (actual time=0.077..18.883 rows=611.00 loops=1)
+                     Filter: (COALESCE((count(*)), '0'::bigint) < l.capacity)
+                     Rows Removed by Filter: 2556
+                     Buffers: shared hit=9576
+                     ->  Index Scan using "IDX_lessons_starts_at" on lessons l  (cost=0.30..270.28 rows=766 width=28) (actual time=0.023..1.055 rows=3167.00 loops=1)
+                           Index Cond: ((starts_at >= now()) AND (starts_at < (now() + '14 days'::interval)))
+                           Filter: (status = 'scheduled'::lessons_status_enum)
+                           Index Searches: 1
+                           Buffers: shared hit=74
+                     ->  Aggregate  (cost=4.44..4.45 rows=1 width=8) (actual time=0.005..0.005 rows=1.00 loops=3167)
+                           Buffers: shared hit=9502
+                           ->  Index Only Scan using "UQ_bookings_active_lesson_student" on bookings b  (cost=0.42..4.44 rows=1 width=0) (actual time=0.005..0.005 rows=0.84 loops=3167)
+                                 Index Cond: (lesson_id = l.id)
+                                 Heap Fetches: 0
+                                 Index Searches: 3167
+                                 Buffers: shared hit=9502
+ Planning:
+   Buffers: shared hit=115
+ Planning Time: 0.333 ms
+ Execution Time: 19.178 ms
+(31 rows)
+
+### E6b Same list with LIMIT 20 + 1 and no total (the API now: hasMore, ADR-029)
+                                                                                    QUERY PLAN                                                                                    
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=19.19..322.22 rows=21 width=28) (actual time=0.967..0.973 rows=21.00 loops=1)
+   Buffers: shared hit=514
+   ->  Incremental Sort  (cost=19.19..3698.76 rows=255 width=28) (actual time=0.966..0.968 rows=21.00 loops=1)
+         Sort Key: l.starts_at, l.id
+         Presorted Key: l.starts_at
+         Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 26kB  Peak Memory: 26kB
+         Buffers: shared hit=514
+         ->  Nested Loop Left Join  (cost=4.74..3687.28 rows=255 width=28) (actual time=0.074..0.919 rows=25.00 loops=1)
+               Filter: (COALESCE((count(*)), '0'::bigint) < l.capacity)
+               Rows Removed by Filter: 144
+               Buffers: shared hit=514
+               ->  Index Scan using "IDX_lessons_starts_at" on lessons l  (cost=0.30..270.28 rows=766 width=28) (actual time=0.034..0.089 rows=169.00 loops=1)
+                     Index Cond: ((starts_at >= now()) AND (starts_at < (now() + '14 days'::interval)))
+                     Filter: (status = 'scheduled'::lessons_status_enum)
+                     Index Searches: 1
+                     Buffers: shared hit=6
+               ->  Aggregate  (cost=4.44..4.45 rows=1 width=8) (actual time=0.004..0.004 rows=1.00 loops=169)
+                     Buffers: shared hit=508
+                     ->  Index Only Scan using "UQ_bookings_active_lesson_student" on bookings b  (cost=0.42..4.44 rows=1 width=0) (actual time=0.004..0.004 rows=0.85 loops=169)
+                           Index Cond: (lesson_id = l.id)
+                           Heap Fetches: 0
+                           Index Searches: 169
+                           Buffers: shared hit=508
+ Planning Time: 0.387 ms
+ Execution Time: 1.040 ms
+(25 rows)
+
+### E8 Index sizes
+               index                |  size   
+------------------------------------+---------
+ IDX_bookings_lesson_id             | 10 MB
+ IDX_bookings_student_id            | 2376 kB
+ PK_bookings                        | 11 MB
+ UQ_bookings_active_lesson_student  | 4288 kB
+ EXCL_lessons_instructor_no_overlap | 43 MB
+ IDX_lessons_starts_at              | 2360 kB
+ PK_lessons                         | 13 MB
+(7 rows)
+
