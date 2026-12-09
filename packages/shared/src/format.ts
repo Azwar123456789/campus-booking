@@ -36,3 +36,13 @@ export const gearLabel = (t: string | null): string =>
       : t === 'both'
         ? 'Manuelt og automatgear'
         : '';
+
+/** Length of a lesson in whole minutes. */
+export const minutes = (startIso: string, endIso: string): number =>
+  Math.round(
+    (new Date(endIso).getTime() - new Date(startIso).getTime()) / 60_000,
+  );
+
+/** A driving lesson ("lektion") is 45 minutes; a 90-minute booking is two lessons (ADR-036). */
+export const lessonUnits = (startIso: string, endIso: string): number =>
+  Math.floor(minutes(startIso, endIso) / 45);

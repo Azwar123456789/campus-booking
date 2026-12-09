@@ -88,3 +88,26 @@ export const BookingStatus = {
   NoShow: 'no_show',
 } as const;
 export type BookingStatus = (typeof BookingStatus)[keyof typeof BookingStatus];
+
+/** Danish labels for a booking's status, used by the web portal and the mobile app. */
+export const BOOKING_STATUS_LABELS: Record<BookingStatus, string> = {
+  booked: 'Booket',
+  completed: 'Gennemført',
+  no_show: 'Udeblevet',
+  cancelled: 'Afbestilt',
+};
+
+/**
+ * Hours before the start when a student can no longer cancel. The API's default for
+ * BOOKING_CANCELLATION_HOURS (ADR-018); the API checks the rule, the clients only use it to explain it.
+ */
+export const DEFAULT_CANCELLATION_HOURS = 24;
+
+/** True when the booking can no longer be cancelled by the student (the API has the final say). */
+export function isPastCancellationDeadline(
+  startsAt: string,
+  now: number,
+  hours: number = DEFAULT_CANCELLATION_HOURS,
+): boolean {
+  return new Date(startsAt).getTime() - now < hours * 60 * 60 * 1000;
+}

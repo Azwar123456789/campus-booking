@@ -1,5 +1,10 @@
 'use client';
 
+import {
+  BOOKING_STATUS_LABELS,
+  DEFAULT_CANCELLATION_HOURS,
+  isPastCancellationDeadline,
+} from '@campus-booking/shared';
 import { useState } from 'react';
 import { api, errorText, useApi } from '../lib/api';
 import { dateTime, gearLabel, useNow } from '../lib/format';
@@ -8,13 +13,8 @@ import { lessonUnits, minutes } from '../lib/week';
 import { useConfirm } from './confirm';
 import { Button, Card, Notice } from './ui';
 
-const STATUS: Record<MyBooking['status'], string> = {
-  booked: 'Booket',
-  completed: 'Gennemført',
-  no_show: 'Udeblevet',
-  cancelled: 'Afbestilt',
-};
-const CANCEL_HOURS = 24; // the API's default rule (BOOKING_CANCELLATION_HOURS)
+const STATUS = BOOKING_STATUS_LABELS;
+const CANCEL_HOURS = DEFAULT_CANCELLATION_HOURS;
 
 /** The student's upcoming and earlier bookings of one type, with cancellation and the instructor's notes. */
 export function MyBookings({ type }: { type: 'driving' | 'theory' }) {
@@ -87,9 +87,7 @@ export function MyBookings({ type }: { type: 'driving' | 'theory' }) {
         ) : (
           <ul className="divide-y divide-line">
             {upcoming.map((b) => {
-              const late =
-                new Date(b.lesson.startsAt).getTime() - now <
-                CANCEL_HOURS * 3_600_000;
+              const late = isPastCancellationDeadline(b.lesson.startsAt, now);
               return (
                 <li
                   key={b.id}

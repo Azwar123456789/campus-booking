@@ -1,3 +1,4 @@
+import { DEFAULT_CANCELLATION_HOURS } from '@campus-booking/shared';
 import { plainToInstance } from 'class-transformer';
 import {
   IsIn,
@@ -93,7 +94,7 @@ export class EnvironmentVariables {
   /** Provisional booking rules (ADR-018). */
   @IsInt()
   @Min(0)
-  BOOKING_CANCELLATION_HOURS: number = 24;
+  BOOKING_CANCELLATION_HOURS: number = DEFAULT_CANCELLATION_HOURS;
 
   @IsInt()
   @Min(1)
