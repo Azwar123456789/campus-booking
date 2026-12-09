@@ -20,7 +20,17 @@ at den ikke ødelægger projektet. Denne fil beskriver processen og logger, hvor
 7. **Merge** først når CI er grøn og udvikleren kan forklare ændringen.
 8. **Log** nedenfor.
 
-## Log
+## Fordeling af arbejdet (fra 2026-12-09)
+
+Hver større opgave logges med, hvad **udvikleren selv** har gjort (beslutninger, afprøvning, review, verifikation,
+egne ændringer), og hvad **AI har assisteret med** (forslag, kode, dokumentation, fejlfinding). Commits har ikke længere
+en `Co-Authored-By`-linje; denne log er dokumentationen af AI-assistancen. Ældre commits beholder deres linjer uændret.
+
+| Dato | Opgave | Udvikleren selv | AI-assistance |
+| --- | --- | --- | --- |
+| 2026-12-09 | Faste projektregler | Formulerede reglerne for Git, samarbejde og beskyttelse af Databaser 2 | Skrev reglerne ind i `CLAUDE.md`, `docs/DEVELOPMENT.md` og denne fil; satte `attribution` i `.claude/settings.json` |
+
+## Log (til og med 2026-12-08)
 
 | Dato | Opgave | Hvad AI lavede | Hvad blev rettet/afvist ved review | Lært |
 | --- | --- | --- | --- | --- |

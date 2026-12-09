@@ -25,8 +25,10 @@ Beslutninger og deres begrundelser står i [`DECISIONS.md`](DECISIONS.md); produ
 
 ## Arbejdsgang
 
-1. Én opgave pr. branch: `feat/…`, `fix/…`, `docs/…`, `chore/…`.
-2. Små commits med Conventional Commits på engelsk, fx `feat(bookings): prevent double booking`.
+1. Én opgave pr. branch: `feat/…`, `fix/…`, `docs/…`, `chore/…`. Full-stack-arbejdet sker på branchen `fullstack` og
+   feature branches fra den; den færdige Databaser 2-version på `main` røres ikke.
+2. Små commits med korte Conventional Commits på engelsk, fx `feat(bookings): prevent double booking`. Ingen
+   AI-attributionslinjer i commits; AI-assistancen dokumenteres i `AI_COLLABORATION.md`.
 3. Før en PR: `npm run check` grøn lokalt. Databaseændringer: også `bash scripts/verify-db-exam.sh`.
 4. PR-beskrivelse: hvad, hvorfor, hvordan testet, hvad der skal reviewes.
 5. Udvikleren reviewer og merger. Intet går direkte på `main`.
@@ -34,6 +36,8 @@ Beslutninger og deres begrundelser står i [`DECISIONS.md`](DECISIONS.md); produ
 
 ## Regler
 
+- **Git-historik, commits og tags ændres aldrig.** Ingen force push.
+- **Produktionen** (Hetzner: deploy, `.env`, cron, databaser) ændres kun med udviklerens udtrykkelige godkendelse.
 - **Spørg først** ved arkitekturændringer, sikkerhedsbeslutninger, betalte tjenester, destruktive handlinger (sletning,
   force-push, `DROP`, nulstilling af en database) og alt på produktionsserveren.
 - **Ingen secrets i Git.** Kun `.env.example` med pladsholdere. Passwords skrives aldrig i dokumentation, logs eller chat.
