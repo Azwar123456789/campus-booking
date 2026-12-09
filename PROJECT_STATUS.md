@@ -26,7 +26,8 @@ _Sidst opdateret: 2026-12-08 aften. Den tekniske del af Databaser 2 er afsluttet
 | 2026-12-08 | Deploy af 6bbe7c5 (Actions-run 48065134258) | Grøn; deployets backup kopieret til Mac med ens SHA-256 |
 | 2026-12-08 13:06 UTC | `verify-production.sh` med gammelt password sat | 30/30 API-tjek (inkl. gammelt password afvist), portal (DNS, HTTPS, certifikat, `/api` på samme origin), porte 3000/5432/27017/7474/7687 lukkede, `SERVER CHECK COMPLETE`, `PRODUCTION VERIFIED`. Token fra før deploy afvist (401). DB22 opfyldt |
 | 2026-12-08 17:29 UTC | `JWT_SECRET` i container mod `api.env` (SHA-256, skrivebeskyttet) | MATCH; container oprettet 13:01:59 UTC efter ændringen 12:54:18 UTC |
-| 2026-12-08 17:29 UTC | Cron for daglig backup (03.15, 14 dages opbevaring) og ugentlig gendannelsestest (søndag 04.00) installeret; manuel kørsel | `RESTORE TEST OK` (164/2374/2133/185). Første automatiske kørsel endnu ikke verificeret |
+| 2026-12-08 17:29 UTC | Cron for daglig backup (03.15, 14 dages opbevaring) og ugentlig gendannelsestest (søndag 04.00) installeret; manuel kørsel | `RESTORE TEST OK` (164/2374/2133/185) |
+| 2026-12-09 03:15 UTC | Første automatiske backup via cron | `campus_booking-20261209T031501Z.dump` (236 KB). Den ugentlige automatiske gendannelsestest (søndag 04.00) er endnu ikke verificeret |
 
 Fejl fundet og rettet ved roden under verifikationerne (ingen tests eller constraints svækket): typefejl i migratoren,
 rækkefølgen for oprydning i migratoren (E11000), pool større end rollens forbindelsesgrænse, stikprøve der talte dokumenter,
@@ -48,7 +49,7 @@ derfor 45-minutters køretimer (2.374 lektioner, 2.131 bookinger); begge dele er
 
 ## Åbne punkter før eksamen
 
-1. Kontrollér den første automatiske backup (`tail -3 /opt/campus-booking/backups/cron.log` 9.12).
+1. Kontrollér den første automatiske gendannelsestest efter søndag 13.12 kl. 04.00 UTC (`tail -5 /opt/campus-booking/backups/cron.log`).
 2. Synopsis (udvikleren skriver, `docs/SYNOPSIS_OUTLINE.md`), tag `synopsis-2026-12-10` ved aflevering.
 3. Øv demonstrationerne i `docs/sql/demo/00-README.md` og spørgsmålene i `docs/EXAM_GUIDE.md`.
 
