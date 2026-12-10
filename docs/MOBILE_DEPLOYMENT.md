@@ -1,6 +1,6 @@
 # MOBILE_DEPLOYMENT – plan for udrulning af mobilappen og et isoleret demomiljø
 
-**Status:** plan, ikke udført. Intet i denne fil er deployet. Hvert trin, der ændrer serveren, DNS eller opretter konti,
+**Status:** filerne er forberedt i repoet (10.12), intet er udrullet. Hvert trin, der ændrer serveren, DNS eller opretter konti,
 kræver udviklerens udtrykkelige godkendelse.
 
 ## Krav
@@ -50,18 +50,34 @@ flowchart TB
 - **Data:** seed med syntetiske data + demokonti (én elev, én kørelærer, én administrator) med passwords, der kun bruges
   her. Kan nulstilles med seed, hvis censor ændrer data.
 
+## Filer i repoet
+
+| Fil | Formål |
+| --- | --- |
+| `.github/workflows/demo-images.yml` | Bygger API-, web- og app-images med tagget `demo-<commit>` og `demo`, kun ved manuel start. Aldrig `latest` og intet deploy-job, så produktionen ikke berøres |
+| `apps/mobile/Dockerfile` (+ `.dockerignore`) | `expo export --platform web` med API-adressen bagt ind, serveret af en lille Caddy (`infra/demo/app.Caddyfile`, alle stier → `index.html`) |
+| `infra/docker-compose.demo.yml` | Compose-projektet `campus-demo`: `demo-db`, `demo-api`, `demo-web`, `demo-app`; ingen åbne porte; netværket `campus-demo-edge` |
+| `infra/demo.env.example`, `infra/demo-api.env.example` | Demoens egne passwords, JWT-hemmelighed og `SEED_DEMO_PASSWORD` |
+| `infra/Caddyfile.demo`, `infra/Caddyfile.with-demo`, `infra/docker-compose.prod-with-demo.yml` | Produktionens Caddy med demosites. Produktionens egen `Caddyfile` er uændret; overstyringen bruges kun, mens demoen kører |
+| `infra/server/06-demo.sh` | `up` (roller, migrations, seed, start), `caddy` (Caddy med demosites), `down` (Caddy tilbage, demo stoppet) |
+| `apps/mobile/eas.json`, `app.json` (`android.package`) | APK-profilen `preview` med demo-API'ets adresse |
+
 ## Trin og godkendelser
 
 | # | Trin | Hvem | Godkendelse |
 | --- | --- | --- | --- |
-| 1 | Tilføj `android.package` (fx `dk.campuskoreskole.booking`) og `EXPO_PUBLIC_API_URL` for demo i `apps/mobile` | AI + udvikler | Nej (kode på branchen) |
-| 2 | `infra/docker-compose.demo.yml`, Caddy-blokke for de to demodomæner, `demo.env.example` | AI | Nej (filer i repoet) |
-| 3 | DNS: A-poster for `demo.booking` og `app.demo.booking` hos Simply.com | Udvikler | **Ja** |
-| 4 | Byg og push demo-images til GHCR | Udvikler (workflow) | **Ja** |
-| 5 | Start demomiljøet på serveren, kør migrations og seed, opret demokonti | Udvikler | **Ja** (serverændring) |
-| 6 | `npx expo export --platform web` og kopiér `dist/` til serverens app-mappe | Udvikler | **Ja** |
-| 7 | Byg APK (se nedenfor) og læg filen på app-siden | Udvikler | **Ja** (konto/byg) |
-| 8 | README: links og demokonti; verifikation af alle tre adgange fra en anden enhed | AI + udvikler | – |
+| 1 | Filerne ovenfor (gjort 10.12) | AI | – |
+| 2 | DNS: A-poster for `demo.booking` og `app.demo.booking` til serverens IP hos Simply.com | Udvikler | **Ja** |
+| 3 | Push `feat/fullstack-ai`, start workflowet "Demo images" på GitHub, notér `DEMO_TAG` | Udvikler | **Ja** |
+| 4 | På serveren: `/opt/campus-demo` med compose-fil og udfyldte env-filer; demo-filerne til Caddy ved siden af produktionens | Udvikler | **Ja** |
+| 5 | `06-demo.sh up`, derefter `06-demo.sh caddy` | Udvikler | **Ja** (serverændring) |
+| 6 | Afprøv fra en anden enhed: portal, app i browseren, login for alle tre roller | Udvikler + AI | – |
+| 7 | APK: `eas build -p android --profile preview` (gratis Expo-konto) og link på app-siden eller i README | Udvikler | **Ja** (konto) |
+| 8 | README: adresser og demokonti (`admin@example.com`, `anna.kjaer@example.com`, `emma.hansen@example.com` med `SEED_DEMO_PASSWORD`) | AI + udvikler | – |
+| 9 | Efter eksamen: `06-demo.sh down` | Udvikler | – |
+
+Ikke afprøvet endnu (kræver Docker, GitHub Actions og serveren): images, Caddy-konfigurationen og scriptet. Trin 3 og
+5 er den første reelle test, og `06-demo.sh down` gør produktionens Caddy normal igen.
 
 ## Android-APK: to muligheder
 

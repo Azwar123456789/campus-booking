@@ -484,3 +484,16 @@ Android-APK) afgøres i en senere etape.
 - **Ikoner:** `expo-symbols`, som allerede var installeret: SF Symbols på iPhone, Material Symbols på Android og web.
 - **Log ud** ligger på Fremskridt i stedet for i headeren. Tandhjulet øverst til højre er Expo Gos udviklerværktøj og
   findes ikke i appen eller i et rigtigt build.
+
+## ADR-038 – Isoleret demomiljø til Full-stack-eksamen
+**Status:** Besluttet 2026-12-10 af udvikleren (forberedt i repoet; udrulning kræver godkendelse).
+**Kontekst:** Eksamen kræver, at web og mobil er deployet, og at README har demologins. Produktionen kører den
+afleverede Databaser 2-version og må ikke ændres af Full-stack-arbejdet.
+**Beslutning:** Et separat Compose-projekt (`campus-demo`) på samme server med egen PostgreSQL, egne databaselogins,
+egen JWT-hemmelighed og images med `demo-*`-tags fra et workflow uden deploy-job. Produktionens Caddy får demosites via en
+overstyringsfil, så produktionens Caddyfile og compose-fil er uændrede. Mobilappens web-build serveres på samme adresse som
+demo-API'et (ingen CORS); APK'en kalder samme adresse. Kun PostgreSQL: MongoDB og Neo4j er Databaser 2-delen.
+**Alternativer:** ny server (koster penge); demoen i produktionens database (blander data og logins); Expo Hosting (ny
+tjeneste og konto; web-buildet skal alligevel bruge vores API).
+**Konsekvens:** Én Postgres, ét API, én Next.js og en lille Caddy mere på serveren; hukommelsen måles før og efter.
+Demoen stoppes efter eksamen med `06-demo.sh down`.
