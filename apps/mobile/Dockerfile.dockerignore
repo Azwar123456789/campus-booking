@@ -1,0 +1,14 @@
+# Used instead of /.dockerignore when building apps/mobile/Dockerfile (BuildKit).
+**/node_modules
+**/dist
+**/.next
+**/.expo
+**/coverage
+.git
+.env
+.env.*
+.verify
+apps/api
+apps/web
+docs
+bruno
