@@ -7,6 +7,7 @@
 #   ssh deploy@<server> 'bash -s -- check'     < infra/server/06-demo.sh   # read-only: database, logins, API, portal, app inside the server
 #   ssh deploy@<server> 'bash -s -- caddy'     < infra/server/06-demo.sh   # production's Caddy also serves the demo sites
 #   ssh deploy@<server> 'bash -s -- verify'    < infra/server/06-demo.sh   # read-only: production and demo answer
+#   ssh deploy@<server> 'bash -s -- caddy-off' < infra/server/06-demo.sh   # rollback of Caddy only; demo keeps running
 #   ssh deploy@<server> 'bash -s -- down'      < infra/server/06-demo.sh   # rollback: Caddy as before, demo stopped
 # Needs ~/campus-demo (deploy's home) with docker-compose.demo.yml, demo.env and demo-api.env (see the .example files), and
 # Caddyfile.demo, Caddyfile.with-demo and docker-compose.prod-with-demo.yml next to production's compose file.
@@ -191,16 +192,71 @@ check() {
   '
 }
 
+# Production (Databaser 2): API health and portal over HTTPS. Returns non-zero if either fails.
+prod_ok() {
+  local failed=0
+  answers "https://$API_DOMAIN/api/health" '"status":"ok"' && ok "production API https://$API_DOMAIN" || { echo "FAIL production API https://$API_DOMAIN"; failed=1; }
+  answers "https://$WEB_DOMAIN/api/health" '"status":"ok"' && ok "production portal /api https://$WEB_DOMAIN" || { echo "FAIL production portal /api"; failed=1; }
+  curl -fsS -o /dev/null --max-time 10 "https://$WEB_DOMAIN/" && ok "production portal https://$WEB_DOMAIN" || { echo "FAIL production portal https://$WEB_DOMAIN"; failed=1; }
+  return $failed
+}
+
+# Production is checked several times before anything is concluded: Caddy needs a few seconds to start.
+wait_for_prod() {
+  for _ in $(seq 1 12); do
+    prod_ok >/dev/null 2>&1 && return 0
+    sleep 5
+  done
+  prod_ok
+}
+
+# The demo sites. The first certificates for new domains take up to a minute, so this waits for them.
+demo_ok() {
+  local failed=0
+  for _ in $(seq 1 24); do
+    answers "https://$DEMO_APP_DOMAIN/api/health" '"status":"ok"' && answers "https://$DEMO_WEB_DOMAIN/api/health" '"status":"ok"' && break
+    sleep 5
+  done
+  answers "https://$DEMO_WEB_DOMAIN/api/health" '"status":"ok"' && ok "demo API https://$DEMO_WEB_DOMAIN/api" || { echo "FAIL demo API via $DEMO_WEB_DOMAIN"; failed=1; }
+  curl -fsS -o /dev/null --max-time 10 "https://$DEMO_WEB_DOMAIN/" && ok "demo portal https://$DEMO_WEB_DOMAIN" || { echo "FAIL demo portal"; failed=1; }
+  answers "https://$DEMO_APP_DOMAIN/api/health" '"status":"ok"' && ok "demo API https://$DEMO_APP_DOMAIN/api" || { echo "FAIL demo API via $DEMO_APP_DOMAIN"; failed=1; }
+  answers "https://$DEMO_APP_DOMAIN/" '<html' && ok "app web build https://$DEMO_APP_DOMAIN" || { echo "FAIL app web build"; failed=1; }
+  return $failed
+}
+
+# Certificate issuer and expiry for every site, and HTTP -> HTTPS redirect.
+certs() {
+  local d info
+  for d in "$API_DOMAIN" "$WEB_DOMAIN" "$DEMO_WEB_DOMAIN" "$DEMO_APP_DOMAIN"; do
+    info=$(echo | openssl s_client -servername "$d" -connect "$d:443" 2>/dev/null | openssl x509 -noout -issuer -enddate 2>/dev/null | tr '\n' ' ' || true)
+    [ -n "$info" ] && ok "TLS $d: $info" || echo "FAIL TLS $d: no certificate"
+    case "$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "http://$d/" || true)" in
+      301 | 308) ok "http://$d redirects to HTTPS" ;;
+      *) echo "WARN http://$d does not redirect" ;;
+    esac
+  done
+}
+
+resources() {
+  free -h
+  docker stats --no-stream --format '{{.Name}} {{.MemUsage}} {{.CPUPerc}}'
+  df -h / | tail -1
+}
+
 verify() {
   echo "== Verify (read-only) =="
-  answers "https://$API_DOMAIN/api/health" '"status":"ok"' && ok "production API" || echo "FAIL production API"
-  curl -fsS -o /dev/null --max-time 10 "https://$WEB_DOMAIN/" && ok "production portal" || echo "FAIL production portal"
-  answers "https://$DEMO_WEB_DOMAIN/api/health" '"status":"ok"' && ok "demo API via $DEMO_WEB_DOMAIN" || echo "FAIL demo API via $DEMO_WEB_DOMAIN"
-  curl -fsS -o /dev/null --max-time 10 "https://$DEMO_WEB_DOMAIN/" && ok "demo portal" || echo "FAIL demo portal"
-  answers "https://$DEMO_APP_DOMAIN/api/health" '"status":"ok"' && ok "demo API via $DEMO_APP_DOMAIN" || echo "FAIL demo API via $DEMO_APP_DOMAIN"
-  curl -fsS -o /dev/null --max-time 10 "https://$DEMO_APP_DOMAIN/" && ok "app web build" || echo "FAIL app web build"
+  local failed=0
+  prod_ok || failed=1
+  demo_ok || failed=1
+  certs
   $DC ps
-  free -h
+  resources
+  return $failed
+}
+
+# Production's Caddy back to its normal configuration (without the demo sites). The demo keeps running.
+caddy_off() {
+  $PROD up -d --no-deps caddy
 }
 
 case "$ACTION" in
@@ -251,15 +307,26 @@ case "$ACTION" in
     cp -p "$PROD_DIR/Caddyfile" "$PROD_DIR/docker-compose.prod.yml" "$backup/"
     docker inspect "$($PROD ps -q caddy)" >"$backup/caddy-container.json"
     ok "copy of production's Caddy settings in $backup"
+    # The merged compose settings must mount the combined Caddyfile; otherwise stop before touching anything.
+    $PROD_DEMO config caddy | grep -q 'Caddyfile.with-demo' || fail "compose override does not mount Caddyfile.with-demo"
+    ok "compose override mounts the combined Caddyfile"
     # --no-deps: only the Caddy container is recreated; production's API, web and databases are untouched.
     $PROD_DEMO up -d --no-deps caddy
-    # The first certificates for the demo domains take a few seconds; production keeps its own.
-    sleep 15
+    if ! wait_for_prod; then
+      echo "Production does not answer with the demo sites: rolling Caddy back to its normal configuration."
+      caddy_off
+      wait_for_prod && echo "Rollback done: production answers again." || echo "STOP: production still fails after rollback; check 'docker compose logs caddy' in $PROD_DIR"
+      exit 1
+    fi
+    ok "production answers with the demo sites switched on"
     verify
-    echo "If production fails above: run 'down' at once (Caddy back to its normal configuration)."
     ;;
   verify)
     verify
+    ;;
+  caddy-off)
+    caddy_off
+    wait_for_prod
     ;;
   status)
     $DC ps
@@ -268,11 +335,11 @@ case "$ACTION" in
   down)
     # Rollback: production's Caddy goes back to its normal configuration, then the demo stops.
     # Data is kept (no -v), so `up` can start the demo again with the same accounts.
-    $PROD up -d --no-deps caddy
+    caddy_off
     $DC down
     ;;
   *)
-    echo "Usage: 06-demo.sh [init <tag>|preflight|up|check|caddy|verify|status|down]" >&2
+    echo "Usage: 06-demo.sh [init <tag>|preflight|up|check|caddy|verify|status|caddy-off|down]" >&2
     exit 1
     ;;
 esac
