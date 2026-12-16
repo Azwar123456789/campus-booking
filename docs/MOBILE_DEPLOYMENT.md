@@ -109,6 +109,14 @@ kørelærere, 2 administratorer), Caddy ikke genstartet. Intern kontrol OK, `ver
 og HTTP→HTTPS; 2,1 GiB ledig RAM. Første forsøg med `v2` stoppede i CI på `next build` (Suspense om `PortalShell`,
 rettet i `dd11690`); demoen kørte uændret videre. Rollback: `DEMO_TAG=demo-2026-12-16 bash scripts/demo-deploy.sh`.
 
+**Opdateret 16.12 kl. 21.53 til `demo-2026-12-16-v5`** (samlet bookingliste for kørsel og teori, kørelærerens fem
+mobilfaner, ugentlig gentagelse fjernet; `.verify/demo-deploy-20261216T215304.log`): samme database, konti og passwords
+(150 elever, 12 kørelærere, 2 administratorer; 1835 lektioner, 1696 bookinger), Caddy ikke genstartet. Intern kontrol OK
+(health, login for elev, kørelærer og admin, ledige tider, bookinger, fremskridt, portal, app og deep link), `verify` OK
+for produktion, demo, certifikater og HTTP→HTTPS; 2,0 GiB ledig RAM. `v4` blev aldrig bygget: Docker Hub afviste GitHubs
+runnere (429), så CI og demo-images henter nu de officielle images fra AWS-spejlet (`4e203c9`, `80f0450`). Rollback:
+`DEMO_TAG=demo-2026-12-16-v3 bash scripts/demo-deploy.sh`.
+
 **Rollback:** `ssh $S 'bash -s -- down' < infra/server/06-demo.sh` sætter produktionens Caddy tilbage til den normale
 konfiguration og stopper demoen. Demoens data bevares (ingen `down -v`), så `up` kan starte den igen. Hvis produktionen
 fejler i trin 7's `verify`, køres `down` med det samme.
