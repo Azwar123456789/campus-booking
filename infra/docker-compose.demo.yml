@@ -17,12 +17,19 @@ services:
     volumes:
       - demo-db-data:/var/lib/postgresql
     mem_limit: 384m
+    # Healthy only when Postgres accepts TCP connections like the API makes (-h 127.0.0.1). On the first
+    # start the image runs initdb with a temporary server on a Unix socket only, so a socket check would
+    # report "ready" too early. start_period gives initdb time before failed checks count.
     healthcheck:
       test:
-        ['CMD-SHELL', 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+        [
+          'CMD-SHELL',
+          'pg_isready -h 127.0.0.1 -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"',
+        ]
       interval: 5s
       timeout: 3s
       retries: 10
+      start_period: 30s
 
   demo-api:
     image: ${API_IMAGE:-ghcr.io/azwar123456789/campus-booking-api}:${DEMO_TAG:?set DEMO_TAG}

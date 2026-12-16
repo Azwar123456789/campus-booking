@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # Starts the isolated demo environment from the developer's Mac (docs/MOBILE_DEPLOYMENT.md, steps 4–6).
+# Safe to run again after an error: existing secrets and the database volume are kept, roles and migrations
+# are idempotent, and the seed is skipped once the demo database has users.
 # Uses the Mac's own SSH key and GitHub login; nothing is read from or stored about them. Stops at the first
 # error. Production's Caddy is NOT touched here: that is a separate, approved step (06-demo.sh caddy).
 #   bash scripts/demo-deploy.sh
@@ -20,6 +22,8 @@ if ssh -n "$S" 'test -e campus-demo/demo.env'; then
 else
   remote init "$TAG"
 fi
+# The demo's compose file can change between runs; copy the current one (only ~/campus-demo is touched).
+run scp infra/docker-compose.demo.yml "$S:campus-demo/docker-compose.demo.yml"
 remote preflight
 
 echo

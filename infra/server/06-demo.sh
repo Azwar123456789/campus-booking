@@ -210,7 +210,9 @@ case "$ACTION" in
   up)
     preflight
     $DC pull
-    $DC up -d demo-db
+    # --wait: return only when demo-db is healthy (its healthcheck), so the migrations below never start
+    # before Postgres accepts connections. depends_on cannot help here: `run --no-deps` skips it.
+    $DC up -d --wait demo-db
     # Same steps as production's deploy, in the demo's own database: roles, migrations, roles again.
     $DC run --rm --no-deps -e DATABASE_ADMIN_USER -e DATABASE_ADMIN_PASSWORD -e DATABASE_MIGRATOR_USER \
       -e DATABASE_MIGRATOR_PASSWORD -e DATABASE_READONLY_USER -e DATABASE_READONLY_PASSWORD \
