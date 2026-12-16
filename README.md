@@ -65,23 +65,28 @@ tre kommende køretimer; elever booker starttider 08.00–17.00; en køretime er
 
 | Del | Adresse | Status |
 | --- | --- | --- |
-| Webportal (Databaser 2-versionen) | https://booking.campuskoreskole.dk | Live |
-| API | https://api.booking.campuskoreskole.dk/api/health | Live |
-| Demomiljø med Full-stack-versionen (portal og mobilapp i browseren) | Planlagt: `demo.booking.campuskoreskole.dk`, `app.demo.booking.campuskoreskole.dk` | Ikke udrullet endnu ([plan](docs/MOBILE_DEPLOYMENT.md)) |
-| Mobilapp til Android (APK) | Planlagt download fra app-siden | Ikke bygget endnu |
+| Webportal (Databaser 2-versionen, produktion) | https://booking.campuskoreskole.dk | Live |
+| API (produktion) | https://api.booking.campuskoreskole.dk/api/health | Live |
+| **Full-stack-demo: webportal** (alle roller) | https://demo.booking.campuskoreskole.dk | Live siden 16.12.2026 |
+| **Full-stack-demo: mobilappen i browseren** (elev; virker på iPhone, Android og computer) | https://app.demo.booking.campuskoreskole.dk | Live siden 16.12.2026 |
+| Full-stack-demo: API | https://app.demo.booking.campuskoreskole.dk/api/health | Live siden 16.12.2026 |
+| Mobilapp til Android (APK) | – | Ikke bygget (valgfrit; web-buildet dækker adgangen) |
+
+Demoen er et isoleret miljø på samme server med egen database, egne logins og egen JWT-hemmelighed og kun syntetiske
+data ([`docs/MOBILE_DEPLOYMENT.md`](docs/MOBILE_DEPLOYMENT.md)). Mobilappen kan også køres med Expo Go (se Lokal installation).
 
 AI-funktionen (elevopsummeringer) er slået fra i produktionsmiljøet; den kører lokalt med Ollama (se [For AI](#for-ai)).
 
 ### Demo-brugere
 
-Demokonti med passwords tilføjes her, når det isolerede demomiljø er sat op. De giver kun adgang til syntetiske data i
-det miljø og bruges ingen andre steder. Produktionens logins står ikke i repoet.
+Gælder kun Full-stack-demoen. Alle tre konti har samme password, som ikke står i repoet: det oplyses i afleveringen
+i Wiseflow (eller af den studerende). Kontiene giver kun adgang til syntetiske data i demomiljøet.
 
-| Rolle | E-mail | Password |
+| Rolle | E-mail | Login |
 | --- | --- | --- |
-| Elev | `emma.hansen@example.com` | _tilføjes ved udrulning_ |
-| Kørelærer | `anna.kjaer@example.com` | _tilføjes ved udrulning_ |
-| Administrator | `admin@example.com` | _tilføjes ved udrulning_ |
+| Elev | `emma.hansen@example.com` | Mobilappen, eller portalens elevlogin |
+| Kørelærer | `anna.kjaer@example.com` | Portalens personalelogin |
+| Administrator | `admin@example.com` | Portalens personalelogin |
 
 ## For udviklere
 

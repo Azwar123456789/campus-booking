@@ -17,8 +17,8 @@ Aflevering: GitHub-link i Wiseflow 18.12.2026; der må pushes frem til eksamen.
 | F4 | Frit valg af database; flere er tilladt | PostgreSQL (primær), MongoDB og Neo4j | ☑ |
 | F5 | Varierede aspekter af platformene og flere understøttende libraries | API: TypeORM, class-validator, Passport/JWT, bcrypt, @nestjs/config. Web: App Router, Tailwind. Mobil: Expo Router (Stack, Tabs, nested Stack), SecureStore, expo-symbols. Begrundet i `DECISIONS.md` | ☑ |
 | F6 | "Professionelt opbygget applikation": struktur og kodedesign | Modulær monolit, controller → service → repository, DTO'er, delt typepakke, ADR'er, diagrammer i `ARCHITECTURE.md` | ☑ |
-| F7 | Database, backend, web **og mobil** deployet til brugere uden udviklingsværktøjer | API, portal og databaser på Hetzner. Mobil: web-build i demomiljøet (`expo export` bygger lokalt 16.12); APK valgfri (`MOBILE_DEPLOYMENT.md`) | ◐ demomiljøet afventer godkendelse og udrulning |
-| F8 | Isoleret demomiljø, så Databaser 2-versionen ikke påvirkes | Planlagt i `MOBILE_DEPLOYMENT.md`; kræver udviklerens godkendelse | ☐ |
+| F7 | Database, backend, web **og mobil** deployet til brugere uden udviklingsværktøjer | Demomiljø 16.12: `demo.booking.campuskoreskole.dk` (portal), `app.demo.booking.campuskoreskole.dk` (mobilappens web-build og API). Kontrolleret internt og udefra (`.verify/demo-caddy-20261216T185940.log`) | ☑ |
+| F8 | Isoleret demomiljø, så Databaser 2-versionen ikke påvirkes | Eget Compose-projekt, database og volume, egne logins og JWT-hemmelighed; kun produktionens Caddy er genskabt, og produktionen svarede før og efter (ADR-038) | ☑ |
 | F9 | Alle gruppemedlemmer fremgår (individuelt: fuldt navn og GitHub) | README "Eksamen" | ☑ |
 
 ### README (E)
@@ -27,8 +27,8 @@ Aflevering: GitHub-link i Wiseflow 18.12.2026; der må pushes frem til eksamen.
 | --- | --- | --- | --- |
 | F10 | Censor: fulde navn og GitHub-brugernavn | README | ☑ |
 | F11 | Brugere: formål og brug | README "For brugere" | ☑ |
-| F12 | Brugere: hvor den er deployet, og hvordan man prøver den (også mobil) | README "Her kører den" | ◐ mobil efter udrulning |
-| F13 | Brugere: brugernavne og passwords | README "Demo-brugere"; udfyldes, når demomiljøet findes | ☐ |
+| F12 | Brugere: hvor den er deployet, og hvordan man prøver den (også mobil) | README "Her kører den" | ☑ |
+| F13 | Brugere: brugernavne og passwords | README "Demo-brugere": brugernavne; passwordet står ikke i Git og oplyses i afleveringen | ◐ udviklerens valg; skal stå i Wiseflow-afleveringen |
 | F14 | Udviklere: lokal installation af front- og backend | README "Lokal installation" (API, web, mobil) | ☑ |
 | F15 | Udviklere: arkitektur og teknologivalg | README-tabel, `ARCHITECTURE.md` med diagrammer, `DECISIONS.md` | ☑ |
 | F16 | Udviklere: naming conventions og mappestruktur | README "Mappestruktur" og "Navngivning" | ☑ |

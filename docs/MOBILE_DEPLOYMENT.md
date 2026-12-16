@@ -1,6 +1,6 @@
 # MOBILE_DEPLOYMENT – plan for udrulning af mobilappen og et isoleret demomiljø
 
-**Status 16.12:** trin 1–6 udført. Demoen kører på serveren og er kontrolleret internt; de offentlige adresser (trin 7) afventer. Hvert trin, der ændrer serveren, DNS eller opretter konti,
+**Status 16.12:** trin 1–7 udført; demoen er live. APK (trin 7 i den gamle plan) er fravalgt indtil videre. Hvert trin, der ændrer serveren, DNS eller opretter konti,
 kræver udviklerens udtrykkelige godkendelse.
 
 ## Krav
@@ -96,6 +96,12 @@ startede, mens Postgres kørte `initdb`; rettet med `up --wait` og et TCP-health
 produktionens Caddy-opsætning, kun Caddy genskabes, automatisk tilbagerulning hvis produktionen ikke svarer, derefter
 `verify` med produktion, demo, certifikater, HTTP→HTTPS og ressourcer) og kontrollerer bagefter produktion og demo udefra.
 Fejler produktionen udefra, rulles Caddy tilbage med `caddy-off`; demoen fortsætter uden offentlige adresser.
+
+**Verificeret 16.12 (trin 7, `.verify/demo-caddy-20261216T185940.log`):** konfigurationen valideret, kopi af
+produktionens Caddy-opsætning i `~/campus-demo/backup-20261216T175951Z`, kun `campus-booking-caddy-1` genskabt.
+Produktionens API og portal svarede før og efter. Demoens portal, API (begge adresser), app-build og direkte links svarer
+fra serveren og fra udviklerens Mac. Let's Encrypt-certifikater på alle fire domæner (demo til 16.3.2027), HTTP sender
+videre til HTTPS. Hukommelse: 2,1 GiB ledig; demoen bruger ca. 155 MiB (API 60, web 46, database 36, app 12).
 
 **Rollback:** `ssh $S 'bash -s -- down' < infra/server/06-demo.sh` sætter produktionens Caddy tilbage til den normale
 konfiguration og stopper demoen. Demoens data bevares (ingen `down -v`), så `up` kan starte den igen. Hvis produktionen
