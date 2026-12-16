@@ -63,7 +63,7 @@ describe('Instructor tools (e2e)', () => {
     ...extra,
   });
   const count = async (sql: string, params: unknown[] = []) =>
-    Number(((await db.query(sql, params)) as { n: string }[])[0].n);
+    Number((await db.query<{ n: string }[]>(sql, params))[0].n);
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
