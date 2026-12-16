@@ -298,7 +298,8 @@ kører servicen med app-login, så `SELECT ... FOR UPDATE` er vist at virke med 
 - `GET /api/lessons` er altid pagineret (`limit` max 100) og filtrerer på periode (max 92 dage), type, status, lærer og
   ledige pladser. Elever ser kun planlagte, fremtidige lektioner. Listen er én parametriseret SQL-sætning, fordi det er
   den query, indexanalysen handler om (`docs/PERFORMANCE.md`). Svaret har `hasMore` (én række mere end sidestørrelsen
-  hentes) i stedet for et total, fordi et total med `count(*) OVER ()` gjorde listen 30 gange langsommere (PERFORMANCE.md, E6).
+  hentes) i stedet for et total, fordi et total med `count(*) OVER ()` gjorde listen 30 gange langsommere (PERFORMANCE.md, E6; genmålt
+  2026-12-09 med 90-minutters køretider: ca. 18 gange, median 7,839 mod 0,444 ms).
 - `POST /api/lessons/:id/completion` er én transaktion over `lessons` og `bookings`: lektionen låses (`FOR UPDATE`),
   sættes til `completed`, og alle aktive bookinger bliver `completed` eller `no_show` (Transactions-øvelse 9).
   Låserækkefølge: kun lektionen låses eksplicit; bookingrækkerne låses af `UPDATE`. En samtidig booking låser elev → lektion

@@ -124,7 +124,7 @@ den 7.12 kl. 23:59 og igen 8.12 på den mergede version, P = `verify-production.
 | Transaktioner, låse, faste låserækkefølger | `bookings.service.ts` (`book`), `lessons.service.ts` (`complete`, `cancel`) | bookings.e2e (inkl. samtidighed) | DATABASE.md, ADR-007/016 | L, P |
 | Isolationsniveauer, deadlocks | Demonstreret (READ COMMITTED i appen; REPEATABLE READ i migratoren) | demo 02–04 (manuel) | demo 00-README, CURRICULUM | Manuelt i DataGrip |
 | Dobbeltbooking | Lås elev → lektion, partial unique index, EXCLUDE for lærere, kapacitet 1 | bookings.e2e, nosql-spec (MongoDB, Neo4j) | DATABASE.md, ALTERNATIVES 2 | L, P |
-| Indexes, EXPLAIN ANALYZE | Indexes i migrations; perf-database 334.080 lektioner | `perf-analysis.sh` | PERFORMANCE.md | L (PG 16 og 18) |
+| Indexes, EXPLAIN ANALYZE | Indexes i migrations; perf-database 333.640 lektioner à 90 min | `perf-analysis.sh` | PERFORMANCE.md | L (PG 18.7, 9.12: 1 + 5 kørsler; tidligere PG 16 og 18) |
 | Pagination | `hasMore`, `limit` ≤ 100 på alle lister | lessons.e2e, evaluations.e2e | README, DEVELOPMENT | L |
 | Password hashing | bcrypt cost 12 | auth.e2e | SECURITY.md | L, P |
 | SQL injection | Parametre overalt, DTO-validering, escaped ILIKE | Indirekte: privileges.e2e (app kan ikke køre DDL/DELETE), evaluations.e2e (`%` i søgning er bogstaveligt) | SECURITY.md | L |

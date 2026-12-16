@@ -70,6 +70,8 @@ tre kommende køretimer; elever booker starttider 08.00–17.00; en køretime er
 | Demomiljø med Full-stack-versionen (portal og mobilapp i browseren) | Planlagt: `demo.booking.campuskoreskole.dk`, `app.demo.booking.campuskoreskole.dk` | Ikke udrullet endnu ([plan](docs/MOBILE_DEPLOYMENT.md)) |
 | Mobilapp til Android (APK) | Planlagt download fra app-siden | Ikke bygget endnu |
 
+AI-funktionen (elevopsummeringer) er slået fra i produktionsmiljøet; den kører lokalt med Ollama (se [For AI](#for-ai)).
+
 ### Demo-brugere
 
 Demokonti med passwords tilføjes her, når det isolerede demomiljø er sat op. De giver kun adgang til syntetiske data i
@@ -119,6 +121,19 @@ npm run check                   # format, lint, typecheck, unit- og e2e-tests (s
 
 Seed-dataenes elever kan findes med `SELECT email FROM users WHERE role = 'student'` (fx i DataGrip som
 `campus_readonly`). Databaseverifikationen: `bash scripts/verify-db-exam.sh`; produktionen: `bash scripts/verify-production.sh`.
+
+### Test og kvalitet
+
+| Kommando | Hvad |
+| --- | --- |
+| `npm run check` | Format, lint, typecheck, unit-tests og e2e-tests mod en rigtig PostgreSQL (samme som CI) |
+| `npm test -w @campus-booking/shared` | Unit-tests af den delte pakke (`node --test`) |
+| `bash scripts/verify-db-exam.sh` | Hele databaseverifikationen inkl. MongoDB, Neo4j og migrator (Databaser 2) |
+| `bash scripts/verify-production.sh` | Røgtest af produktionsmiljøet (API, portal, lukkede porte) |
+| Bruno | Elevens flow mod API'et: se [`bruno/README.md`](bruno/README.md) |
+
+CI (GitHub Actions) kører `npm run check`, migrationskontrol og web-build på hver pull request og hvert push til `main`.
+Push til `main` deployer ikke; produktionen deployes kun med et `v*`-tag eller manuelt.
 
 ### Mappestruktur
 

@@ -1,0 +1,67 @@
+                                                         version                                                          
+--------------------------------------------------------------------------------------------------------------------------
+ PostgreSQL 18.7 (Debian 18.7-1.pgdg13+5) on aarch64-unknown-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+(1 row)
+
+              name               | setting | unit 
+---------------------------------+---------+------
+ effective_cache_size            | 524288  | 8kB
+ jit                             | on      | 
+ max_parallel_workers_per_gather | 2       | 
+ random_page_cost                | 4       | 
+ shared_buffers                  | 16384   | 8kB
+ work_mem                        | 4096    | kB
+(6 rows)
+
+    role    | count 
+------------+-------
+ instructor |    76
+ student    |  6000
+(2 rows)
+
+  type   |  status   | transmission | lessons | avg_minutes 
+---------+-----------+--------------+---------+-------------
+ driving | scheduled | manual       |   41329 |          90
+ driving | scheduled | automatic    |   20775 |          90
+ driving | scheduled | both         |   20903 |          90
+ driving | completed | manual       |  122340 |          90
+ driving | completed | automatic    |   61368 |          90
+ driving | completed | both         |   61061 |          90
+ driving | cancelled | manual       |    2405 |          90
+ driving | cancelled | automatic    |    1212 |          90
+ driving | cancelled | both         |    1204 |          90
+ theory  | scheduled |              |     260 |         120
+ theory  | completed |              |     783 |         120
+(11 rows)
+
+  status   | bookings 
+-----------+----------
+ booked    |    69565
+ cancelled |    16877
+ completed |   194049
+ no_show   |    10802
+(4 rows)
+
+      first_lesson      |      last_lesson       
+------------------------+------------------------
+ 2023-12-11 07:00:00+00 | 2027-12-08 16:00:00+00
+(1 row)
+
+ scheduled_driving_next_14_days 
+--------------------------------
+                           3157
+(1 row)
+
+    table_name    |  rows  | table_size | index_size 
+------------------+--------+------------+------------
+ bookings         | 320686 | 28 MB      | 27 MB
+ lessons          | 333640 | 40 MB      | 58 MB
+ student_profiles |   6000 | 384 kB     | 296 kB
+ users            |   6076 | 776 kB     | 856 kB
+(4 rows)
+
+ database_size 
+---------------
+ 165 MB
+(1 row)
+

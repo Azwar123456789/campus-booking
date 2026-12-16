@@ -47,9 +47,9 @@ Tests: 8 elever om 3 pladser giver præcis 3 bookinger i alle tre databaser.
 - Hvad sker der præcis, når to elever booker den sidste plads samtidig? Hvorfor virker det under `READ COMMITTED`?
 - Hvorfor ikke `SERIALIZABLE`? Hvad ville det kræve af koden?
 
-**2.4 Performance.** Metode: mål applikationens egne queries på 334.080 lektioner med `EXPLAIN (ANALYZE, BUFFERS)`, forsøg
+**2.4 Performance.** Metode: mål applikationens egne queries på 333.640 lektioner à 90 min (PostgreSQL 18.7, median af 5 varme kørsler) med `EXPLAIN (ANALYZE, BUFFERS)`, forsøg
 fra slidesene på eget skema, behold, opret eller forkast med tal. Største gevinst kom fra en omskrivning af queryen (E6).
-- Hvorfor oprettede du ikke composite-indexet, selvom det var 2,5 gange hurtigere?
+- Hvorfor oprettede du ikke composite-indexet, selvom det var ca. 4 gange hurtigere?
 
 **2.5 Sikkerhed.** Fire logins efter least privilege; trusselsmodel (hvad kan en angriber med API'ets login?); bcrypt;
 parametre; testet gendannelse af backup; dataminimering i AI-prompten; hemmeligheder delt i to filer i produktion.
@@ -79,11 +79,11 @@ keyset-pagination.
 | Hvad | Tal | Kilde |
 | --- | --- | --- |
 | Testdata | 164 brugere, 150 profiler, ca. 2.400 lektioner, ca. 2.100 bookinger | ADR-031 |
-| Performance-datasæt | 334.080 lektioner, 266.975 bookinger, 154 MB | `PERFORMANCE.md` |
-| Index på `starts_at` | 18,6 ms → 0,10 ms (ca. 190 ×) | E1 |
-| Funktion på kolonnen | 33,7 ms → 0,06 ms | E2 |
-| Total med `count(*) OVER ()` | 13,7 ms → 0,45 ms | E6 |
-| Composite `(instructor_id, starts_at)` | 5,7 ms → 2,5 ms, men vælges ikke af planneren | E4 |
+| Performance-datasæt | 333.640 lektioner (90 min), 291.293 bookinger, 6.076 brugere, 165 MB; PostgreSQL 18.7 | `PERFORMANCE.md` |
+| Index på `starts_at` | 19,990 ms → 0,029 ms (ca. 690 ×, median af 5) | E1 |
+| Funktion på kolonnen | 44,574 ms → 0,060 ms | E2 |
+| Total med `count(*) OVER ()` | 7,839 ms → 0,444 ms (ca. 18 ×) | E6 |
+| Composite `(instructor_id, starts_at)` | 0,639 ms → 0,148 ms; under 1 ms, ikke oprettet | E4 |
 | Samtidighed | 8 elever om 3 pladser → præcis 3 bookinger (Postgres, MongoDB, Neo4j) | `bookings.e2e-spec.ts`, `nosql.nosql-spec.ts` |
 | Least privilege | `campus_app`: ingen `DELETE`, `TRUNCATE`, DDL; `lock_timeout` 3 s | `privileges.e2e-spec.ts` |
 

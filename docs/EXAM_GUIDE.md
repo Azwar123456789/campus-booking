@@ -156,12 +156,13 @@ skew? Hvordan opdager Postgres en deadlock?
 **Problem:** kalenderen skal være hurtig, også med mange års lektioner.
 
 **Hvor:** indexes i `InitialSchema` og `LessonNotesProgressAi`; analysen i `docs/PERFORMANCE.md`; scripts i `docs/sql/perf/`
-og `scripts/perf-analysis.sh` (334.080 lektioner).
+og `scripts/perf-analysis.sh` (333.640 lektioner à 90 min, PostgreSQL 18.7, 5 varme kørsler).
 
 **Sådan virker det:** `IDX_lessons_starts_at` dækker alle kalenderqueries (filter og sortering på tid). Det partial unique
-index på bookinger er samtidig et covering index til at tælle optagne pladser (`Index Only Scan`). Målinger: E1 uden index
-`Parallel Seq Scan` 18,6 ms, med index 0,10 ms. Den største forbedring kom fra at omskrive queryen: `count(*) OVER ()` til
-et total kostede 13,7 ms; `LIMIT + 1` og `hasMore` 0,45 ms (E6).
+index på bookinger er samtidig et covering index til at tælle optagne pladser (`Index Only Scan`). Målinger (median af 5): E1 uden index
+`Parallel Seq Scan` 19,990 ms, med index 0,029 ms. Den største forbedring kom fra at omskrive queryen: `count(*) OVER ()` til
+et total kostede 7,839 ms; `LIMIT + 1` og `hasMore` 0,444 ms (E6). Den første kørsel efter indlæsning er ikke en kold
+måling: siderne ligger i bufferen, men visibility map mangler indtil `VACUUM` (heap fetches).
 
 **Demo:** `bash scripts/perf-analysis.sh`, derefter `docs/sql/perf/02-explain.sql` og `03-experiments.sql` i DataGrip mod
 `campus_booking_perf`. Læs planen nedefra: node-type, `rows` (estimat mod faktisk), `Buffers: shared hit/read`, tid.
