@@ -1,6 +1,5 @@
 import { Role } from '@campus-booking/shared';
 import {
-  BadRequestException,
   Body,
   Controller,
   Get,
@@ -12,6 +11,7 @@ import {
 import type { AuthUser } from '../auth/auth-user';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { BookingError, BookingErrorCode } from './booking-errors';
 import { BookingsService } from './bookings.service';
 import { BookLessonDto } from './dto/book-lesson.dto';
 import { Booking } from './entities/booking.entity';
@@ -47,8 +47,12 @@ export class BookingsController {
     if (user.role === Role.Student) {
       return this.bookings.book(user.id, lessonId, undefined, dto.transmission);
     }
+    // Without a student, staff would be booking for themself: only students can (403, as before).
     if (!dto.studentId) {
-      throw new BadRequestException('studentId is required');
+      throw new BookingError(
+        BookingErrorCode.NotAStudent,
+        'Only students can book lessons; staff must give studentId',
+      );
     }
     return this.bookings.book(
       dto.studentId,

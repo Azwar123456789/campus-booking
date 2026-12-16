@@ -306,11 +306,13 @@ describe('Instructor tools (e2e)', () => {
         .send({ studentId: ids.anna })
         .expect(403);
       expect(res.body).toMatchObject({ error: 'NOT_YOUR_LESSON' });
-      await http()
+      // Staff without studentId would book for themself: refused like before (auth.e2e-spec.ts).
+      const self = await http()
         .post(`/api/lessons/${id}/bookings`)
         .set(auth('other'))
         .send({})
-        .expect(400);
+        .expect(403);
+      expect(self.body).toMatchObject({ error: 'NOT_A_STUDENT' });
     });
 
     it('ignores studentId from a student: they always book for themself', async () => {
