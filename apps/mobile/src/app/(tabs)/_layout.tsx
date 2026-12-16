@@ -1,7 +1,7 @@
 import { SymbolView } from 'expo-symbols';
 import { Tabs } from 'expo-router/js-tabs';
 import type { ComponentProps } from 'react';
-import type { ColorValue } from 'react-native';
+import { type ColorValue, Platform } from 'react-native';
 import { colors } from '@/constants/theme';
 import { headerOptions } from '@/constants/layout';
 import { useSession } from '@/lib/session';
@@ -73,9 +73,11 @@ export default function TabsLayout() {
         ...headerOptions,
         tabBarActiveTintColor: colors.brand,
         tabBarInactiveTintColor: colors.muted,
-        // Room for descenders: without a line height the browser clipped the "p" in Opret and the "g" in
-        // Mine bookinger.
-        tabBarLabelStyle: { fontSize: 12, lineHeight: 16 },
+        // Web only: iOS Safari draws its bottom toolbar over the lowest points of the page and cut off the
+        // tab labels. Extra bottom padding lifts icons and labels clear of it; the native app is unchanged.
+        ...(Platform.OS === 'web' && {
+          tabBarStyle: { height: 61, paddingBottom: 12 },
+        }),
       }}
     >
       {/* The Tider tab holds its own Stack, which draws the header: no second header here. Its first
