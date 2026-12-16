@@ -2,7 +2,8 @@
 # Actions for linux/amd64. Build context = repo root. `expo export` turns the React Native app into static
 # files; a small Caddy serves them and sends every unknown path to index.html (web.output "single").
 
-FROM node:24-bookworm-slim AS build
+# Officielle Docker Hub-images via AWS-spejlet (Docker Hub gav 429 til GitHubs runnere).
+FROM public.ecr.aws/docker/library/node:24-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY packages/shared/package.json packages/shared/
@@ -16,7 +17,7 @@ ENV EXPO_PUBLIC_API_URL=$EXPO_PUBLIC_API_URL
 RUN npm run build -w @campus-booking/shared \
   && cd apps/mobile && npx expo export --platform web --output-dir /app/web-dist
 
-FROM caddy:2 AS runtime
+FROM public.ecr.aws/docker/library/caddy:2 AS runtime
 COPY infra/demo/app.Caddyfile /etc/caddy/Caddyfile
 COPY --from=build /app/web-dist /srv
 EXPOSE 80
