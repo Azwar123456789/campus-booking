@@ -49,11 +49,12 @@ case "$ACTION" in
     free -h
     ;;
   caddy)
-    $PROD up -d caddy
+    # --no-deps: only the Caddy container is recreated; production's API, web and databases are untouched.
+    $PROD up -d --no-deps caddy
     ;;
   down)
     # Production's Caddy first goes back to its normal configuration, then the demo stops (data kept).
-    docker compose -f /opt/campus-booking/docker-compose.prod.yml --env-file /opt/campus-booking/.env up -d caddy
+    docker compose -f /opt/campus-booking/docker-compose.prod.yml --env-file /opt/campus-booking/.env up -d --no-deps caddy
     $DC down
     ;;
   *)

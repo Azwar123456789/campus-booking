@@ -1,5 +1,5 @@
 # Override for PRODUCTION's Caddy, used only while the demo environment runs (docs/MOBILE_DEPLOYMENT.md):
-#   docker compose -f docker-compose.prod.yml -f docker-compose.prod-with-demo.yml --env-file .env up -d caddy
+#   docker compose -f docker-compose.prod.yml -f docker-compose.prod-with-demo.yml --env-file .env up -d --no-deps caddy
 # Production's own Caddyfile is unchanged; Caddyfile.with-demo imports it and adds the demo sites.
 # Without this file (the normal deploy), Caddy knows nothing about the demo.
 services:
