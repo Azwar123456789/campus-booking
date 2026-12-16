@@ -103,6 +103,12 @@ Produktionens API og portal svarede før og efter. Demoens portal, API (begge ad
 fra serveren og fra udviklerens Mac. Let's Encrypt-certifikater på alle fire domæner (demo til 16.3.2027), HTTP sender
 videre til HTTPS. Hukommelse: 2,1 GiB ledig; demoen bruger ca. 155 MiB (API 60, web 46, database 36, app 12).
 
+**Opdateret 16.12 kl. 20.44 til `demo-2026-12-16-v3`** (kørelærerværktøjer, medarbejderlogin i appen, succesdialoger;
+`.verify/demo-deploy-20261216T204416.log`): `set-tag` + `up`, samme database, konti og passwords (150 elever, 12
+kørelærere, 2 administratorer), Caddy ikke genstartet. Intern kontrol OK, `verify` OK for produktion, demo, certifikater
+og HTTP→HTTPS; 2,1 GiB ledig RAM. Første forsøg med `v2` stoppede i CI på `next build` (Suspense om `PortalShell`,
+rettet i `dd11690`); demoen kørte uændret videre. Rollback: `DEMO_TAG=demo-2026-12-16 bash scripts/demo-deploy.sh`.
+
 **Rollback:** `ssh $S 'bash -s -- down' < infra/server/06-demo.sh` sætter produktionens Caddy tilbage til den normale
 konfiguration og stopper demoen. Demoens data bevares (ingen `down -v`), så `up` kan starte den igen. Hvis produktionen
 fejler i trin 7's `verify`, køres `down` med det samme.
