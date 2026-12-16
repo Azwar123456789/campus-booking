@@ -6,6 +6,7 @@ import {
   HttpCode,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
   Put,
   Query,
@@ -17,11 +18,13 @@ import type { Page } from '../common/pagination';
 import { CalendarQuery } from './dto/calendar.query';
 import { CompleteLessonDto } from './dto/complete-lesson.dto';
 import { CreateLessonDto } from './dto/create-lesson.dto';
+import { UpdateLessonDto } from './dto/update-lesson.dto';
 import { InstructorNoteDto } from './dto/instructor-note.dto';
 import { ListLessonsQuery } from './dto/list-lessons.query';
 import type {
   CalendarLessonView,
   CompletionResult,
+  CreatedLessonView,
   LessonCancellationResult,
   LessonView,
   ParticipantView,
@@ -51,14 +54,28 @@ export class LessonsController {
     return this.lessons.calendar(user, query);
   }
 
-  /** POST /api/lessons → 201, or 409 INSTRUCTOR_OVERLAP from the database's EXCLUDE constraint. */
+  /**
+   * POST /api/lessons → 201, or 409 INSTRUCTOR_OVERLAP from the database's EXCLUDE constraint.
+   * Optional: repeatWeeks (weekly copies) or studentId (book it directly for a student).
+   */
   @Post()
   @Roles(Role.Instructor, Role.Admin)
   create(
     @CurrentUser() user: AuthUser,
     @Body() dto: CreateLessonDto,
-  ): Promise<LessonView> {
+  ): Promise<CreatedLessonView> {
     return this.lessons.create(user, dto);
+  }
+
+  /** PATCH /api/lessons/:id → 200; only future lessons without bookings (409 LESSON_HAS_BOOKINGS). */
+  @Patch(':id')
+  @Roles(Role.Instructor, Role.Admin)
+  update(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateLessonDto,
+  ): Promise<LessonView> {
+    return this.lessons.update(user, id, dto);
   }
 
   /** GET /api/lessons/:id/participants – the lesson's own instructor or an admin. */

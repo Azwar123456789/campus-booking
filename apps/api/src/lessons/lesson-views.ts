@@ -21,6 +21,12 @@ export interface LessonView {
   instructor: { id: string; firstName: string; lastName: string };
 }
 
+/** POST /api/lessons: the first lesson, how many were created (repeat) and who it was booked for. */
+export interface CreatedLessonView extends LessonView {
+  createdCount: number;
+  bookedFor: { id: string; firstName: string; lastName: string } | null;
+}
+
 export interface ParticipantView {
   bookingId: string;
   status: BookingStatus;

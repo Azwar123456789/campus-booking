@@ -121,6 +121,54 @@ export interface CalendarLesson extends LessonView {
   }[];
 }
 
+/** GET /students (instructors and admins): one row per student, with progress from student_progress. */
+export interface StudentRow extends PersonName {
+  id: string;
+  email: string;
+  phone: string | null;
+  isActive: boolean;
+  drivingCompleted: number;
+  drivingGoal: number;
+  theoryCompleted: number;
+  theoryGoal: number;
+  upcoming: number;
+  noShows: number;
+}
+
+/** A lesson in a student's history (GET /students/:id/profile). */
+export interface StudentLesson {
+  bookingId: string;
+  lessonId: string;
+  type: LessonType;
+  startsAt: string;
+  endsAt: string;
+  lessonStatus: LessonStatus;
+  bookingStatus: BookingStatus;
+  transmission: Transmission | null;
+  location: string | null;
+  instructorNote: string | null;
+  instructor: PersonName & { id: string };
+}
+
+/** GET /students/:id/profile (instructors and admins). Newest 100 lessons. */
+export interface StudentProfile extends PersonName {
+  id: string;
+  email: string;
+  phone: string | null;
+  isActive: boolean;
+  licenseCategory: string | null;
+  drivingLessonsGoal: number | null;
+  theoryLessonsGoal: number | null;
+  startDate: string | null;
+  lessons: StudentLesson[];
+}
+
+/** POST /lessons: the (first) new lesson, how many were created and who it was booked for. */
+export interface CreatedLesson extends LessonView {
+  createdCount: number;
+  bookedFor: (PersonName & { id: string }) | null;
+}
+
 /** GET/POST /students/:id/ai-summaries: an AI summary of a student's progress, stored in the database. */
 export interface AiSummary {
   id: string;
@@ -156,6 +204,8 @@ export const API_ERROR_MESSAGES: Record<string, string> = {
     'Elever kan selv booke køretider med start fra kl. 08.00 til 17.00.',
   GEAR_REQUIRED: 'Vælg manuelt eller automatisk gear.',
   GEAR_NOT_OFFERED: 'Tiden tilbydes ikke med den geartype.',
+  LESSON_HAS_BOOKINGS:
+    'Tiden er booket og kan ikke ændres. Aflys den, eller aftal det med eleven.',
   AI_DISABLED: 'AI-opsummeringer er slået fra på denne server.',
   AI_UNAVAILABLE: 'AI-tjenesten svarer ikke lige nu. Prøv igen senere.',
   NOTHING_TO_SUMMARIZE: 'Eleven har endnu ingen gennemførte lektioner.',

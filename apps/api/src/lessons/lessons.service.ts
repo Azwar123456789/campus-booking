@@ -9,18 +9,21 @@ import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import type { AuthUser } from '../auth/auth-user';
 import { BookingError, BookingErrorCode } from '../bookings/booking-errors';
+import { BookingsService } from '../bookings/bookings.service';
 import { Booking } from '../bookings/entities/booking.entity';
 import type { Page } from '../common/pagination';
 import { isPostgresError, PgError } from '../common/postgres-errors';
 import { User } from '../users/entities/user.entity';
 import { CompleteLessonDto } from './dto/complete-lesson.dto';
 import { CreateLessonDto } from './dto/create-lesson.dto';
+import { UpdateLessonDto } from './dto/update-lesson.dto';
 import { CalendarQuery } from './dto/calendar.query';
 import { ListLessonsQuery } from './dto/list-lessons.query';
 import { Lesson } from './entities/lesson.entity';
 import type {
   CalendarLessonView,
   CompletionResult,
+  CreatedLessonView,
   LessonCancellationResult,
   LessonView,
   ParticipantView,
@@ -53,7 +56,10 @@ interface LessonRow {
  */
 @Injectable()
 export class LessonsService {
-  constructor(private readonly dataSource: DataSource) {}
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly bookings: BookingsService,
+  ) {}
 
   async list(
     user: AuthUser,
@@ -166,12 +172,29 @@ export class LessonsService {
     }));
   }
 
-  async create(user: AuthUser, dto: CreateLessonDto): Promise<LessonView> {
+  /**
+   * Creates a lesson, optionally repeated weekly and optionally booked directly for a student, in ONE
+   * transaction: either everything is created or nothing is. Overlaps are still refused by the
+   * database's EXCLUDE constraint (→ INSTRUCTOR_OVERLAP), and the booking goes through the same
+   * booking engine as a student's own booking (locks, capacity, no double booking, no overlap).
+   */
+  async create(
+    user: AuthUser,
+    dto: CreateLessonDto,
+    now: Date = new Date(),
+  ): Promise<CreatedLessonView> {
     const instructorId = user.role === Role.Admin ? dto.instructorId : user.id;
     if (!instructorId) {
       throw new BookingError(
         BookingErrorCode.InvalidLesson,
         'Admins must give instructorId',
+      );
+    }
+    const repeatWeeks = dto.repeatWeeks ?? 0;
+    if (dto.studentId && repeatWeeks > 0) {
+      throw new BookingError(
+        BookingErrorCode.InvalidLesson,
+        'A repeated lesson cannot be booked for a student in the same step',
       );
     }
     const instructor = await this.dataSource.getRepository(User).findOne({
@@ -183,53 +206,131 @@ export class LessonsService {
         'Instructor not found',
       );
     }
+    const startsAt = new Date(dto.startsAt);
+    const endsAt = new Date(dto.endsAt);
+    // A driving lesson without a gear type is in a manual car, as all lessons were before ADR-035.
+    // A theory class with one is rejected by CHK_lessons_transmission_driving_only (→ 400).
+    const transmission =
+      dto.transmission ??
+      (dto.type === LessonType.Driving ? GearOffer.Manual : null);
     try {
-      const lesson = await this.dataSource.getRepository(Lesson).save({
-        type: dto.type,
-        instructorId,
-        startsAt: new Date(dto.startsAt),
-        endsAt: new Date(dto.endsAt),
-        capacity: dto.capacity,
-        location: dto.location ?? null,
-        // A driving lesson without a gear type is in a manual car, as all lessons were before ADR-035.
-        // A theory class with one is rejected by CHK_lessons_transmission_driving_only (→ 400).
-        transmission:
-          dto.transmission ??
-          (dto.type === LessonType.Driving ? GearOffer.Manual : null),
-      });
-      return toLessonView({
-        id: lesson.id,
-        type: lesson.type,
-        status: LessonStatus.Scheduled,
-        starts_at: lesson.startsAt,
-        ends_at: lesson.endsAt,
-        capacity: lesson.capacity,
-        location: lesson.location,
-        transmission: lesson.transmission,
-        instructor_id: instructor.id,
-        first_name: instructor.firstName,
-        last_name: instructor.lastName,
-        booked_count: 0,
+      return await this.dataSource.transaction(async (manager) => {
+        const lessons: Lesson[] = [];
+        for (let week = 0; week <= repeatWeeks; week++) {
+          lessons.push(
+            await manager.getRepository(Lesson).save({
+              type: dto.type,
+              instructorId,
+              startsAt: new Date(startsAt.getTime() + week * 7 * DAY_MS),
+              endsAt: new Date(endsAt.getTime() + week * 7 * DAY_MS),
+              capacity: dto.capacity,
+              location: dto.location ?? null,
+              transmission,
+            }),
+          );
+        }
+        const first = lessons[0];
+        let bookedFor: CreatedLessonView['bookedFor'] = null;
+        if (dto.studentId) {
+          await this.bookings.bookInTransaction(
+            manager,
+            dto.studentId,
+            first.id,
+            now,
+            undefined,
+            user,
+          );
+          const student = await manager
+            .getRepository(User)
+            .findOneByOrFail({ id: dto.studentId });
+          bookedFor = {
+            id: student.id,
+            firstName: student.firstName,
+            lastName: student.lastName,
+          };
+        }
+        return {
+          ...toLessonView({
+            id: first.id,
+            type: first.type,
+            status: LessonStatus.Scheduled,
+            starts_at: first.startsAt,
+            ends_at: first.endsAt,
+            capacity: first.capacity,
+            location: first.location,
+            transmission: first.transmission,
+            instructor_id: instructor.id,
+            first_name: instructor.firstName,
+            last_name: instructor.lastName,
+            booked_count: bookedFor ? 1 : 0,
+          }),
+          createdCount: lessons.length,
+          bookedFor,
+        };
       });
     } catch (error) {
-      // The database is the last line of defence (DATABASE.md, Constraints).
-      if (isPostgresError(error, PgError.ExclusionViolation)) {
-        throw new BookingError(
-          BookingErrorCode.InstructorOverlap,
-          'The instructor already has a lesson at that time',
-        );
-      }
-      if (isPostgresError(error, PgError.CheckViolation)) {
-        throw new BookingError(
-          BookingErrorCode.InvalidLesson,
-          'Invalid lesson: check the times, that a driving lesson has capacity 1 and that only driving lessons have a gear type',
-        );
-      }
-      throw error;
+      throw toLessonWriteError(error);
     }
   }
 
-  /** Participants of one lesson, for its instructor or an admin. */
+  /**
+   * Changes the time, place or gear of a future lesson that nobody has booked: a booked student would
+   * otherwise find their lesson moved without being asked. The lesson row is locked, so a student
+   * cannot book it while it changes. The EXCLUDE constraint still refuses an overlap.
+   */
+  async update(
+    user: AuthUser,
+    lessonId: string,
+    dto: UpdateLessonDto,
+    now: Date = new Date(),
+  ): Promise<LessonView> {
+    try {
+      await this.dataSource.transaction(async (manager) => {
+        const lesson = await this.findOwnLesson(manager, user, lessonId, true);
+        if (
+          lesson.status !== LessonStatus.Scheduled ||
+          lesson.startsAt.getTime() <= now.getTime()
+        ) {
+          throw new BookingError(
+            BookingErrorCode.LessonNotBookable,
+            'Only future, scheduled lessons can be changed',
+          );
+        }
+        const active = await manager.count(Booking, {
+          where: { lessonId, status: BookingStatus.Booked },
+        });
+        if (active > 0) {
+          throw new BookingError(
+            BookingErrorCode.LessonHasBookings,
+            'The lesson is booked; cancel it or ask the student first',
+          );
+        }
+        if (dto.startsAt) lesson.startsAt = new Date(dto.startsAt);
+        if (dto.endsAt) lesson.endsAt = new Date(dto.endsAt);
+        if (dto.location !== undefined) lesson.location = dto.location || null;
+        if (dto.transmission) lesson.transmission = dto.transmission;
+        await manager.save(lesson);
+      });
+    } catch (error) {
+      throw toLessonWriteError(error);
+    }
+    return this.view(lessonId);
+  }
+
+  /** One lesson as the list shows it (with instructor and booked count). */
+  private async view(lessonId: string): Promise<LessonView> {
+    const [row]: LessonRow[] = await this.dataSource.query(
+      `SELECT l.id, l.type, l.status, l.starts_at, l.ends_at, l.capacity, l.location,
+              l.transmission, l.instructor_id, u.first_name, u.last_name,
+              (SELECT count(*) FROM bookings b
+                WHERE b.lesson_id = l.id AND b.status = 'booked')::int AS booked_count
+         FROM lessons l JOIN users u ON u.id = l.instructor_id
+        WHERE l.id = $1`,
+      [lessonId],
+    );
+    return toLessonView(row);
+  }
+
   async participants(
     user: AuthUser,
     lessonId: string,
@@ -419,6 +520,24 @@ export class LessonsService {
     }
     return lesson;
   }
+}
+
+/** Constraint violations from creating or changing lessons → the API's error codes. */
+function toLessonWriteError(error: unknown): unknown {
+  // The database is the last line of defence (DATABASE.md, Constraints).
+  if (isPostgresError(error, PgError.ExclusionViolation)) {
+    return new BookingError(
+      BookingErrorCode.InstructorOverlap,
+      'The instructor already has a lesson at that time',
+    );
+  }
+  if (isPostgresError(error, PgError.CheckViolation)) {
+    return new BookingError(
+      BookingErrorCode.InvalidLesson,
+      'Invalid lesson: check the times, that a driving lesson has capacity 1 and that only driving lessons have a gear type',
+    );
+  }
+  return error;
 }
 
 function toLessonView(row: LessonRow): LessonView {
