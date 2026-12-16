@@ -25,7 +25,7 @@ Alle data i projektet er syntetiske. Der findes ingen rigtige elever i databasen
 | Emne | Hvor |
 | --- | --- |
 | Arkitektur, sekvens- og tilstandsdiagrammer, appens navigation | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
-| Beslutninger med alternativer (ADR-001 – ADR-037) | [`docs/DECISIONS.md`](docs/DECISIONS.md) |
+| Beslutninger med alternativer (ADR-001 – ADR-038) | [`docs/DECISIONS.md`](docs/DECISIONS.md) |
 | Mobilappen | `apps/mobile/src/app` (skærme), `src/lib` (API-klient, session, token), ADR-037 |
 | Afprøvning af API'et | [`bruno/`](bruno/README.md) |
 | Plan for udrulning af mobilappen | [`docs/MOBILE_DEPLOYMENT.md`](docs/MOBILE_DEPLOYMENT.md) |
@@ -56,7 +56,7 @@ Alle data i projektet er syntetiske. Der findes ingen rigtige elever i databasen
 | --- | --- | --- |
 | Elev | Mobilappen og webportalen | Logge ind, finde ledige køretimer (filtrer på kørelærer og gear), booke, se og afbestille sine bookinger (gratis indtil 24 timer før), følge sit fremskridt |
 | Kørelærer | Webportalen | Åbne tider, se sin kalender, registrere fremmøde og udeblivelse, skrive noter og give smileyevalueringer |
-| Administrator | Webportalen | Overblik, alle kalendere, elevliste, teorihold og vurderingsområder |
+| Administrator | Webportalen | Overblik, alle kalendere, elevliste med AI-opsummering af elevens forløb, teorihold og vurderingsområder |
 
 Regler, som systemet håndhæver: en tid kan kun bookes af én elev; eleven kan ikke have to aftaler på samme tid og højst
 tre kommende køretimer; elever booker starttider 08.00–17.00; en køretime er 90 minutter og tæller som to lektioner.
@@ -79,9 +79,9 @@ det miljø og bruges ingen andre steder. Produktionens logins står ikke i repoe
 
 | Rolle | E-mail | Password |
 | --- | --- | --- |
-| Elev | _tilføjes_ | _tilføjes_ |
-| Kørelærer | _tilføjes_ | _tilføjes_ |
-| Administrator | _tilføjes_ | _tilføjes_ |
+| Elev | `emma.hansen@example.com` | _tilføjes ved udrulning_ |
+| Kørelærer | `anna.kjaer@example.com` | _tilføjes ved udrulning_ |
+| Administrator | `admin@example.com` | _tilføjes ved udrulning_ |
 
 ## For udviklere
 

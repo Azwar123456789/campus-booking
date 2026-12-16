@@ -32,7 +32,7 @@ Gennemgang efter tjeklisten i *Database Security* (s. 45–46):
 | Parameteriserede queries (ingen SQL injection) | ☑ | TypeORM-binding og `$1`-parametre. node-postgres sender parametriserede queries som ét statement (extended protocol), så `'; DROP TABLE ...` kan ikke køres som et ekstra statement |
 | Hash passwords | ☑ | bcrypt, cost 12, salt i hashet. Aldrig kryptering eller klartekst |
 | Least privilege, ingen `GRANT ALL` | ☑ | Fire logins (ADR-028), testet i `test/privileges.e2e-spec.ts` |
-| Backups + testet gendannelse | ☐ | `scripts/db-backup.sh` (deploy-branch) |
+| Backups + testet gendannelse | ◐ | Daglig `pg_dump` og ugentlig gendannelsestest (`DEPLOYMENT.md`); manuel gendannelse OK 8.12, første automatiske gendannelsestest ikke kontrolleret |
 | Kryptering af følsomme data | ◐ | HTTPS til API'et. Databasen forlader ikke Docker-netværket. Ingen kolonner kræver kryptering |
 | Multiple statements slået fra | ☑ | Se første række |
 | Opdateringer og patches | ◐ | `postgres:18`-image opdateres ved deploy; `npm audit` i SECURITY.md |

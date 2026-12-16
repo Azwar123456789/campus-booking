@@ -4,20 +4,20 @@
 
 Kilder: **E** = eksamensbeskrivelsen "Eksamensprojekt – krav og format", **U** = undervisningsmaterialet (NestJS og MVC,
 NestJS + TypeORM-relationer, React Native-opsætning og navigation, tab-øvelsen, MVC-præsentationen, Express/Bruno-øvelser),
-**P** = projektets egne krav. Status: ☐ mangler · ◐ i gang · ☑ færdig og verificeret. Opdateret 2026-12-09 (etape 1).
+**P** = projektets egne krav. Status: ☐ mangler · ◐ i gang · ☑ færdig og verificeret. Opdateret 2026-12-16.
 Aflevering: GitHub-link i Wiseflow 18.12.2026; der må pushes frem til eksamen.
 
 ### Projektet (E)
 
 | # | Krav | Bevis i projektet | Status |
 | --- | --- | --- | --- |
-| F1 | Web i Next.js, mobil i React Native, backend i Nest.js | `apps/web`, `apps/mobile` (Expo), `apps/api` | ◐ mobil i etape 1 |
-| F2 | To frontends; må have forskellige features og roller | Web: admin, kørelærer, elev. Mobil: kun elev (ADR-037) | ◐ |
+| F1 | Web i Next.js, mobil i React Native, backend i Nest.js | `apps/web`, `apps/mobile` (Expo SDK 58), `apps/api` | ☑ alle tre bygger; web og API i produktion, mobil afprøvet på iPhone 9.12 |
+| F2 | To frontends; må have forskellige features og roller | Web: admin, kørelærer, elev. Mobil: kun elev (ADR-037) | ☑ |
 | F3 | Login og oprette/redigere data, som andre brugere anvender | Kørelærere opretter tider, elever booker, kørelærere evaluerer | ☑ web, produktion 8.12 |
 | F4 | Frit valg af database; flere er tilladt | PostgreSQL (primær), MongoDB og Neo4j | ☑ |
-| F5 | Varierede aspekter af platformene og flere understøttende libraries | TypeORM, class-validator, Passport/JWT, bcrypt, @nestjs/config; Expo Router, SecureStore; begrundet i `DECISIONS.md` | ◐ |
-| F6 | "Professionelt opbygget applikation": struktur og kodedesign | Modulær monolit, controller → service → repository, DTO'er, ADR'er | ◐ diagrammer mangler |
-| F7 | Database, backend, web **og mobil** deployet til brugere uden udviklingsværktøjer | API, portal og databaser på Hetzner. Mobil: plan i `MOBILE_DEPLOYMENT.md` (web-build + APK) | ◐ afventer godkendelse |
+| F5 | Varierede aspekter af platformene og flere understøttende libraries | API: TypeORM, class-validator, Passport/JWT, bcrypt, @nestjs/config. Web: App Router, Tailwind. Mobil: Expo Router (Stack, Tabs, nested Stack), SecureStore, expo-symbols. Begrundet i `DECISIONS.md` | ☑ |
+| F6 | "Professionelt opbygget applikation": struktur og kodedesign | Modulær monolit, controller → service → repository, DTO'er, delt typepakke, ADR'er, diagrammer i `ARCHITECTURE.md` | ☑ |
+| F7 | Database, backend, web **og mobil** deployet til brugere uden udviklingsværktøjer | API, portal og databaser på Hetzner. Mobil: web-build i demomiljøet (`expo export` bygger lokalt 16.12); APK valgfri (`MOBILE_DEPLOYMENT.md`) | ◐ demomiljøet afventer godkendelse og udrulning |
 | F8 | Isoleret demomiljø, så Databaser 2-versionen ikke påvirkes | Planlagt i `MOBILE_DEPLOYMENT.md`; kræver udviklerens godkendelse | ☐ |
 | F9 | Alle gruppemedlemmer fremgår (individuelt: fuldt navn og GitHub) | README "Eksamen" | ☑ |
 
@@ -40,7 +40,7 @@ Aflevering: GitHub-link i Wiseflow 18.12.2026; der må pushes frem til eksamen.
 
 | # | Krav | Bevis i projektet | Status |
 | --- | --- | --- | --- |
-| F20 | Struktureret AI-proces med kvalitetssikring | `AI_COLLABORATION.md` (udvikleren / AI), branches, PR'er, CI | ◐ |
+| F20 | Struktureret AI-proces med kvalitetssikring | `AI_COLLABORATION.md` (udvikleren / AI), `CLAUDE.md`, branches, PR'er, CI | ☑ |
 | F21 | Kunne bruge AI under eksamen til fejlrettelser og nye features | Øvelser i små ændringer gennem alle lag | ☐ |
 | F22 | Navigere i og forklare arkitekturen | `ARCHITECTURE.md`, `EXAM_GUIDE.md` (udvides til Full-stack) | ◐ |
 | F23 | Repo privat; eksaminator og censor får adgang; link i Wiseflow 18.12 | – | ☐ |
@@ -53,10 +53,10 @@ Aflevering: GitHub-link i Wiseflow 18.12.2026; der må pushes frem til eksamen.
 | U1 | NestJS og MVC: module, controller, service, repository, DTO + `ValidationPipe`, `ConfigModule` | `apps/api/src/*`, `app.setup.ts`, `config/env.validation.ts` | ☑ |
 | U2 | TypeORM-relationer og REST-struktur for relationer | `users`↔`student_profiles` (1:1), `lessons`/`bookings` (N:1), `POST /lessons/:id/bookings` | ☑ |
 | U3 | MVC-lag fra 1. semester: router, controller, repository | NestJS-decorators (router), controller, service, repository | ☑ |
-| U4 | React Native: View, Text, TextInput, FlatList, SectionList, ScrollView, Pressable, state, props, Flexbox | `apps/mobile/src` | ◐ implementeret i etape 1–2; afprøvning udestår |
-| U5 | Navigation: Stack, Tabs, nested Stack, route parameters, `useFocusEffect` | `apps/mobile/src/app`, `src/lib/use-api.ts` | ◐ implementeret; afprøvning udestår |
-| U6 | Lokal AI: Ollama og Continue | AI-funktionen kan bruge Ollama (ADR-030); Continue afprøves | ◐ |
-| U7 | Afprøvning af endpoints med Bruno | `bruno/` (10 requests med assertions) | ◐ afprøves i Bruno |
+| U4 | React Native: View, Text, TextInput, FlatList, SectionList, ScrollView, Pressable, state, props, Flexbox | `apps/mobile/src` | ☑ afprøvet på iPhone 9.12 |
+| U5 | Navigation: Stack, Tabs, nested Stack, route parameters, `useFocusEffect` | `apps/mobile/src/app`, `src/lib/use-api.ts` | ☑ afprøvet på iPhone 9.12 |
+| U6 | Lokal AI: Ollama og Continue | AI-funktionen kan bruge Ollama (ADR-030); admin kan se og bestille opsummeringer i elevlisten (web, 16.12). Testet automatisk med testudbyderen (`ai.e2e-spec.ts`) | ◐ Ollama og Continue ikke afprøvet og dokumenteret endnu |
+| U7 | Afprøvning af endpoints med Bruno | `bruno/` (10 requests med assertions) | ◐ samlingen findes; ikke kørt i Bruno endnu |
 | U8 | Deployment i skyen | Hetzner, `DEPLOYMENT.md` | ☑ API og web |
 | U9 | Diagrammer: sekvens og tilstandsmaskine | `ARCHITECTURE.md`: bookingsekvens, bookingtilstande, appens navigation (Mermaid) | ☑ |
 
@@ -68,9 +68,9 @@ Aflevering: GitHub-link i Wiseflow 18.12.2026; der må pushes frem til eksamen.
 | P2 | Database ikke offentlig | Ingen DB-port ude; SSH-tunnel | ☑ |
 | P3 | CI/CD og containere | GitHub Actions → GHCR → Hetzner | ☑ |
 | P4 | Kun syntetiske data | Seed | ☑ |
-| P5 | Mobil P0: login/logout, ledige tider, filter (kørelærer, gear), detaljer og booking, mine bookinger, afbestilling, fremskridt, loading/error/empty, udløbet login | `apps/mobile` | ◐ implementeret i etape 1–2; etape 2 afprøves på Mac og iPhone |
+| P5 | Mobil P0: login/logout, ledige tider, filter (kørelærer, gear), detaljer og booking, mine bookinger, afbestilling, fremskridt, loading/error/empty, udløbet login | `apps/mobile` | ☑ booking og afbestilling afprøvet på iPhone 9.12; profilfanen mangler afprøvning |
 | P6 | Mobil P1: teorihold, vurderinger, design | – | ☐ hvis tid |
-| P7 | Mobil UI-rettelser (etape 3), fundet på iPhone 9.12: tandhjulsikonet overlapper "Log ud"; bookingdetaljerne vises ikke fra toppen; bundmenuen mangler ikoner; generel mobiltilpasning | `apps/mobile` | ◐ rettet 9.12 (fælles header og scroll-insets, ikoner, Log ud på Fremskridt); afprøves på iPhone. Tandhjulet er Expo Gos udviklerknap, ikke appens |
+| P7 | Mobil UI-rettelser (etape 3), fundet på iPhone 9.12 | `apps/mobile` | ☑ rettet 9.12 (fælles header og scroll-insets, ikoner) og afprøvet på iPhone. Log ud ligger nu på Profil (ikke afprøvet på iPhone). Tandhjulet er Expo Gos udviklerknap, ikke appens |
 
 **Fravalgt:** realtime med WebSocket (kræves ikke; mere kompleksitet end værdi), offentlig signup og e-mailbekræftelse
 (køreskolen opretter eleverne), TanStack Query og Redux (intet konkret behov, ADR-037).
