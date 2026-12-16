@@ -73,6 +73,9 @@ export default function TabsLayout() {
         ...headerOptions,
         tabBarActiveTintColor: colors.brand,
         tabBarInactiveTintColor: colors.muted,
+        // Room for descenders: without a line height the browser clipped the "p" in Opret and the "g" in
+        // Mine bookinger.
+        tabBarLabelStyle: { fontSize: 12, lineHeight: 16 },
       }}
     >
       {/* The Tider tab holds its own Stack, which draws the header: no second header here. Its first
