@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import { AiSummaries } from '../../../components/ai-summaries';
 import { PageHeader } from '../../../components/portal-shell';
@@ -96,9 +97,12 @@ export default function Students() {
                 return (
                   <tr key={s.id} className={s.isActive ? '' : 'text-muted'}>
                     <td className="py-2.5 pr-3">
-                      <span className="font-medium">
+                      <Link
+                        href={`/admin/elever/${s.id}`}
+                        className="font-medium text-brand underline"
+                      >
                         {s.firstName} {s.lastName}
-                      </span>
+                      </Link>
                       <span className="block text-xs text-muted">
                         {s.email}
                       </span>
