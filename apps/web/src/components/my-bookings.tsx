@@ -11,6 +11,7 @@ import { dateTime, gearLabel, useNow } from '../lib/format';
 import type { Instructor, MyBooking } from '../lib/types';
 import { lessonUnits, minutes } from '../lib/week';
 import { useConfirm } from './confirm';
+import { useSuccess } from './success';
 import { Button, Card, Notice } from './ui';
 
 const STATUS = BOOKING_STATUS_LABELS;
@@ -21,6 +22,7 @@ export function MyBookings({ type }: { type: 'driving' | 'theory' }) {
   const now = useNow();
   const bookings = useApi<MyBooking[]>('/bookings');
   const instructors = useApi<Instructor[]>('/instructors');
+  const success = useSuccess();
   const [message, setMessage] = useState<{
     kind: 'ok' | 'error';
     text: string;
@@ -55,7 +57,11 @@ export function MyBookings({ type }: { type: 'driving' | 'theory' }) {
     if (!ok) return;
     try {
       await api(`/bookings/${b.id}/cancellation`, { method: 'POST' });
-      setMessage({ kind: 'ok', text: 'Bookingen er afbestilt.' });
+      setMessage(null);
+      success({
+        title: 'Bookingen er afbestilt',
+        text: 'Tiden er nu ledig for andre elever.',
+      });
     } catch (e) {
       setMessage({ kind: 'error', text: errorText(e) });
     }

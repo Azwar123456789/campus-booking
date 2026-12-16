@@ -4,6 +4,7 @@ import type { AiSummary } from '@campus-booking/shared';
 import { useState } from 'react';
 import { api, errorText, useApi } from '../lib/api';
 import { dateTime } from '../lib/format';
+import { useSuccess } from './success';
 import { Button, Card, Notice } from './ui';
 
 /**
@@ -24,6 +25,7 @@ export function AiSummaries({
     `/students/${studentId}/ai-summaries`,
   );
   const [busy, setBusy] = useState(false);
+  const success = useSuccess();
   const [generateError, setGenerateError] = useState<string | null>(null);
 
   async function generate() {
@@ -32,6 +34,7 @@ export function AiSummaries({
     try {
       await api(`/students/${studentId}/ai-summaries`, { method: 'POST' });
       reload();
+      success({ title: 'Opsummeringen er lavet', text: name });
     } catch (e) {
       setGenerateError(errorText(e));
     } finally {

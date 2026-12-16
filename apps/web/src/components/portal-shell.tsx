@@ -15,6 +15,7 @@ import {
   type Session,
   useSession,
 } from '../lib/session';
+import { SuccessProvider } from './success';
 
 /** Same logo file as campuskoreskole.dk. */
 const LOGO =
@@ -169,7 +170,9 @@ export function PortalShell({
         )}
 
         <main className="min-w-0 flex-1 px-4 py-6 lg:px-10 lg:py-8">
-          <div className="mx-auto max-w-6xl space-y-6">{children}</div>
+          <div className="mx-auto max-w-6xl space-y-6">
+            <SuccessProvider>{children}</SuccessProvider>
+          </div>
         </main>
       </div>
     </SessionContext.Provider>
