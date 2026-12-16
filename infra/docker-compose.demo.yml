@@ -1,5 +1,5 @@
 # Isolated demo environment for the full-stack exam (docs/MOBILE_DEPLOYMENT.md). Run on the server from
-# /opt/campus-demo, NEXT TO production and fully separate from it: own Compose project, own Postgres and
+# ~/campus-demo, NEXT TO production and fully separate from it: own Compose project, own Postgres and
 # volume, own database logins and JWT secret, images with a demo-* tag (never :latest).
 #   docker compose -f docker-compose.demo.yml --env-file demo.env up -d
 # No ports are published. Production's Caddy reaches these services over the shared network

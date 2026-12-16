@@ -1,16 +1,63 @@
 #!/usr/bin/env bash
 # The isolated demo environment for the full-stack exam (docs/MOBILE_DEPLOYMENT.md). Run as deploy on the
-# server, ONLY after the developer has approved it:
-#   ssh deploy@<server> 'bash -s' < infra/server/06-demo.sh            # first start: roles, schema, seed
-#   ssh deploy@<server> 'bash -s -- caddy' < infra/server/06-demo.sh   # then: production Caddy serves the demo
-#   ssh deploy@<server> 'bash -s -- down' < infra/server/06-demo.sh    # after the exam: stop the demo
-# Needs /opt/campus-demo with docker-compose.demo.yml, demo.env and demo-api.env (see the .example files),
-# and DEMO_WEB_DOMAIN/DEMO_APP_DOMAIN in /opt/campus-booking/.env plus Caddyfile.demo, Caddyfile.with-demo
-# and docker-compose.prod-with-demo.yml next to production's compose file.
+# server, ONLY after the developer has approved each step:
+#   ssh deploy@<server> 'bash -s -- init demo-<date>' < infra/server/06-demo.sh  # env files with new secrets
+#   ssh deploy@<server> 'bash -s -- preflight' < infra/server/06-demo.sh   # read-only checks, changes nothing
+#   ssh deploy@<server> 'bash -s -- up'        < infra/server/06-demo.sh   # demo containers: roles, schema, seed, start
+#   ssh deploy@<server> 'bash -s -- caddy'     < infra/server/06-demo.sh   # production's Caddy also serves the demo sites
+#   ssh deploy@<server> 'bash -s -- verify'    < infra/server/06-demo.sh   # read-only: production and demo answer
+#   ssh deploy@<server> 'bash -s -- down'      < infra/server/06-demo.sh   # rollback: Caddy as before, demo stopped
+# Needs ~/campus-demo (deploy's home) with docker-compose.demo.yml, demo.env and demo-api.env (see the .example files), and
+# Caddyfile.demo, Caddyfile.with-demo and docker-compose.prod-with-demo.yml next to production's compose file.
+# Production's own files (.env, Caddyfile, docker-compose.prod.yml) are never changed by this script, and no
+# volume is ever removed (no `down -v`).
 set -euo pipefail
 exec </dev/null
-ACTION=${1:-up}
-cd /opt/campus-demo
+ACTION=${1:-preflight}
+DEMO_DIR=$HOME/campus-demo # in deploy's home: no sudo needed, and separate from /opt/campus-booking
+PROD_DIR=/opt/campus-booking
+
+# init <demo-tag>: writes demo.env and demo-api.env with newly generated passwords and JWT secret (chmod 600).
+# Secrets are never printed, except the demo users' password, which goes into README. Refuses to overwrite.
+if [ "$ACTION" = init ]; then
+  tag=${2:?usage: 06-demo.sh init demo-<date>}
+  install -d -m 700 "$DEMO_DIR"
+  cd "$DEMO_DIR"
+  if [ -e demo.env ] || [ -e demo-api.env ]; then
+    echo "STOP: demo.env or demo-api.env already exists" >&2
+    exit 1
+  fi
+  umask 077
+  demo_password="Demo-$(openssl rand -hex 4)"
+  {
+    echo "DEMO_TAG=$tag"
+    echo "DATABASE_NAME=campus_booking_demo"
+    echo "DATABASE_ADMIN_USER=campus"
+    echo "DATABASE_ADMIN_PASSWORD=$(openssl rand -hex 24)"
+    echo "DATABASE_MIGRATOR_USER=campus_migrator"
+    echo "DATABASE_MIGRATOR_PASSWORD=$(openssl rand -hex 24)"
+    echo "DATABASE_READONLY_USER=campus_readonly"
+    echo "DATABASE_READONLY_PASSWORD=$(openssl rand -hex 24)"
+    echo "SEED_DEMO_PASSWORD=$demo_password"
+    echo "DEMO_WEB_DOMAIN=demo.booking.campuskoreskole.dk"
+    echo "DEMO_APP_DOMAIN=app.demo.booking.campuskoreskole.dk"
+  } >demo.env
+  {
+    echo "DATABASE_NAME=campus_booking_demo"
+    echo "DATABASE_USER=campus_app"
+    echo "DATABASE_PASSWORD=$(openssl rand -hex 24)"
+    echo "JWT_SECRET=$(openssl rand -hex 32)"
+    echo "BOOKING_CANCELLATION_HOURS=24"
+    echo "BOOKING_MAX_ACTIVE_DRIVING=3"
+    echo "AI_PROVIDER=disabled"
+  } >demo-api.env
+  ls -l demo.env demo-api.env
+  echo "Demo users' password (for README, demo only): $demo_password"
+  exit 0
+fi
+
+cd "$DEMO_DIR"
+
 load_env() {
   local file=${1:-.env} line key value
   [ -f "$file" ] || return 0
@@ -24,12 +71,88 @@ load_env() {
   done <"$file"
 }
 load_env demo.env
+
 DC="docker compose -f docker-compose.demo.yml --env-file demo.env"
-PROD="docker compose -f /opt/campus-booking/docker-compose.prod.yml -f /opt/campus-booking/docker-compose.prod-with-demo.yml --env-file /opt/campus-booking/.env"
+# Production's Caddy with the demo sites. The demo domains come from their own small env file, so production's
+# .env is not edited; the second --env-file only adds DEMO_WEB_DOMAIN and DEMO_APP_DOMAIN.
+PROD_DEMO="docker compose -f $PROD_DIR/docker-compose.prod.yml -f $PROD_DIR/docker-compose.prod-with-demo.yml --env-file $PROD_DIR/.env --env-file $DEMO_DIR/caddy-demo.env"
+PROD="docker compose -f $PROD_DIR/docker-compose.prod.yml --env-file $PROD_DIR/.env"
+
+fail() { echo "STOP: $*" >&2; exit 1; }
+ok() { echo "ok   $*"; }
+
+# One value from production's .env, without loading production's secrets into this shell.
+prod_var() { { grep -E "^$1=" "$PROD_DIR/.env" || true; } | tail -1 | cut -d= -f2- | sed -E "s/^['\"](.*)['\"]$/\1/"; }
+API_DOMAIN=$(prod_var API_DOMAIN)
+WEB_DOMAIN=$(prod_var WEB_DOMAIN)
+WEB_DOMAIN=${WEB_DOMAIN:-booking.campuskoreskole.dk}
+ipv4() { getent ahostsv4 "$1" | awk 'NR==1{print $1}'; }
+
+answers() { # url expected-text
+  local body
+  body=$(curl -fsS --max-time 10 "$1" 2>/dev/null) || return 1
+  [[ $body == *"$2"* ]]
+}
+
+preflight() {
+  echo "== Preflight (read-only) =="
+  for f in docker-compose.demo.yml demo.env demo-api.env; do
+    [ -f "$f" ] || fail "$DEMO_DIR/$f is missing"
+  done
+  for f in Caddyfile.demo Caddyfile.with-demo docker-compose.prod-with-demo.yml; do
+    [ -f "$PROD_DIR/$f" ] || fail "$PROD_DIR/$f is missing"
+  done
+  ok "files present"
+  for f in demo.env demo-api.env; do
+    [ "$(stat -c %a "$f")" = 600 ] || fail "$f must be chmod 600"
+    ! grep -qE '<(generate|choose|same|commit)' "$f" || fail "$f still has <placeholders>"
+  done
+  ok "env files filled in and chmod 600"
+  # In a subshell, so the API's settings do not leak into the compose commands below.
+  (
+    load_env demo-api.env
+    [ ${#JWT_SECRET} -ge 32 ] || fail "JWT_SECRET is shorter than 32 characters"
+    [ "$JWT_SECRET" != "$(prod_var JWT_SECRET)" ] || fail "the demo must not use production's JWT_SECRET"
+    [ "$DATABASE_PASSWORD" != "$(prod_var DATABASE_PASSWORD)" ] || fail "the demo must not use production's database password"
+    [ "${AI_PROVIDER:-disabled}" = disabled ] || fail "AI_PROVIDER must be disabled on the server"
+  )
+  [ -n "${SEED_DEMO_PASSWORD:-}" ] || fail "SEED_DEMO_PASSWORD is empty"
+  [[ $DEMO_TAG == demo-* ]] || fail "DEMO_TAG must be a demo-<commit> tag, never latest"
+  ok "own JWT secret and passwords, AI off, DEMO_TAG=$DEMO_TAG"
+  server_ip=$(ipv4 "$WEB_DOMAIN")
+  for d in "$DEMO_WEB_DOMAIN" "$DEMO_APP_DOMAIN"; do
+    ip=$(ipv4 "$d")
+    [ -n "$server_ip" ] && [ "$ip" = "$server_ip" ] || fail "DNS: $d points to '${ip:-nothing}', not this server (${server_ip:-?})"
+  done
+  ok "DNS for $DEMO_WEB_DOMAIN and $DEMO_APP_DOMAIN points to $server_ip, like $WEB_DOMAIN"
+  docker compose version
+  avail=$(free -m | awk '/^Mem:/{print $7}')
+  # The demo's memory limits add up to about 1.1 GiB; in use it is typically a third of that.
+  [ "$avail" -ge 800 ] || fail "only ${avail} MiB RAM available"
+  ok "${avail} MiB RAM available"
+  answers "https://$API_DOMAIN/api/health" '"status":"ok"' || fail "production's API does not answer before the change"
+  ok "production answers"
+  echo "Preflight OK"
+}
+
+verify() {
+  echo "== Verify (read-only) =="
+  answers "https://$API_DOMAIN/api/health" '"status":"ok"' && ok "production API" || echo "FAIL production API"
+  curl -fsS -o /dev/null --max-time 10 "https://$WEB_DOMAIN/" && ok "production portal" || echo "FAIL production portal"
+  answers "https://$DEMO_WEB_DOMAIN/api/health" '"status":"ok"' && ok "demo API via $DEMO_WEB_DOMAIN" || echo "FAIL demo API via $DEMO_WEB_DOMAIN"
+  curl -fsS -o /dev/null --max-time 10 "https://$DEMO_WEB_DOMAIN/" && ok "demo portal" || echo "FAIL demo portal"
+  answers "https://$DEMO_APP_DOMAIN/api/health" '"status":"ok"' && ok "demo API via $DEMO_APP_DOMAIN" || echo "FAIL demo API via $DEMO_APP_DOMAIN"
+  curl -fsS -o /dev/null --max-time 10 "https://$DEMO_APP_DOMAIN/" && ok "app web build" || echo "FAIL app web build"
+  $DC ps
+  free -h
+}
 
 case "$ACTION" in
+  preflight)
+    preflight
+    ;;
   up)
-    free -h
+    preflight
     $DC pull
     $DC up -d demo-db
     # Same steps as production's deploy, in the demo's own database: roles, migrations, roles again.
@@ -41,7 +164,7 @@ case "$ACTION" in
     $DC run --rm --no-deps -e DATABASE_ADMIN_USER -e DATABASE_ADMIN_PASSWORD -e DATABASE_MIGRATOR_USER \
       -e DATABASE_MIGRATOR_PASSWORD -e DATABASE_READONLY_USER -e DATABASE_READONLY_PASSWORD \
       demo-api node apps/api/dist/database/roles.js
-    # Synthetic demo data; refuses if users already exist.
+    # Synthetic demo data; skipped (nothing changed) if the demo database already has users.
     $DC run --rm --no-deps -e DATABASE_MIGRATOR_USER -e DATABASE_MIGRATOR_PASSWORD -e SEED_DEMO_PASSWORD \
       demo-api node apps/api/dist/database/seed.js
     $DC up -d
@@ -49,16 +172,45 @@ case "$ACTION" in
     free -h
     ;;
   caddy)
+    preflight
+    printf 'DEMO_WEB_DOMAIN=%s\nDEMO_APP_DOMAIN=%s\n' "$DEMO_WEB_DOMAIN" "$DEMO_APP_DOMAIN" >caddy-demo.env
+    chmod 600 caddy-demo.env
+    # Check the combined configuration in a throw-away container before production's Caddy is touched.
+    docker run --rm --network none \
+      -e API_DOMAIN="$API_DOMAIN" -e WEB_DOMAIN="$WEB_DOMAIN" -e ACME_EMAIL="$(prod_var ACME_EMAIL)" \
+      -e DEMO_WEB_DOMAIN -e DEMO_APP_DOMAIN \
+      -v "$PROD_DIR/Caddyfile.with-demo:/etc/caddy/Caddyfile:ro" -v "$PROD_DIR/Caddyfile:/etc/caddy/prod.caddy:ro" \
+      -v "$PROD_DIR/Caddyfile.demo:/etc/caddy/demo.caddy:ro" \
+      caddy:2 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+    ok "combined Caddy configuration is valid"
+    # Keep a copy of production's Caddy and compose settings as they are now (rollback = `down`).
+    backup="$DEMO_DIR/backup-$(date -u +%Y%m%dT%H%M%SZ)"
+    mkdir -p "$backup"
+    cp -p "$PROD_DIR/Caddyfile" "$PROD_DIR/docker-compose.prod.yml" "$backup/"
+    docker inspect "$($PROD ps -q caddy)" >"$backup/caddy-container.json"
+    ok "copy of production's Caddy settings in $backup"
     # --no-deps: only the Caddy container is recreated; production's API, web and databases are untouched.
-    $PROD up -d --no-deps caddy
+    $PROD_DEMO up -d --no-deps caddy
+    # The first certificates for the demo domains take a few seconds; production keeps its own.
+    sleep 15
+    verify
+    echo "If production fails above: run 'down' at once (Caddy back to its normal configuration)."
+    ;;
+  verify)
+    verify
+    ;;
+  status)
+    $DC ps
+    docker stats --no-stream --format '{{.Name}} {{.MemUsage}}'
     ;;
   down)
-    # Production's Caddy first goes back to its normal configuration, then the demo stops (data kept).
-    docker compose -f /opt/campus-booking/docker-compose.prod.yml --env-file /opt/campus-booking/.env up -d --no-deps caddy
+    # Rollback: production's Caddy goes back to its normal configuration, then the demo stops.
+    # Data is kept (no -v), so `up` can start the demo again with the same accounts.
+    $PROD up -d --no-deps caddy
     $DC down
     ;;
   *)
-    echo "Usage: 06-demo.sh [up|caddy|down]" >&2
+    echo "Usage: 06-demo.sh [init <tag>|preflight|up|caddy|verify|status|down]" >&2
     exit 1
     ;;
 esac
