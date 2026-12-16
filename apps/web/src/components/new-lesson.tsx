@@ -12,8 +12,8 @@ import { Button, Notice, input } from './ui';
 /**
  * Opens a bookable time. Instructors open driving slots in their own calendar; admins also create
  * theory classes with a capacity, for any instructor. The database refuses overlaps (EXCLUDE constraint).
- * For driving lessons the instructor can book the time directly for a student, or repeat it weekly;
- * the API does each in one transaction (all or nothing).
+ * For driving lessons the instructor can book the time directly for a student; the API creates the
+ * lesson and the booking in one transaction (both or nothing).
  */
 export function NewLesson({
   type,
@@ -28,7 +28,6 @@ export function NewLesson({
 }) {
   const success = useSuccess();
   const [student, setStudent] = useState<PickedStudent | null>(initialStudent);
-  const [repeatWeeks, setRepeatWeeks] = useState(0);
   const [date, setDate] = useState('');
   const [start, setStart] = useState('08:00');
   // Ordinary driving lessons are 90 minutes (owner's decision); 45 minutes is for extra lessons.
@@ -62,7 +61,6 @@ export function NewLesson({
           ...(location ? { location } : {}),
           ...(instructors ? { instructorId } : {}),
           ...(bookFor ? { studentId: bookFor.id } : {}),
-          ...(!bookFor && repeatWeeks > 0 ? { repeatWeeks } : {}),
         },
       });
       setError(null);
@@ -81,14 +79,8 @@ export function NewLesson({
               ),
             }
           : {
-              title:
-                created.createdCount > 1
-                  ? `${created.createdCount} tider er oprettet`
-                  : 'Tiden er oprettet',
-              text:
-                created.createdCount > 1
-                  ? 'Samme ugedag og tidspunkt i de følgende uger. Eleverne kan nu booke dem.'
-                  : 'Eleverne kan nu booke den.',
+              title: 'Tiden er oprettet',
+              text: 'Eleverne kan nu booke den.',
             },
       );
       onCreated();
@@ -198,22 +190,6 @@ export function NewLesson({
             <span className="block">Book direkte til en elev (valgfrit)</span>
             <StudentPicker value={student} onChange={setStudent} />
           </div>
-          <label className="space-y-1 text-sm">
-            <span className="block">Gentag</span>
-            <select
-              className={input}
-              value={bookFor ? 0 : repeatWeeks}
-              disabled={!!bookFor}
-              onChange={(e) => setRepeatWeeks(Number(e.target.value))}
-            >
-              <option value={0}>Kun denne gang</option>
-              {[1, 2, 3, 4, 6, 8, 12].map((w) => (
-                <option key={w} value={w}>
-                  Også de næste {w} uger
-                </option>
-              ))}
-            </select>
-          </label>
         </>
       )}
       <div className="flex items-end">

@@ -51,12 +51,4 @@ export class CreateLessonDto {
   @IsOptional()
   @IsUUID()
   studentId?: string;
-
-  /** Optional: also create the same lesson 1–12 following weeks. All or nothing. Not with studentId. */
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(0)
-  @Max(12)
-  repeatWeeks?: number;
 }

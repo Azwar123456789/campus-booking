@@ -10,7 +10,7 @@ import { validateEnv } from '../src/config/env.validation';
 import { buildDataSourceOptions } from '../src/database/database.options';
 
 /**
- * The instructor's tools: create a lesson booked for a student, repeat and edit lessons, book a free
+ * The instructor's tools: create a lesson booked for a student, edit lessons, book a free
  * slot for a student, find students and open their profile. Checks the rules (overlap, double booking,
  * all-or-nothing) and who may do what.
  */
@@ -27,8 +27,6 @@ describe('Instructor tools (e2e)', () => {
   const MON_1030 = '2030-01-07T09:30:00.000Z';
   const MON_19 = '2030-01-07T18:00:00.000Z';
   const MON_2030 = '2030-01-07T19:30:00.000Z';
-  const plusDays = (iso: string, days: number) =>
-    new Date(new Date(iso).getTime() + days * 86_400_000).toISOString();
 
   const insertUser = async (
     key: string,
@@ -101,7 +99,6 @@ describe('Instructor tools (e2e)', () => {
         .send(driving(MON_09, MON_1030, { studentId: ids.anna }))
         .expect(201);
       expect(res.body).toMatchObject({
-        createdCount: 1,
         bookedCount: 1,
         bookedFor: { id: ids.anna },
       });
@@ -147,52 +144,6 @@ describe('Instructor tools (e2e)', () => {
         .expect(403);
       expect(res.body).toMatchObject({ error: 'NOT_A_STUDENT' });
     });
-  });
-
-  describe('POST /api/lessons with repeatWeeks', () => {
-    it('creates the lesson and the following weeks', async () => {
-      const res = await http()
-        .post('/api/lessons')
-        .set(auth('teacher'))
-        .send(driving(MON_09, MON_1030, { repeatWeeks: 2 }))
-        .expect(201);
-      expect(res.body).toMatchObject({ createdCount: 3, bookedFor: null });
-      expect(
-        await count(
-          'SELECT count(*) AS n FROM lessons WHERE instructor_id = $1',
-          [ids.teacher],
-        ),
-      ).toBe(3);
-    });
-
-    it('creates none of them if one week overlaps (all or nothing)', async () => {
-      await http()
-        .post('/api/lessons')
-        .set(auth('teacher'))
-        .send(driving(plusDays(MON_09, 14), plusDays(MON_1030, 14)))
-        .expect(201);
-      const res = await http()
-        .post('/api/lessons')
-        .set(auth('teacher'))
-        .send(driving(MON_09, MON_1030, { repeatWeeks: 3 }))
-        .expect(409);
-      expect(res.body).toMatchObject({ error: 'INSTRUCTOR_OVERLAP' });
-      expect(
-        await count(
-          'SELECT count(*) AS n FROM lessons WHERE instructor_id = $1',
-          [ids.teacher],
-        ),
-      ).toBe(1);
-    });
-
-    it('does not combine a repeat with a student', () =>
-      http()
-        .post('/api/lessons')
-        .set(auth('teacher'))
-        .send(
-          driving(MON_09, MON_1030, { repeatWeeks: 1, studentId: ids.anna }),
-        )
-        .expect(400));
   });
 
   describe('PATCH /api/lessons/:id', () => {

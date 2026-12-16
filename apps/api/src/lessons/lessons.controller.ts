@@ -56,7 +56,7 @@ export class LessonsController {
 
   /**
    * POST /api/lessons → 201, or 409 INSTRUCTOR_OVERLAP from the database's EXCLUDE constraint.
-   * Optional: repeatWeeks (weekly copies) or studentId (book it directly for a student).
+   * Optional: studentId (book it directly for a student, in the same transaction).
    */
   @Post()
   @Roles(Role.Instructor, Role.Admin)

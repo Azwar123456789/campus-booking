@@ -55,7 +55,7 @@ Alle data i projektet er syntetiske. Der findes ingen rigtige elever i databasen
 | Rolle | Hvor | Hvad |
 | --- | --- | --- |
 | Elev | Mobilappen og webportalen | Logge ind, finde ledige køretimer (filtrer på kørelærer og gear), booke, se og afbestille sine bookinger (gratis indtil 24 timer før), følge sit fremskridt |
-| Kørelærer | Webportalen og mobilappen (medarbejderlogin) | Overblik over dagens lektioner og næste elev, kalender, oprette ledige tider (også ugentligt gentagne), booke en tid direkte til en elev, redigere ledige tider, finde elever (navn, e-mail, telefon) og se elevprofiler, registrere fremmøde, skrive noter og give smileyevalueringer |
+| Kørelærer | Webportalen og mobilappen (medarbejderlogin) | Overblik over dagens lektioner og næste elev, kalender, oprette ledige tider, booke en tid direkte til en elev, redigere ledige tider, finde elever (navn, e-mail, telefon) og se elevprofiler, registrere fremmøde, skrive noter og give smileyevalueringer |
 | Administrator | Webportalen | Overblik, alle kalendere, elevliste med AI-opsummering af elevens forløb, teorihold og vurderingsområder |
 
 Regler, som systemet håndhæver: en tid kan kun bookes af én elev; eleven kan ikke have to aftaler på samme tid og højst
@@ -183,7 +183,7 @@ Lister er altid paginerede (`page`, `limit` ≤ 100, `hasMore`). Fejl har en mas
 | GET | `/auth/me` | alle |
 | GET | `/lessons?from&to&type&status&instructorId&transmission&onlyAvailable&page&limit` | alle (elever ser kun bookbare) |
 | GET | `/lessons/calendar?from&to&instructorId` | instructor (egen), admin |
-| POST | `/lessons` (valgfrit `studentId` = book direkte til elev, eller `repeatWeeks` 1–12) | instructor, admin |
+| POST | `/lessons` (valgfrit `studentId` = book direkte til elev) | instructor, admin |
 | PATCH | `/lessons/:id` (kun fremtidige tider uden booking) | lektionens lærer, admin |
 | GET | `/lessons/:id/participants` | lektionens lærer, admin |
 | POST | `/lessons/:id/completion` · `/lessons/:id/cancellation` | lektionens lærer, admin |

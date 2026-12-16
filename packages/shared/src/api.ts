@@ -163,9 +163,8 @@ export interface StudentProfile extends PersonName {
   lessons: StudentLesson[];
 }
 
-/** POST /lessons: the (first) new lesson, how many were created and who it was booked for. */
+/** POST /lessons: the new lesson and, if it was booked directly, who for. */
 export interface CreatedLesson extends LessonView {
-  createdCount: number;
   bookedFor: (PersonName & { id: string }) | null;
 }
 

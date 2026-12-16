@@ -173,8 +173,8 @@ export class LessonsService {
   }
 
   /**
-   * Creates a lesson, optionally repeated weekly and optionally booked directly for a student, in ONE
-   * transaction: either everything is created or nothing is. Overlaps are still refused by the
+   * Creates a lesson, optionally booked directly for a student, in ONE transaction: either both are
+   * created or nothing is. Overlaps are still refused by the
    * database's EXCLUDE constraint (→ INSTRUCTOR_OVERLAP), and the booking goes through the same
    * booking engine as a student's own booking (locks, capacity, no double booking, no overlap).
    */
@@ -190,13 +190,6 @@ export class LessonsService {
         'Admins must give instructorId',
       );
     }
-    const repeatWeeks = dto.repeatWeeks ?? 0;
-    if (dto.studentId && repeatWeeks > 0) {
-      throw new BookingError(
-        BookingErrorCode.InvalidLesson,
-        'A repeated lesson cannot be booked for a student in the same step',
-      );
-    }
     const instructor = await this.dataSource.getRepository(User).findOne({
       where: { id: instructorId, role: Role.Instructor, isActive: true },
     });
@@ -206,8 +199,6 @@ export class LessonsService {
         'Instructor not found',
       );
     }
-    const startsAt = new Date(dto.startsAt);
-    const endsAt = new Date(dto.endsAt);
     // A driving lesson without a gear type is in a manual car, as all lessons were before ADR-035.
     // A theory class with one is rejected by CHK_lessons_transmission_driving_only (→ 400).
     const transmission =
@@ -215,21 +206,15 @@ export class LessonsService {
       (dto.type === LessonType.Driving ? GearOffer.Manual : null);
     try {
       return await this.dataSource.transaction(async (manager) => {
-        const lessons: Lesson[] = [];
-        for (let week = 0; week <= repeatWeeks; week++) {
-          lessons.push(
-            await manager.getRepository(Lesson).save({
-              type: dto.type,
-              instructorId,
-              startsAt: new Date(startsAt.getTime() + week * 7 * DAY_MS),
-              endsAt: new Date(endsAt.getTime() + week * 7 * DAY_MS),
-              capacity: dto.capacity,
-              location: dto.location ?? null,
-              transmission,
-            }),
-          );
-        }
-        const first = lessons[0];
+        const first = await manager.getRepository(Lesson).save({
+          type: dto.type,
+          instructorId,
+          startsAt: new Date(dto.startsAt),
+          endsAt: new Date(dto.endsAt),
+          capacity: dto.capacity,
+          location: dto.location ?? null,
+          transmission,
+        });
         let bookedFor: CreatedLessonView['bookedFor'] = null;
         if (dto.studentId) {
           await this.bookings.bookInTransaction(
@@ -264,7 +249,6 @@ export class LessonsService {
             last_name: instructor.lastName,
             booked_count: bookedFor ? 1 : 0,
           }),
-          createdCount: lessons.length,
           bookedFor,
         };
       });

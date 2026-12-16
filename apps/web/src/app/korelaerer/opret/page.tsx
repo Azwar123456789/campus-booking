@@ -13,7 +13,7 @@ export default function CreateSlots() {
     <>
       <PageHeader
         title="Opret køretid"
-        intro="Opret en ledig tid, som eleverne selv kan booke, gentag den ugentligt, eller book den direkte til en elev. En almindelig køretime er 90 minutter."
+        intro="Opret en ledig tid, som eleverne selv kan booke, eller book den direkte til en elev. En almindelig køretime er 90 minutter."
       />
       <Card>
         {/* useSearchParams needs a Suspense boundary in the App Router. */}

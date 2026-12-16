@@ -507,14 +507,15 @@ forløb, på web og mobil, uden at reglerne mod dobbeltbooking og overlap svækk
 - Personalets booking går gennem den samme bookingmotor som elevens (`BookingsService.bookInTransaction`): samme låse
   (elev → lektion), kapacitet, ingen dobbeltbooking og intet overlap for eleven. Elevens egne selvbetjeningsgrænser
   (start 08–17, højst N kommende køretimer) gælder ikke for personalet. En kørelærer kan kun booke sine egne tider.
-- `POST /lessons` med `studentId` opretter tid og booking i én transaktion; `repeatWeeks` opretter alle uger i én
-  transaktion. Begge er alt-eller-intet; EXCLUDE-constrainten afviser fortsat overlap.
+- `POST /lessons` med `studentId` opretter tid og booking i én transaktion (alt eller intet); EXCLUDE-constrainten
+  afviser fortsat overlap. *Ændret 16.12 om aftenen:* ugentlig gentagelse (`repeatWeeks`) blev fjernet igen efter
+  udviklerens test; kørelæreren opretter tider enkeltvis, som i PRODUCT_REQUIREMENTS.
 - `PATCH /lessons/:id` kun for fremtidige tider uden aktive bookinger (en booket elev skal ikke få flyttet sin tid
   uden at blive spurgt).
 - Elevsøgning og elevprofil (`GET /students`, `/students/:id/profile`) for kørelærere og administratorer. Alle
   kørelærere kan se alle elever, fordi skolen er lille og eleverne kører med flere lærere; elever har ingen adgang.
-- Mobilappen får et medarbejderlogin; `Tabs.Protected` giver hver rolle sine egne skærme. Booking direkte, gentagelse
-  og redigering ligger i webportalen.
+- Mobilappen får et medarbejderlogin; `Tabs.Protected` giver hver rolle sine egne skærme. Mobilappen fik senere de
+  samme kørelærerfunktioner som webportalen (samme endpoints).
 - Succes vises i en tydelig dialog først efter API'ets svar.
 **Alternativer:** et separat "book for elev"-endpoint (mere kode, samme regler to steder); at oprette tid og booking
 i to kald (en fejlet booking ville efterlade en ledig tid, og appens login har ikke DELETE); profiler kun for
