@@ -9,7 +9,7 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 S=${DEMO_SERVER:-deploy@65.108.144.218}
-TAG=${DEMO_TAG:-demo-2026-12-16}
+TAG=${DEMO_TAG:?set DEMO_TAG, e.g. DEMO_TAG=demo-2026-12-16 bash scripts/demo-deploy.sh}
 SCRIPT=infra/server/06-demo.sh
 mkdir -p .verify
 LOG=.verify/demo-deploy-$(date +%Y%m%dT%H%M%S).log
@@ -18,7 +18,8 @@ remote() { echo "\$ 06-demo.sh $*" | tee -a "$LOG"; ssh "$S" "bash -s -- $*" <"$
 
 run git push origin feat/fullstack-ai
 if ssh -n "$S" 'test -e campus-demo/demo.env'; then
-  echo "init: ~/campus-demo/demo.env already exists, keeping it" | tee -a "$LOG"
+  echo "init: ~/campus-demo/demo.env already exists, keeping it (data, accounts, passwords)" | tee -a "$LOG"
+  remote set-tag "$TAG"
 else
   remote init "$TAG"
 fi
@@ -31,4 +32,6 @@ echo "GHCR login on the server: paste your GitHub token (read:packages) when ask
 ssh -t "$S" 'docker login ghcr.io -u Azwar123456789'
 trap 'ssh -n "$S" "docker logout ghcr.io" >/dev/null 2>&1 && echo "GHCR: logged out on the server"' EXIT
 remote up
+# Read-only: production and demo over HTTPS, certificates, resources. Caddy is not restarted here.
+remote verify
 echo "Done. Log: $LOG"

@@ -324,6 +324,14 @@ case "$ACTION" in
   verify)
     verify
     ;;
+  set-tag)
+    # Switch the demo to other images. Data, accounts and passwords stay; run `up` afterwards.
+    # Rollback = set-tag <previous tag>, then up (the previous tag is printed here).
+    new=${2:?usage: 06-demo.sh set-tag demo-<name>}
+    [[ $new == demo-* ]] || fail "the tag must start with demo-"
+    sed -i "s/^DEMO_TAG=.*/DEMO_TAG=$new/" demo.env
+    echo "DEMO_TAG: $DEMO_TAG -> $new (rollback: set-tag $DEMO_TAG, then up)"
+    ;;
   caddy-off)
     caddy_off
     wait_for_prod
@@ -339,7 +347,7 @@ case "$ACTION" in
     $DC down
     ;;
   *)
-    echo "Usage: 06-demo.sh [init <tag>|preflight|up|check|caddy|verify|status|caddy-off|down]" >&2
+    echo "Usage: 06-demo.sh [init <tag>|set-tag <tag>|preflight|up|check|caddy|verify|status|caddy-off|down]" >&2
     exit 1
     ;;
 esac
