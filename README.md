@@ -25,7 +25,7 @@ Alle data i projektet er syntetiske. Der findes ingen rigtige elever i databasen
 | Emne | Hvor |
 | --- | --- |
 | Arkitektur, sekvens- og tilstandsdiagrammer, appens navigation | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
-| Beslutninger med alternativer (ADR-001 – ADR-038) | [`docs/DECISIONS.md`](docs/DECISIONS.md) |
+| Beslutninger med alternativer (ADR-001 – ADR-039) | [`docs/DECISIONS.md`](docs/DECISIONS.md) |
 | Mobilappen | `apps/mobile/src/app` (skærme), `src/lib` (API-klient, session, token), ADR-037 |
 | Afprøvning af API'et | [`bruno/`](bruno/README.md) |
 | Plan for udrulning af mobilappen | [`docs/MOBILE_DEPLOYMENT.md`](docs/MOBILE_DEPLOYMENT.md) |
@@ -55,7 +55,7 @@ Alle data i projektet er syntetiske. Der findes ingen rigtige elever i databasen
 | Rolle | Hvor | Hvad |
 | --- | --- | --- |
 | Elev | Mobilappen og webportalen | Logge ind, finde ledige køretimer (filtrer på kørelærer og gear), booke, se og afbestille sine bookinger (gratis indtil 24 timer før), følge sit fremskridt |
-| Kørelærer | Webportalen | Åbne tider, se sin kalender, registrere fremmøde og udeblivelse, skrive noter og give smileyevalueringer |
+| Kørelærer | Webportalen og mobilappen (medarbejderlogin) | Overblik over dagens lektioner og næste elev, kalender, oprette ledige tider (også ugentligt gentagne), booke en tid direkte til en elev, redigere ledige tider, finde elever (navn, e-mail, telefon) og se elevprofiler, registrere fremmøde, skrive noter og give smileyevalueringer |
 | Administrator | Webportalen | Overblik, alle kalendere, elevliste med AI-opsummering af elevens forløb, teorihold og vurderingsområder |
 
 Regler, som systemet håndhæver: en tid kan kun bookes af én elev; eleven kan ikke have to aftaler på samme tid og højst
@@ -183,12 +183,15 @@ Lister er altid paginerede (`page`, `limit` ≤ 100, `hasMore`). Fejl har en mas
 | GET | `/auth/me` | alle |
 | GET | `/lessons?from&to&type&status&instructorId&transmission&onlyAvailable&page&limit` | alle (elever ser kun bookbare) |
 | GET | `/lessons/calendar?from&to&instructorId` | instructor (egen), admin |
-| POST | `/lessons` | instructor, admin |
+| POST | `/lessons` (valgfrit `studentId` = book direkte til elev, eller `repeatWeeks` 1–12) | instructor, admin |
+| PATCH | `/lessons/:id` (kun fremtidige tider uden booking) | lektionens lærer, admin |
 | GET | `/lessons/:id/participants` | lektionens lærer, admin |
 | POST | `/lessons/:id/completion` · `/lessons/:id/cancellation` | lektionens lærer, admin |
 | PUT | `/lessons/:id/bookings/:bookingId/note` | lektionens lærer, admin |
 | GET | `/bookings` | student (egne) |
-| POST | `/lessons/:lessonId/bookings` · `/bookings/:id/cancellation` | student |
+| POST | `/lessons/:lessonId/bookings` | student (for sig selv); lektionens lærer eller admin med `studentId` |
+| POST | `/bookings/:id/cancellation` | student |
+| GET | `/students?search&mine&status&page&limit` · `/students/:id/profile` | instructor, admin |
 | GET | `/students/:id/progress` · `/students/:id/evaluations` | eleven selv, instructor, admin |
 | PUT | `/bookings/:id/evaluation` | lektionens lærer, admin |
 | GET · POST · PATCH | `/evaluation-areas` | GET: alle · POST/PATCH: admin |
@@ -202,7 +205,7 @@ Lister er altid paginerede (`page`, `limit` ≤ 100, `hasMore`). Fejl har en mas
 | Rolle | Login | Rettigheder i API'et |
 | --- | --- | --- |
 | `student` | Mobilappen og portalens elevlogin (`portal: student`) | Egne bookinger, booking og afbestilling, eget fremskridt og egne evalueringer |
-| `instructor` | Portalens personalelogin (`portal: staff`) | Oprette tider, egen kalender, deltagere, gennemført/aflyst, noter og evalueringer på egne lektioner |
+| `instructor` | Portalens og mobilappens medarbejderlogin (`portal: staff`) | Oprette tider, egen kalender, deltagere, gennemført/aflyst, noter og evalueringer på egne lektioner |
 | `admin` | Portalens personalelogin | Alt for kørelærere på alle lektioner, elevliste, overblik, vurderingsområder |
 
 Rollerne håndhæves i API'et med globale guards (`JwtAuthGuard`, `RolesGuard`, `@Roles()`) og ejerskabstjek i services,

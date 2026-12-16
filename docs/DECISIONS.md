@@ -498,3 +498,25 @@ demo-API'et (ingen CORS); APK'en kalder samme adresse. Kun PostgreSQL: MongoDB o
 tjeneste og konto; web-buildet skal alligevel bruge vores API).
 **Konsekvens:** Én Postgres, ét API, én Next.js og en lille Caddy mere på serveren; hukommelsen måles før og efter.
 Demoen stoppes efter eksamen med `06-demo.sh down`.
+
+## ADR-039 – Kørelærerens værktøjer: booking for elever, gentagelse, redigering og elevprofiler
+**Status:** Besluttet 2026-12-16 af udvikleren (efter manuel test af demoen).
+**Kontekst:** Kørelærere skal kunne booke direkte til en elev, gentage og redigere tider, finde elever og se deres
+forløb, på web og mobil, uden at reglerne mod dobbeltbooking og overlap svækkes.
+**Beslutning:**
+- Personalets booking går gennem den samme bookingmotor som elevens (`BookingsService.bookInTransaction`): samme låse
+  (elev → lektion), kapacitet, ingen dobbeltbooking og intet overlap for eleven. Elevens egne selvbetjeningsgrænser
+  (start 08–17, højst N kommende køretimer) gælder ikke for personalet. En kørelærer kan kun booke sine egne tider.
+- `POST /lessons` med `studentId` opretter tid og booking i én transaktion; `repeatWeeks` opretter alle uger i én
+  transaktion. Begge er alt-eller-intet; EXCLUDE-constrainten afviser fortsat overlap.
+- `PATCH /lessons/:id` kun for fremtidige tider uden aktive bookinger (en booket elev skal ikke få flyttet sin tid
+  uden at blive spurgt).
+- Elevsøgning og elevprofil (`GET /students`, `/students/:id/profile`) for kørelærere og administratorer. Alle
+  kørelærere kan se alle elever, fordi skolen er lille og eleverne kører med flere lærere; elever har ingen adgang.
+- Mobilappen får et medarbejderlogin; `Tabs.Protected` giver hver rolle sine egne skærme. Booking direkte, gentagelse
+  og redigering ligger i webportalen.
+- Succes vises i en tydelig dialog først efter API'ets svar.
+**Alternativer:** et separat "book for elev"-endpoint (mere kode, samme regler to steder); at oprette tid og booking
+i to kald (en fejlet booking ville efterlade en ledig tid, og appens login har ikke DELETE); profiler kun for
+kørelærerens egne elever (skjuler forløbet hos andre lærere).
+**Konsekvens:** Én bookingmotor at forklare og teste; nye e2e-tests i `staff-tools.e2e-spec.ts`.

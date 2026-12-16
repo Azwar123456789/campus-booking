@@ -71,6 +71,7 @@ Aflevering: GitHub-link i Wiseflow 18.12.2026; der må pushes frem til eksamen.
 | P5 | Mobil P0: login/logout, ledige tider, filter (kørelærer, gear), detaljer og booking, mine bookinger, afbestilling, fremskridt, loading/error/empty, udløbet login | `apps/mobile` | ☑ booking og afbestilling afprøvet på iPhone 9.12; profilfanen mangler afprøvning |
 | P6 | Mobil P1: teorihold, vurderinger, design | – | ☐ hvis tid |
 | P7 | Mobil UI-rettelser (etape 3), fundet på iPhone 9.12 | `apps/mobile` | ☑ rettet 9.12 (fælles header og scroll-insets, ikoner) og afprøvet på iPhone. Log ud ligger nu på Profil (ikke afprøvet på iPhone). Tandhjulet er Expo Gos udviklerknap, ikke appens |
+| P8 | Kørelærerværktøjer (16.12): overblik, kalender, opret køretid med elevsøgning, booking direkte til elev, gentagelse og redigering, Mine elever, Find elev, elevprofil; medarbejderlogin i mobilappen; tydelige succesdialoger | API, `apps/web/src/app/korelaerer`, `apps/mobile/src/app/(tabs)/{i-dag,elever}`, ADR-039 | ◐ implementeret; typecheck og web-build lokalt; e2e-tests skrevet (`staff-tools.e2e-spec.ts`), køres med `npm run check`; manuel test udestår |
 
 **Fravalgt:** realtime med WebSocket (kræves ikke; mere kompleksitet end værdi), offentlig signup og e-mailbekræftelse
 (køreskolen opretter eleverne), TanStack Query og Redux (intet konkret behov, ADR-037).
