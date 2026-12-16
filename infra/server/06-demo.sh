@@ -3,7 +3,8 @@
 # server, ONLY after the developer has approved each step:
 #   ssh deploy@<server> 'bash -s -- init demo-<date>' < infra/server/06-demo.sh  # env files with new secrets
 #   ssh deploy@<server> 'bash -s -- preflight' < infra/server/06-demo.sh   # read-only checks, changes nothing
-#   ssh deploy@<server> 'bash -s -- up'        < infra/server/06-demo.sh   # demo containers: roles, schema, seed, start
+#   ssh deploy@<server> 'bash -s -- up'        < infra/server/06-demo.sh   # demo containers: roles, schema, seed, start, check
+#   ssh deploy@<server> 'bash -s -- check'     < infra/server/06-demo.sh   # read-only: database, logins, API, portal, app inside the server
 #   ssh deploy@<server> 'bash -s -- caddy'     < infra/server/06-demo.sh   # production's Caddy also serves the demo sites
 #   ssh deploy@<server> 'bash -s -- verify'    < infra/server/06-demo.sh   # read-only: production and demo answer
 #   ssh deploy@<server> 'bash -s -- down'      < infra/server/06-demo.sh   # rollback: Caddy as before, demo stopped
@@ -141,6 +142,55 @@ preflight() {
   echo "Preflight OK"
 }
 
+# Read-only checks INSIDE the server, before any public address exists: database rows, API (login for all three
+# roles, free times, progress), portal and app web build. Runs from the demo API container, which can reach
+# demo-web and demo-app on the demo network. Prints no secrets.
+check() {
+  echo "== Internal check (read-only) =="
+  for _ in $(seq 1 30); do
+    [ "$(docker inspect -f '{{.State.Health.Status}}' "$($DC ps -q demo-api)" 2>/dev/null)" = healthy ] && break
+    sleep 3
+  done
+  $DC exec -T demo-db psql -U "$DATABASE_ADMIN_USER" -d "${DATABASE_NAME:-campus_booking_demo}" -tA -c \
+    "SELECT 'users ' || role || ': ' || count(*) FROM users GROUP BY role UNION ALL
+     SELECT 'lessons: ' || count(*) FROM lessons UNION ALL SELECT 'bookings: ' || count(*) FROM bookings"
+  $DC exec -T -e SEED_DEMO_PASSWORD demo-api node --input-type=module -e '
+    const api = "http://localhost:3000/api";
+    const pw = process.env.SEED_DEMO_PASSWORD;
+    let failed = 0;
+    const report = (ok, text) => { console.log((ok ? "ok   " : "FAIL ") + text); if (!ok) failed++; };
+    const login = async (email, portal) => {
+      const r = await fetch(api + "/auth/login", { method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email, password: pw, portal }) });
+      report(r.ok, "login " + email + " (" + portal + "): HTTP " + r.status);
+      return r.ok ? (await r.json()) : null;
+    };
+    const health = await fetch(api + "/health").then((r) => r.json()).catch(() => null);
+    report(health?.status === "ok", "API health " + JSON.stringify(health));
+    const student = await login("emma.hansen@example.com", "student");
+    await login("anna.kjaer@example.com", "staff");
+    await login("admin@example.com", "staff");
+    if (student) {
+      const auth = { authorization: "Bearer " + student.accessToken };
+      const free = await fetch(api + "/lessons?type=driving&onlyAvailable=true&limit=100", { headers: auth }).then((r) => r.json());
+      report(Array.isArray(free.items) && free.items.length > 0, "free driving lessons for the student: " + (free.items?.length ?? "?"));
+      const mine = await fetch(api + "/bookings", { headers: auth });
+      report(mine.ok, "GET /bookings: HTTP " + mine.status);
+      const progress = await fetch(api + "/students/" + student.user.id + "/progress", { headers: auth });
+      report(progress.ok, "GET progress: HTTP " + progress.status);
+    }
+    const web = await fetch("http://demo-web:3000/").catch(() => null);
+    report(web?.ok, "portal (demo-web): HTTP " + web?.status);
+    const app = await fetch("http://demo-app/").catch(() => null);
+    const html = app?.ok ? await app.text() : "";
+    report(app?.ok && html.includes("<html"), "app web build (demo-app): HTTP " + app?.status);
+    const deep = await fetch("http://demo-app/tid/123").catch(() => null);
+    report(deep?.ok, "app deep link served by index.html: HTTP " + deep?.status);
+    console.log(failed ? failed + " check(s) failed" : "Internal check OK");
+    process.exit(failed ? 1 : 0);
+  '
+}
+
 verify() {
   echo "== Verify (read-only) =="
   answers "https://$API_DOMAIN/api/health" '"status":"ok"' && ok "production API" || echo "FAIL production API"
@@ -175,7 +225,11 @@ case "$ACTION" in
       demo-api node apps/api/dist/database/seed.js
     $DC up -d
     $DC ps
+    check
     free -h
+    ;;
+  check)
+    check
     ;;
   caddy)
     preflight
@@ -216,7 +270,7 @@ case "$ACTION" in
     $DC down
     ;;
   *)
-    echo "Usage: 06-demo.sh [init <tag>|preflight|up|caddy|verify|status|down]" >&2
+    echo "Usage: 06-demo.sh [init <tag>|preflight|up|check|caddy|verify|status|down]" >&2
     exit 1
     ;;
 esac
