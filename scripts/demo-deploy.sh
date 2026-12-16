@@ -17,7 +17,14 @@ run() { echo "\$ $*" | tee -a "$LOG"; "$@" 2>&1 | tee -a "$LOG"; }
 remote() { echo "\$ 06-demo.sh $*" | tee -a "$LOG"; ssh "$S" "bash -s -- $*" <"$SCRIPT" 2>&1 | tee -a "$LOG"; }
 
 run git push origin feat/fullstack-ai
-if ssh -n "$S" 'test -e campus-demo/demo.env'; then
+# Exit code 255 = SSH itself failed (e.g. connection reset): stop instead of treating it as a missing file.
+env_rc=0
+ssh -n "$S" 'test -e campus-demo/demo.env' || env_rc=$?
+if [ "$env_rc" = 255 ]; then
+  echo "STOP: no SSH connection to $S. Nothing changed; run again in a moment." | tee -a "$LOG"
+  exit 1
+fi
+if [ "$env_rc" = 0 ]; then
   echo "init: ~/campus-demo/demo.env already exists, keeping it (data, accounts, passwords)" | tee -a "$LOG"
   remote set-tag "$TAG"
 else
