@@ -12,12 +12,12 @@ Aflevering: GitHub-link i Wiseflow 18.12.2026; der må pushes frem til eksamen.
 | # | Krav | Bevis i projektet | Status |
 | --- | --- | --- | --- |
 | F1 | Web i Next.js, mobil i React Native, backend i Nest.js | `apps/web`, `apps/mobile` (Expo SDK 58), `apps/api` | ☑ alle tre bygger; web og API i produktion, mobil afprøvet på iPhone 9.12 |
-| F2 | To frontends; må have forskellige features og roller | Web: admin, kørelærer, elev. Mobil: kun elev (ADR-037) | ☑ |
+| F2 | To frontends; må have forskellige features og roller | Web: admin, kørelærer, elev. Mobil: elev og kørelærer (ADR-037, ADR-039) | ☑ begge afprøvet manuelt 16.12 (V7) |
 | F3 | Login og oprette/redigere data, som andre brugere anvender | Kørelærere opretter tider, elever booker, kørelærere evaluerer | ☑ web, produktion 8.12 |
 | F4 | Frit valg af database; flere er tilladt | PostgreSQL (primær), MongoDB og Neo4j | ☑ |
 | F5 | Varierede aspekter af platformene og flere understøttende libraries | API: TypeORM, class-validator, Passport/JWT, bcrypt, @nestjs/config. Web: App Router, Tailwind. Mobil: Expo Router (Stack, Tabs, nested Stack), SecureStore, expo-symbols. Begrundet i `DECISIONS.md` | ☑ |
 | F6 | "Professionelt opbygget applikation": struktur og kodedesign | Modulær monolit, controller → service → repository, DTO'er, delt typepakke, ADR'er, diagrammer i `ARCHITECTURE.md` | ☑ |
-| F7 | Database, backend, web **og mobil** deployet til brugere uden udviklingsværktøjer | Demomiljø 16.12: `demo.booking.campuskoreskole.dk` (portal), `app.demo.booking.campuskoreskole.dk` (mobilappens web-build og API). Kontrolleret internt og udefra (`.verify/demo-caddy-20261216T185940.log`) | ☑ |
+| F7 | Database, backend, web **og mobil** deployet til brugere uden udviklingsværktøjer | Demomiljø 16.12: `demo.booking.campuskoreskole.dk` (portal), `app.demo.booking.campuskoreskole.dk` (mobilappens web-build og API). Kontrolleret internt og udefra (`.verify/demo-caddy-20261216T185940.log`); endelig version `demo-2026-12-16-v7` (`.verify/demo-deploy-20261216T225300.log`), manuelt testet 16.12 på desktop, iPhone Safari og Expo Go | ☑ |
 | F8 | Isoleret demomiljø, så Databaser 2-versionen ikke påvirkes | Eget Compose-projekt, database og volume, egne logins og JWT-hemmelighed; kun produktionens Caddy er genskabt, og produktionen svarede før og efter (ADR-038) | ☑ |
 | F9 | Alle gruppemedlemmer fremgår (individuelt: fuldt navn og GitHub) | README "Eksamen" | ☑ |
 

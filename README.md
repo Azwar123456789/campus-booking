@@ -3,7 +3,7 @@
 Booking- og undervisningssystem til en køreskole (Campus Køreskole, Køge). Elever booker køretimer og teorihold og
 følger deres fremskridt; kørelærere åbner tider, registrerer fremmøde og evaluerer; administrationen har overblik.
 Ét REST API i NestJS med PostgreSQL, en webportal i Next.js til alle roller og en mobilapp i React Native (Expo) til
-elever.
+elever og kørelærere.
 
 Alle data i projektet er syntetiske. Der findes ingen rigtige elever i databasen.
 
@@ -16,6 +16,7 @@ Alle data i projektet er syntetiske. Der findes ingen rigtige elever i databasen
 | --- | --- |
 | Studerende | **Azwar Zarar**, GitHub [Azwar123456789](https://github.com/Azwar123456789). Individuelt projekt |
 | Full-stack Applikationsudvikling med AI | Aflevering 18.12.2026. Kode på branchen `feat/fullstack-ai` (web, mobil, API) |
+| Endelig eksamensversion | Demo `demo-2026-12-16-v7` (16.12.2026): kontrolleret på serveren (`.verify/demo-deploy-20261216T225300.log`) og manuelt på desktop, iPhone Safari og Expo Go |
 | Databaser 2 (KEA 9941202) | Synopsis 10.12.2026. Den færdige version er `main` med tagget `synopsis-2026-12-10` |
 | Kravmatrix | [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md): hvert krav fra eksamensbeskrivelsen med bevis og status |
 | AI-medvirken | Processen og fordelingen mellem udvikleren og AI: [`docs/AI_COLLABORATION.md`](docs/AI_COLLABORATION.md) |
@@ -68,14 +69,14 @@ tre kommende køretimer; elever booker starttider 08.00–17.00; en køretime er
 | Webportal (Databaser 2-versionen, produktion) | https://booking.campuskoreskole.dk | Live |
 | API (produktion) | https://api.booking.campuskoreskole.dk/api/health | Live |
 | **Full-stack-demo: webportal** (alle roller) | https://demo.booking.campuskoreskole.dk | Live siden 16.12.2026 |
-| **Full-stack-demo: mobilappen i browseren** (elev; virker på iPhone, Android og computer) | https://app.demo.booking.campuskoreskole.dk | Live siden 16.12.2026 |
+| **Full-stack-demo: mobilappen i browseren** (elev og kørelærer; virker på iPhone, Android og computer) | https://app.demo.booking.campuskoreskole.dk | Live siden 16.12.2026 |
 | Full-stack-demo: API | https://app.demo.booking.campuskoreskole.dk/api/health | Live siden 16.12.2026 |
 | Mobilapp til Android (APK) | – | Ikke bygget (valgfrit; web-buildet dækker adgangen) |
 
 Demoen er et isoleret miljø på samme server med egen database, egne logins og egen JWT-hemmelighed og kun syntetiske
 data ([`docs/MOBILE_DEPLOYMENT.md`](docs/MOBILE_DEPLOYMENT.md)). Mobilappen kan også køres med Expo Go (se Lokal installation).
 
-AI-funktionen (elevopsummeringer) er slået fra i produktionsmiljøet; den kører lokalt med Ollama (se [For AI](#for-ai)).
+AI-funktionen (elevopsummeringer) er slået fra i produktionen og i demoen (ingen sprogmodel på serveren); den kører lokalt med Ollama (se [For AI](#for-ai)).
 
 ### Demo-brugere
 
@@ -85,7 +86,7 @@ i Wiseflow (eller af den studerende). Kontiene giver kun adgang til syntetiske d
 | Rolle | E-mail | Login |
 | --- | --- | --- |
 | Elev | `emma.hansen@example.com` | Mobilappen, eller portalens elevlogin |
-| Kørelærer | `anna.kjaer@example.com` | Portalens personalelogin |
+| Kørelærer | `anna.kjaer@example.com` | Portalens personalelogin, eller mobilappen (Medarbejder) |
 | Administrator | `admin@example.com` | Portalens personalelogin |
 
 ## For udviklere
