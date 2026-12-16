@@ -33,7 +33,7 @@ export function configureAuth(
  */
 export async function api<T>(
   path: string,
-  init: { method?: 'GET' | 'POST' | 'PUT'; body?: unknown } = {},
+  init: { method?: 'GET' | 'POST' | 'PUT' | 'PATCH'; body?: unknown } = {},
 ): Promise<T> {
   let res: Response;
   try {

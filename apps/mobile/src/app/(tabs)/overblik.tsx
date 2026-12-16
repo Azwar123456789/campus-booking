@@ -21,7 +21,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * Staff start screen: own lessons today and the next 7 days (admins: everyone's), from the same
  * calendar endpoint as the web portal. The next booked student is shown first.
  */
-export default function TodayScreen() {
+export default function OverviewScreen() {
   const { session } = useSession();
   const now = useNowOnFocus();
   const start = new Date(now);

@@ -7,7 +7,7 @@ import type {
 import { isWithinStudentBookingHours } from '@campus-booking/shared';
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { GearToggle, InstructorPicker } from '@/components/filters';
 import { LessonCard } from '@/components/lesson-card';
 import { EmptyState, ErrorState, Loading } from '@/components/screen-state';
@@ -19,9 +19,9 @@ import { useApi } from '@/lib/use-api';
 /** Free driving lessons in the next 14 days (the API's default period), filtered by gear and instructor. */
 export default function FreeTimesScreen() {
   const { session } = useSession();
-  // "/" is the app's start address for everyone; staff start on I dag instead.
+  // "/" is the app's start address for everyone; staff start on Overblik instead.
   if (session && session.user.role !== 'student')
-    return <Redirect href="/i-dag" />;
+    return <Redirect href="/overblik" />;
   return <FreeTimes />;
 }
 
@@ -57,6 +57,13 @@ function FreeTimes() {
 
   const filters = (
     <View style={styles.filters}>
+      <Pressable
+        accessibilityRole="link"
+        onPress={() => router.push('/teori')}
+        style={styles.theoryLink}
+      >
+        <Text style={styles.theoryText}>📖 Book teori ›</Text>
+      </Pressable>
       <GearToggle value={gear} onChange={setGear} />
       {instructors.state.status === 'ready' && (
         <InstructorPicker
@@ -111,5 +118,11 @@ const styles = StyleSheet.create({
   // The cards have their own bottom margin, so the list needs no gap.
   content: { ...screenContent, gap: 0 },
   filters: { gap: spacing.sm, marginBottom: spacing.sm },
+  theoryLink: {
+    minHeight: 44,
+    justifyContent: 'center',
+    alignSelf: 'flex-end',
+  },
+  theoryText: { color: colors.brand, fontWeight: '700' },
   more: { color: colors.muted, textAlign: 'center', padding: spacing.md },
 });

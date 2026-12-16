@@ -1,7 +1,8 @@
+import { progressText } from '@campus-booking/shared';
 import { StyleSheet, Text, View } from 'react-native';
 import { colors, spacing } from '@/constants/theme';
 
-/** "6 af 26": a label and a bar whose filled width is the share done (Flexbox, no library). */
+/** "6 af 26" (extra lessons beyond the goal shown separately): a label and a bar whose filled width is the share done (Flexbox, no library). */
 export function ProgressBar({
   label,
   done,
@@ -16,9 +17,7 @@ export function ProgressBar({
     <View style={styles.wrap}>
       <View style={styles.header}>
         <Text style={styles.label}>{label}</Text>
-        <Text style={styles.count}>
-          {done} af {goal}
-        </Text>
+        <Text style={styles.count}>{progressText(done, goal)}</Text>
       </View>
       <View
         style={styles.track}

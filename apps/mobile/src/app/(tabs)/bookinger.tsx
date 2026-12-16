@@ -1,43 +1,53 @@
-import type { Instructor, MyBooking } from '@campus-booking/shared';
+import {
+  type BookingFilter,
+  groupBookings,
+  type Instructor,
+  type MyBooking,
+} from '@campus-booking/shared';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { SectionList, StyleSheet, Text, View } from 'react-native';
 import { BookingCard } from '@/components/booking-card';
 import { Button } from '@/components/button';
+import { Chip } from '@/components/filters';
 import { Notice } from '@/components/notice';
-import { SuccessModal } from '@/components/success-modal';
 import { EmptyState, ErrorState, Loading } from '@/components/screen-state';
+import { SuccessModal } from '@/components/success-modal';
 import { screenContent, scrollProps } from '@/constants/layout';
 import { colors, spacing } from '@/constants/theme';
 import { api, errorText } from '@/lib/api';
 import { useApi, useNowOnFocus } from '@/lib/use-api';
 
-/** The student's own bookings: upcoming ones can be cancelled, earlier ones show their status. */
+const FILTERS: { value: BookingFilter; label: string }[] = [
+  { value: 'all', label: 'Alle' },
+  { value: 'driving', label: 'Kørsel' },
+  { value: 'theory', label: 'Teori' },
+];
+
+/**
+ * All of the student's bookings, driving and theory together: Kommende (next first), Tidligere
+ * (latest first) and Afbestilte, the same groups as the web portal (groupBookings).
+ */
 export default function MyBookingsScreen() {
   const bookings = useApi<MyBooking[]>('/bookings');
   const instructors = useApi<Instructor[]>('/instructors');
   const now = useNowOnFocus();
-  const [message, setMessage] = useState<{
-    kind: 'ok' | 'error';
-    text: string;
-  } | null>(null);
+  const [filter, setFilter] = useState<BookingFilter>('all');
+  const [error, setError] = useState<string | null>(null);
   const [cancelled, setCancelled] = useState(false);
 
   async function cancel(booking: MyBooking) {
     try {
       // Not DELETE: the booking is kept with status 'cancelled', so history and progress stay right.
       await api(`/bookings/${booking.id}/cancellation`, { method: 'POST' });
-      setMessage(null);
+      setError(null);
       setCancelled(true);
     } catch (e) {
-      setMessage({ kind: 'error', text: errorText(e) });
+      setError(errorText(e));
     }
     // Reload either way: after an error the list may also have changed (e.g. the time was cancelled).
     await bookings.reload();
   }
-
-  // The Tider tab's first screen ("/"): free times, ready to book another lesson.
-  const findTime = () => router.navigate('/');
 
   if (bookings.state.status === 'loading') return <Loading />;
   if (bookings.state.status === 'error')
@@ -50,19 +60,11 @@ export default function MyBookingsScreen() {
     const i = instructors.state.data.find((x) => x.id === id);
     return i ? `${i.firstName} ${i.lastName}` : '';
   };
-  const all = bookings.state.data;
-  const upcoming = all
-    .filter(
-      (b) =>
-        b.status === 'booked' && new Date(b.lesson.startsAt).getTime() > now,
-    )
-    .sort((a, b) => a.lesson.startsAt.localeCompare(b.lesson.startsAt));
-  const earlier = all
-    .filter((b) => !upcoming.includes(b))
-    .sort((a, b) => b.lesson.startsAt.localeCompare(a.lesson.startsAt));
+  const groups = groupBookings(bookings.state.data, now, filter);
   const sections = [
-    { title: 'Kommende', data: upcoming, upcoming: true },
-    { title: 'Tidligere', data: earlier, upcoming: false },
+    { title: 'Kommende', data: groups.upcoming, upcoming: true },
+    { title: 'Tidligere', data: groups.earlier, upcoming: false },
+    { title: 'Afbestilte', data: groups.cancelled, upcoming: false },
   ].filter((s) => s.data.length > 0);
 
   return (
@@ -80,21 +82,41 @@ export default function MyBookingsScreen() {
           <SuccessModal
             visible={cancelled}
             title="Bookingen er afbestilt"
-            text="Tiden er nu ledig for andre elever."
+            text="Tiden er nu ledig for andre."
             onClose={() => setCancelled(false)}
           />
-          {message && <Notice kind={message.kind} text={message.text} />}
-          {sections.length > 0 && (
-            <Button
-              title="Book en ny tid"
-              variant="secondary"
-              onPress={findTime}
-            />
-          )}
+          <View style={styles.actions}>
+            <View style={styles.action}>
+              <Button
+                title="Book køretid"
+                onPress={() => router.navigate('/')}
+              />
+            </View>
+            <View style={styles.action}>
+              <Button
+                title="Book teori"
+                variant="secondary"
+                onPress={() => router.navigate('/teori')}
+              />
+            </View>
+          </View>
+          <View style={styles.filters}>
+            {FILTERS.map((f) => (
+              <Chip
+                key={f.value}
+                label={f.label}
+                selected={filter === f.value}
+                onPress={() => setFilter(f.value)}
+              />
+            ))}
+          </View>
+          {error && <Notice kind="error" text={error} />}
         </View>
       }
       renderSectionHeader={({ section }) => (
-        <Text style={styles.sectionTitle}>{section.title}</Text>
+        <Text style={styles.sectionTitle}>
+          {section.title} ({section.data.length})
+        </Text>
       )}
       renderItem={({ item, section }) => (
         <BookingCard
@@ -106,9 +128,12 @@ export default function MyBookingsScreen() {
       )}
       ListEmptyComponent={
         <EmptyState
-          title="Ingen bookinger endnu"
-          text="Find en ledig køretime, og book den på et øjeblik."
-          action={{ label: 'Se ledige tider', onPress: findTime }}
+          title="Ingen bookinger"
+          text={
+            filter === 'all'
+              ? 'Book en køretid eller et teorihold med knapperne ovenfor.'
+              : 'Ingen bookinger af denne type.'
+          }
         />
       }
     />
@@ -120,6 +145,9 @@ const styles = StyleSheet.create({
   // The cards have their own bottom margin, so the list needs no gap.
   content: { ...screenContent, gap: 0 },
   header: { gap: spacing.sm, marginBottom: spacing.sm },
+  actions: { flexDirection: 'row', gap: spacing.sm },
+  action: { flex: 1 },
+  filters: { flexDirection: 'row', gap: spacing.sm },
   sectionTitle: {
     color: colors.text,
     fontSize: 17,

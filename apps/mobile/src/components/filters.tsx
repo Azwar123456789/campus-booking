@@ -4,7 +4,7 @@ import { MIN_TOUCH } from '@/constants/layout';
 import { colors, spacing } from '@/constants/theme';
 
 /** One pill in a row of choices; filled when selected. */
-function Chip({
+export function Chip({
   label,
   selected,
   onPress,

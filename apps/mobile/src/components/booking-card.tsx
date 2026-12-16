@@ -56,6 +56,7 @@ export function BookingCard({ booking, instructorName, now, onCancel }: Props) {
     <View style={styles.card}>
       <View style={styles.header}>
         <View style={styles.when}>
+          <TypeBadge type={lesson.type} />
           <Text style={styles.day}>
             {capitalizeFirst(dayLabel(lesson.startsAt))}
           </Text>
@@ -115,7 +116,31 @@ export function BookingCard({ booking, instructorName, now, onCancel }: Props) {
   );
 }
 
+/** Driving and theory look different everywhere: icon and colour. */
+export function TypeBadge({ type }: { type: 'driving' | 'theory' }) {
+  const driving = type === 'driving';
+  return (
+    <Text
+      style={[styles.badge, driving ? styles.badgeDriving : styles.badgeTheory]}
+    >
+      {driving ? '🚗 Kørsel' : '📖 Teori'}
+    </Text>
+  );
+}
+
 const styles = StyleSheet.create({
+  badge: {
+    alignSelf: 'flex-start',
+    fontSize: 12,
+    fontWeight: '700',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+    overflow: 'hidden',
+    marginBottom: 4,
+  },
+  badgeDriving: { backgroundColor: colors.brandLight, color: colors.brand },
+  badgeTheory: { backgroundColor: '#fef3c7', color: '#78350f' },
   card: {
     backgroundColor: colors.card,
     borderColor: colors.line,

@@ -38,10 +38,20 @@ const ProfileIcon = tabIcon({
   web: 'account_circle',
 });
 
-const TodayIcon = tabIcon({
-  ios: 'clock.fill',
-  android: 'schedule',
-  web: 'schedule',
+const OverviewIcon = tabIcon({
+  ios: 'house.fill',
+  android: 'home',
+  web: 'home',
+});
+const CalendarIcon = tabIcon({
+  ios: 'calendar',
+  android: 'calendar_month',
+  web: 'calendar_month',
+});
+const CreateIcon = tabIcon({
+  ios: 'plus.circle.fill',
+  android: 'add_circle',
+  web: 'add_circle',
 });
 const StudentsIcon = tabIcon({
   ios: 'person.2.fill',
@@ -50,8 +60,8 @@ const StudentsIcon = tabIcon({
 });
 
 /**
- * Tab Navigator. Students get Tider, Mine bookinger and Fremskridt; instructors and admins get I dag
- * and Elever. Tabs.Protected removes the other role's screens entirely (not only the tab buttons), and
+ * Tab Navigator. Students get Tider, Mine bookinger and Fremskridt; instructors and admins get
+ * Overblik, Kalender, Opret and Elever. Tabs.Protected removes the other role's screens entirely (not only the tab buttons), and
  * the API checks the role on every request as well. Profil is shared.
  */
 export default function TabsLayout() {
@@ -66,7 +76,7 @@ export default function TabsLayout() {
       }}
     >
       {/* The Tider tab holds its own Stack, which draws the header: no second header here. Its first
-          screen is the app's start address "/", so it is not protected; for staff it redirects to I dag
+          screen is the app's start address "/", so it is not protected; for staff it redirects to Overblik
           and its tab button is hidden. */}
       <Tabs.Screen
         name="(tider)"
@@ -89,8 +99,24 @@ export default function TabsLayout() {
       </Tabs.Protected>
       <Tabs.Protected guard={!isStudent}>
         <Tabs.Screen
-          name="i-dag"
-          options={{ title: 'I dag', tabBarIcon: TodayIcon }}
+          name="overblik"
+          options={{ title: 'Overblik', tabBarIcon: OverviewIcon }}
+        />
+        <Tabs.Screen
+          name="kalender"
+          options={{
+            title: 'Kalender',
+            headerShown: false,
+            tabBarIcon: CalendarIcon,
+          }}
+        />
+        <Tabs.Screen
+          name="opret"
+          options={{
+            title: 'Opret køretid',
+            tabBarLabel: 'Opret',
+            tabBarIcon: CreateIcon,
+          }}
         />
         <Tabs.Screen
           name="elever"
