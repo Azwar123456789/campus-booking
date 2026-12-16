@@ -54,8 +54,8 @@ Alle data i projektet er syntetiske. Der findes ingen rigtige elever i databasen
 
 | Rolle | Hvor | Hvad |
 | --- | --- | --- |
-| Elev | Mobilappen og webportalen | Logge ind, finde ledige køretimer (filtrer på kørelærer og gear), booke, se og afbestille sine bookinger (gratis indtil 24 timer før), følge sit fremskridt |
-| Kørelærer | Webportalen og mobilappen (medarbejderlogin) | Overblik over dagens lektioner og næste elev, kalender, oprette ledige tider, booke en tid direkte til en elev, redigere ledige tider, finde elever (navn, e-mail, telefon) og se elevprofiler, registrere fremmøde, skrive noter og give smileyevalueringer |
+| Elev | Mobilappen og webportalen (samme funktioner) | Logge ind, finde ledige køretimer (filtrer på kørelærer og gear), booke køretid og tilmelde sig teori, se alle bookinger samlet i Mine bookinger (Kommende, Tidligere, Afbestilte; filter Alle/Kørsel/Teori), afbestille (gratis indtil 24 timer før), følge sit fremskridt |
+| Kørelærer | Webportalen og mobilappen (medarbejderlogin; faner Overblik, Kalender, Opret, Elever, Profil) | Overblik over dagens lektioner og næste elev, ugekalender, oprette ledige tider, booke en ny eller eksisterende ledig tid direkte til en elev, redigere og aflyse tider, finde elever (navn, e-mail, telefon) og se elevprofiler, registrere fremmøde, skrive noter og give smileyevalueringer |
 | Administrator | Webportalen | Overblik, alle kalendere, elevliste med AI-opsummering af elevens forløb, teorihold og vurderingsområder |
 
 Regler, som systemet håndhæver: en tid kan kun bookes af én elev; eleven kan ikke have to aftaler på samme tid og højst

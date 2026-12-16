@@ -171,10 +171,19 @@ flowchart TD
   tabs --> tider["Tider: nested Stack ((tider)/_layout.tsx)"]
   tider --> list["index.tsx: ledige tider<br/>FlatList, filtre"]
   list -->|"router.push + route params"| detail["tid/[id].tsx: bookingdetaljer<br/>Bekræft booking"]
-  tabs --> bookinger["bookinger.tsx: SectionList,<br/>afbestilling i to trin"]
+  tider --> teori["teori.tsx: tilmelding til teori"]
+  tabs --> bookinger["bookinger.tsx: kørsel og teori,<br/>Kommende/Tidligere/Afbestilte, filter"]
   tabs --> fremskridt["fremskridt.tsx: progression"]
   tabs --> profil["profil.tsx: konto, Log ud"]
+  tabs -.->|"medarbejder (Tabs.Protected)"| overblik["overblik.tsx: næste elev, kommende"]
+  tabs -.-> kalender["Kalender: nested Stack<br/>uge, dag, lektion [id]"]
+  tabs -.-> opret["opret.tsx: elevsøgning, opret og book"]
+  tabs -.-> elever["Elever: søgning, elevprofil [id]"]
 ```
+
+Eleven ser Tider, Mine bookinger, Fremskridt og Profil. Kørelærer og admin ser Overblik, Kalender, Opret, Elever og
+Profil. Fanerne vælges med `Tabs.Protected` ud fra rollen i sessionen; API'et håndhæver rettighederne uanset hvad appen
+viser.
 
 ## Monorepo
 
