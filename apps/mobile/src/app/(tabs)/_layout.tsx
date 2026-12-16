@@ -4,6 +4,7 @@ import type { ComponentProps } from 'react';
 import type { ColorValue } from 'react-native';
 import { colors } from '@/constants/theme';
 import { headerOptions } from '@/constants/layout';
+import { useSession } from '@/lib/session';
 
 type SymbolName = ComponentProps<typeof SymbolView>['name'];
 
@@ -37,8 +38,25 @@ const ProfileIcon = tabIcon({
   web: 'account_circle',
 });
 
-/** Tab Navigator: the student's four areas. */
+const TodayIcon = tabIcon({
+  ios: 'clock.fill',
+  android: 'schedule',
+  web: 'schedule',
+});
+const StudentsIcon = tabIcon({
+  ios: 'person.2.fill',
+  android: 'group',
+  web: 'group',
+});
+
+/**
+ * Tab Navigator. Students get Tider, Mine bookinger and Fremskridt; instructors and admins get I dag
+ * and Elever. Tabs.Protected removes the other role's screens entirely (not only the tab buttons), and
+ * the API checks the role on every request as well. Profil is shared.
+ */
 export default function TabsLayout() {
+  const { session } = useSession();
+  const isStudent = session?.user.role === 'student';
   return (
     <Tabs
       screenOptions={{
@@ -47,29 +65,42 @@ export default function TabsLayout() {
         tabBarInactiveTintColor: colors.muted,
       }}
     >
-      {/* The Tider tab holds its own Stack, which draws the header: no second header here. */}
+      {/* The Tider tab holds its own Stack, which draws the header: no second header here. Its first
+          screen is the app's start address "/", so it is not protected; for staff it redirects to I dag
+          and its tab button is hidden. */}
       <Tabs.Screen
         name="(tider)"
         options={{
           title: 'Tider',
           headerShown: false,
           tabBarIcon: TiderIcon,
+          href: isStudent ? undefined : null,
         }}
       />
-      <Tabs.Screen
-        name="bookinger"
-        options={{
-          title: 'Mine bookinger',
-          tabBarIcon: BookingsIcon,
-        }}
-      />
-      <Tabs.Screen
-        name="fremskridt"
-        options={{
-          title: 'Fremskridt',
-          tabBarIcon: ProgressIcon,
-        }}
-      />
+      <Tabs.Protected guard={isStudent}>
+        <Tabs.Screen
+          name="bookinger"
+          options={{ title: 'Mine bookinger', tabBarIcon: BookingsIcon }}
+        />
+        <Tabs.Screen
+          name="fremskridt"
+          options={{ title: 'Fremskridt', tabBarIcon: ProgressIcon }}
+        />
+      </Tabs.Protected>
+      <Tabs.Protected guard={!isStudent}>
+        <Tabs.Screen
+          name="i-dag"
+          options={{ title: 'I dag', tabBarIcon: TodayIcon }}
+        />
+        <Tabs.Screen
+          name="elever"
+          options={{
+            title: 'Elever',
+            headerShown: false,
+            tabBarIcon: StudentsIcon,
+          }}
+        />
+      </Tabs.Protected>
       <Tabs.Screen
         name="profil"
         options={{ title: 'Profil', tabBarIcon: ProfileIcon }}

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   StyleSheet,
   Text,
   TextInput,
@@ -11,7 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/button';
 import { colors, spacing } from '@/constants/theme';
 import { errorText } from '@/lib/api';
-import { useSession } from '@/lib/session';
+import { type Portal, useSession } from '@/lib/session';
 
 export default function LoginScreen() {
   const { signIn, notice } = useSession();
@@ -19,6 +20,7 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [portal, setPortal] = useState<Portal>('student');
 
   async function submit() {
     if (!email.trim() || !password) {
@@ -28,7 +30,7 @@ export default function LoginScreen() {
     setBusy(true);
     setError(null);
     try {
-      await signIn(email.trim(), password);
+      await signIn(email.trim(), password, portal);
       // No navigation here: the root layout's guard shows the tabs when the session is set.
     } catch (e) {
       setError(errorText(e));
@@ -46,9 +48,34 @@ export default function LoginScreen() {
           <Text style={styles.school}>CAMPUS KØRESKOLE</Text>
           <Text style={styles.title}>Log ind</Text>
           <Text style={styles.intro}>
-            Book og følg dine køretimer. Brug det login, du har fået af
-            køreskolen.
+            {portal === 'student'
+              ? 'Book og følg dine køretimer. Brug det login, du har fået af køreskolen.'
+              : 'For kørelærere og administration: dagens lektioner og dine elever.'}
           </Text>
+        </View>
+
+        <View style={styles.segment} accessibilityRole="tablist">
+          {(['student', 'staff'] as const).map((p) => (
+            <Pressable
+              key={p}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: portal === p }}
+              onPress={() => {
+                setPortal(p);
+                setError(null);
+              }}
+              style={[styles.segmentItem, portal === p && styles.segmentOn]}
+            >
+              <Text
+                style={[
+                  styles.segmentText,
+                  portal === p && styles.segmentTextOn,
+                ]}
+              >
+                {p === 'student' ? 'Elev' : 'Medarbejder'}
+              </Text>
+            </Pressable>
+          ))}
         </View>
 
         {notice && <Text style={styles.notice}>{notice}</Text>}
@@ -113,6 +140,24 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   form: { gap: spacing.xs },
+  segment: {
+    flexDirection: 'row',
+    backgroundColor: colors.card,
+    borderColor: colors.line,
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 4,
+  },
+  segmentItem: {
+    flex: 1,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 9,
+  },
+  segmentOn: { backgroundColor: colors.brand },
+  segmentText: { color: colors.text, fontWeight: '600', fontSize: 15 },
+  segmentTextOn: { color: '#fff' },
   label: { color: colors.text, fontWeight: '600', marginTop: spacing.sm },
   input: {
     backgroundColor: colors.card,

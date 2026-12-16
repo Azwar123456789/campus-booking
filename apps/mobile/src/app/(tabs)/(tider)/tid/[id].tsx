@@ -12,6 +12,7 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/button';
 import { Notice } from '@/components/notice';
+import { SuccessModal } from '@/components/success-modal';
 import { screenContent, scrollProps } from '@/constants/layout';
 import { colors, spacing } from '@/constants/theme';
 import { api, ApiError, errorText } from '@/lib/api';
@@ -37,6 +38,7 @@ export default function BookLessonScreen() {
     useLocalSearchParams<Params>();
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
+  const [showSuccess, setShowSuccess] = useState(false);
 
   async function book() {
     setBusy(true);
@@ -48,6 +50,7 @@ export default function BookLessonScreen() {
         body: { transmission: gear },
       });
       setResult({ kind: 'booked' });
+      setShowSuccess(true);
     } catch (e) {
       // 409: someone else was faster, or a booking rule refused it. 404: the time no longer exists.
       const gone =
@@ -78,12 +81,14 @@ export default function BookLessonScreen() {
         {!!location && <Row label="Mødested" value={location} last />}
       </View>
 
+      <SuccessModal
+        visible={showSuccess}
+        title="Tiden er booket"
+        text={`${capitalizeFirst(dayLabel(startsAt))} kl. ${time(startsAt)} med ${instructor}.`}
+        onClose={() => setShowSuccess(false)}
+      />
       {result?.kind === 'booked' ? (
         <>
-          <Notice
-            kind="ok"
-            text={`Tiden er booket: ${dayLabel(startsAt)} kl. ${time(startsAt)} med ${instructor}.`}
-          />
           <Button
             title="Se mine bookinger"
             onPress={() => {

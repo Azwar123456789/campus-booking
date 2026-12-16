@@ -5,6 +5,7 @@ import { SectionList, StyleSheet, Text, View } from 'react-native';
 import { BookingCard } from '@/components/booking-card';
 import { Button } from '@/components/button';
 import { Notice } from '@/components/notice';
+import { SuccessModal } from '@/components/success-modal';
 import { EmptyState, ErrorState, Loading } from '@/components/screen-state';
 import { screenContent, scrollProps } from '@/constants/layout';
 import { colors, spacing } from '@/constants/theme';
@@ -20,12 +21,14 @@ export default function MyBookingsScreen() {
     kind: 'ok' | 'error';
     text: string;
   } | null>(null);
+  const [cancelled, setCancelled] = useState(false);
 
   async function cancel(booking: MyBooking) {
     try {
       // Not DELETE: the booking is kept with status 'cancelled', so history and progress stay right.
       await api(`/bookings/${booking.id}/cancellation`, { method: 'POST' });
-      setMessage({ kind: 'ok', text: 'Bookingen er afbestilt.' });
+      setMessage(null);
+      setCancelled(true);
     } catch (e) {
       setMessage({ kind: 'error', text: errorText(e) });
     }
@@ -74,6 +77,12 @@ export default function MyBookingsScreen() {
       onRefresh={bookings.refresh}
       ListHeaderComponent={
         <View style={styles.header}>
+          <SuccessModal
+            visible={cancelled}
+            title="Bookingen er afbestilt"
+            text="Tiden er nu ledig for andre elever."
+            onClose={() => setCancelled(false)}
+          />
           {message && <Notice kind={message.kind} text={message.text} />}
           {sections.length > 0 && (
             <Button

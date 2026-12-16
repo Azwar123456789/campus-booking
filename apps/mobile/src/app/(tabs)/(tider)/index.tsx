@@ -5,7 +5,7 @@ import type {
   Transmission,
 } from '@campus-booking/shared';
 import { isWithinStudentBookingHours } from '@campus-booking/shared';
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { GearToggle, InstructorPicker } from '@/components/filters';
@@ -13,10 +13,19 @@ import { LessonCard } from '@/components/lesson-card';
 import { EmptyState, ErrorState, Loading } from '@/components/screen-state';
 import { screenContent, scrollProps } from '@/constants/layout';
 import { colors, spacing } from '@/constants/theme';
+import { useSession } from '@/lib/session';
 import { useApi } from '@/lib/use-api';
 
 /** Free driving lessons in the next 14 days (the API's default period), filtered by gear and instructor. */
 export default function FreeTimesScreen() {
+  const { session } = useSession();
+  // "/" is the app's start address for everyone; staff start on I dag instead.
+  if (session && session.user.role !== 'student')
+    return <Redirect href="/i-dag" />;
+  return <FreeTimes />;
+}
+
+function FreeTimes() {
   const [gear, setGear] = useState<Transmission>('manual');
   const [instructorId, setInstructorId] = useState<string | null>(null);
 

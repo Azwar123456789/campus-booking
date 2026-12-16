@@ -6,7 +6,7 @@ import { colors } from '@/constants/theme';
 import { useSession } from '@/lib/session';
 
 /**
- * The student's profile: name and e-mail from the session (the API returns them at login, so no extra
+ * The profile (students and staff): name and e-mail from the session (the API returns them at login, so no extra
  * request is needed), and log out. The root layout's guard shows the login screen when the session ends.
  */
 export default function ProfileScreen() {
@@ -28,7 +28,16 @@ export default function ProfileScreen() {
           value={user ? `${user.firstName} ${user.lastName}` : ''}
         />
         <InfoRow label="E-mail" value={user?.email ?? ''} />
-        <InfoRow label="Rolle" value="Elev" />
+        <InfoRow
+          label="Rolle"
+          value={
+            user?.role === 'admin'
+              ? 'Administrator'
+              : user?.role === 'instructor'
+                ? 'Kørelærer'
+                : 'Elev'
+          }
+        />
       </Card>
       <Card>
         <Text style={styles.note}>
