@@ -80,6 +80,11 @@ DNS, GitHub-pakker eller serveren, kræver udviklerens godkendelse. Produktionen
 | 8 | Afprøvning | `ssh $S 'bash -s -- verify' < infra/server/06-demo.sh` og manuel test af de tre roller og appen | Kun læsning |
 | 9 | README | Adresser og demobrugernes password | – |
 
+**Samlet kørsel af trin 4–6 fra Mac'en:** `bash scripts/demo-deploy.sh` pusher branchen, laver hemmelighederne (kun første
+gang), kører `preflight`, beder om GHCR-tokenet (indtastes direkte i SSH, logges ikke), kører `up` med den interne kontrol
+(`check`: rækker i databasen, login for de tre roller, ledige tider, bookinger, fremskridt, portal og app-build) og logger
+ud af GHCR igen. Output gemmes i `.verify/` (ignoreres af Git). Caddy (trin 7) er ikke med.
+
 **Rollback:** `ssh $S 'bash -s -- down' < infra/server/06-demo.sh` sætter produktionens Caddy tilbage til den normale
 konfiguration og stopper demoen. Demoens data bevares (ingen `down -v`), så `up` kan starte den igen. Hvis produktionen
 fejler i trin 7's `verify`, køres `down` med det samme.
