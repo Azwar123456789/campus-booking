@@ -121,6 +121,18 @@ export interface CalendarLesson extends LessonView {
   }[];
 }
 
+/** GET/POST /students/:id/ai-summaries: an AI summary of a student's progress, stored in the database. */
+export interface AiSummary {
+  id: string;
+  studentId: string;
+  summary: string;
+  /** Which AI made it (ollama, openai, fake) and with which model: the origin is stored with the data. */
+  provider: string;
+  model: string;
+  sourceLessonCount: number;
+  createdAt: string;
+}
+
 /** Danish texts for the API's machine-readable error codes (BookingErrorCode). */
 export const API_ERROR_MESSAGES: Record<string, string> = {
   LESSON_FULL: 'Tiden er desværre lige blevet booket af en anden.',
@@ -144,6 +156,9 @@ export const API_ERROR_MESSAGES: Record<string, string> = {
     'Elever kan selv booke køretider med start fra kl. 08.00 til 17.00.',
   GEAR_REQUIRED: 'Vælg manuelt eller automatisk gear.',
   GEAR_NOT_OFFERED: 'Tiden tilbydes ikke med den geartype.',
+  AI_DISABLED: 'AI-opsummeringer er slået fra på denne server.',
+  AI_UNAVAILABLE: 'AI-tjenesten svarer ikke lige nu. Prøv igen senere.',
+  NOTHING_TO_SUMMARIZE: 'Eleven har endnu ingen gennemførte lektioner.',
 };
 
 /** Message for an HTTP status without a known error code. */
