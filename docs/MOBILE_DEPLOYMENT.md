@@ -117,6 +117,12 @@ for produktion, demo, certifikater og HTTP→HTTPS; 2,0 GiB ledig RAM. `v4` blev
 runnere (429), så CI og demo-images henter nu de officielle images fra AWS-spejlet (`4e203c9`, `80f0450`). Rollback:
 `DEMO_TAG=demo-2026-12-16-v3 bash scripts/demo-deploy.sh`.
 
+**Endelig eksamensversion 16.12 kl. 22.53: `demo-2026-12-16-v7`** (`.verify/demo-deploy-20261216T225300.log`): samme
+database, konti og passwords, Caddy ikke genstartet; intern kontrol og `verify` OK. V6 forsøgte at rette, at Safaris
+værktøjslinje på iPhone dækker bunden af fanernes tekst i app-webbuildet, men gjorde det værre og blev rullet tilbage;
+V7 ser ud som V5. Kendt kosmetisk fejl: nederste del af "p" og "g" i fanetekster kan være skjult i Safari på iPhone
+(ikke i den native app). Fejlen er ikke rettet pga. feature freeze. Rollback: `DEMO_TAG=demo-2026-12-16-v5 bash scripts/demo-deploy.sh`.
+
 **Rollback:** `ssh $S 'bash -s -- down' < infra/server/06-demo.sh` sætter produktionens Caddy tilbage til den normale
 konfiguration og stopper demoen. Demoens data bevares (ingen `down -v`), så `up` kan starte den igen. Hvis produktionen
 fejler i trin 7's `verify`, køres `down` med det samme.
