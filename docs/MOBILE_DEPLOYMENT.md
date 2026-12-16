@@ -1,6 +1,6 @@
 # MOBILE_DEPLOYMENT – plan for udrulning af mobilappen og et isoleret demomiljø
 
-**Status:** filerne er forberedt i repoet (10.12), intet er udrullet. Hvert trin, der ændrer serveren, DNS eller opretter konti,
+**Status:** filerne er forberedt og gennemgået (16.12), intet er udrullet endnu. Hvert trin, der ændrer serveren, DNS eller opretter konti,
 kræver udviklerens udtrykkelige godkendelse.
 
 ## Krav
@@ -54,30 +54,42 @@ flowchart TB
 
 | Fil | Formål |
 | --- | --- |
-| `.github/workflows/demo-images.yml` | Bygger API-, web- og app-images med tagget `demo-<commit>` og `demo`, kun ved manuel start. Aldrig `latest` og intet deploy-job, så produktionen ikke berøres |
+| `.github/workflows/demo-images.yml` | Bygger API-, web- og app-images, når et tag `demo-*` pushes; image-tagget er git-tagget plus `demo`. Aldrig `latest` og intet deploy-job, så produktionen ikke berøres |
 | `apps/mobile/Dockerfile` (+ `.dockerignore`) | `expo export --platform web` med API-adressen bagt ind, serveret af en lille Caddy (`infra/demo/app.Caddyfile`, alle stier → `index.html`) |
 | `infra/docker-compose.demo.yml` | Compose-projektet `campus-demo`: `demo-db`, `demo-api`, `demo-web`, `demo-app`; ingen åbne porte; netværket `campus-demo-edge` |
 | `infra/demo.env.example`, `infra/demo-api.env.example` | Demoens egne passwords, JWT-hemmelighed og `SEED_DEMO_PASSWORD` |
 | `infra/Caddyfile.demo`, `infra/Caddyfile.with-demo`, `infra/docker-compose.prod-with-demo.yml` | Produktionens Caddy med demosites. Produktionens egen `Caddyfile` er uændret; overstyringen bruges kun, mens demoen kører |
-| `infra/server/06-demo.sh` | `up` (roller, migrations, seed, start), `caddy` (Caddy med demosites), `down` (Caddy tilbage, demo stoppet) |
+| `infra/server/06-demo.sh` | `init` (hemmeligheder), `preflight` (kun læsning), `up` (roller, migrations, seed, start), `caddy` (tjek, kopi og Caddy med demosites), `verify`, `status`, `down` (rollback) |
 | `apps/mobile/eas.json`, `app.json` (`android.package`) | APK-profilen `preview` med demo-API'ets adresse |
 
 ## Trin og godkendelser
 
-| # | Trin | Hvem | Godkendelse |
-| --- | --- | --- | --- |
-| 1 | Filerne ovenfor (gjort 10.12) | AI | – |
-| 2 | DNS: A-poster for `demo.booking` og `app.demo.booking` til serverens IP hos Simply.com | Udvikler | **Ja** |
-| 3 | Push `feat/fullstack-ai`, start workflowet "Demo images" på GitHub, notér `DEMO_TAG` | Udvikler | **Ja** |
-| 4 | På serveren: `/opt/campus-demo` med compose-fil og udfyldte env-filer; demo-filerne til Caddy ved siden af produktionens | Udvikler | **Ja** |
-| 5 | `06-demo.sh up`, derefter `06-demo.sh caddy` | Udvikler | **Ja** (serverændring) |
-| 6 | Afprøv fra en anden enhed: portal, app i browseren, login for alle tre roller | Udvikler + AI | – |
-| 7 | APK: `eas build -p android --profile preview` (gratis Expo-konto) og link på app-siden eller i README | Udvikler | **Ja** (konto) |
-| 8 | README: adresser og demokonti (`admin@example.com`, `anna.kjaer@example.com`, `emma.hansen@example.com` med `SEED_DEMO_PASSWORD`) | AI + udvikler | – |
-| 9 | Efter eksamen: `06-demo.sh down` | Udvikler | – |
+Udvikleren kører alle kommandoer selv fra repoets rod på Mac'en (`S=deploy@65.108.144.218`). Hvert trin, der ændrer
+DNS, GitHub-pakker eller serveren, kræver udviklerens godkendelse. Produktionens egne filer (`.env`, `Caddyfile`,
+`docker-compose.prod.yml`) og volumener ændres ikke; der tilføjes kun tre nye filer ved siden af dem.
 
-Ikke afprøvet endnu (kræver Docker, GitHub Actions og serveren): images, Caddy-konfigurationen og scriptet. Trin 3 og
-5 er den første reelle test, og `06-demo.sh down` gør produktionens Caddy normal igen.
+| # | Trin | Kommando | Konsekvens |
+| --- | --- | --- | --- |
+| 1 | Demo-images | `git tag demo-2026-12-16 && git push origin demo-2026-12-16`, vent på workflowet "Demo images" | Tre images i GHCR med tagget `demo-2026-12-16` og `demo`. `latest` og produktionen røres ikke (deploy reagerer kun på `v*`) |
+| 2 | DNS hos Simply.com | A-poster `demo.booking` og `app.demo.booking` → `65.108.144.218`. Kontrol: `dig +short demo.booking.campuskoreskole.dk app.demo.booking.campuskoreskole.dk` | To nye navne; eksisterende poster uændrede |
+| 3 | Filer på serveren | `ssh $S 'ls /opt/campus-booking/Caddyfile.demo /opt/campus-booking/Caddyfile.with-demo /opt/campus-booking/docker-compose.prod-with-demo.yml'` (skal svare "No such file"), derefter `scp infra/Caddyfile.demo infra/Caddyfile.with-demo infra/docker-compose.prod-with-demo.yml $S:/opt/campus-booking/` og `ssh $S 'install -d -m 700 ~/campus-demo' && scp infra/docker-compose.demo.yml $S:campus-demo/` | Nye filer; intet overskrives, intet genstartes |
+| 4 | Hemmeligheder | `ssh $S 'bash -s -- init demo-2026-12-16' < infra/server/06-demo.sh` | `~/campus-demo/demo.env` og `demo-api.env` (chmod 600) med nye passwords og JWT-hemmelighed. Kun demobrugernes password vises (til README) |
+| 5 | Kontrol | `ssh $S 'bash -s -- preflight' < infra/server/06-demo.sh` | Kun læsning: filer, egne hemmeligheder, AI slået fra, DNS, hukommelse, produktionen svarer |
+| 6 | Demoen startes | `ssh -t $S 'docker login ghcr.io -u Azwar123456789'` (indsæt et GitHub-token med kun `read:packages`), `ssh $S 'bash -s -- up' < infra/server/06-demo.sh`, `ssh $S 'docker logout ghcr.io'` | Ny Postgres med eget volume, roller, migrationer, syntetiske data, API, portal og app-build. Ingen åbne porte endnu, produktionen uberørt |
+| 7 | Caddy (**særskilt godkendelse**) | `ssh $S 'bash -s -- caddy' < infra/server/06-demo.sh` | Tjekker først den samlede konfiguration i en midlertidig container og gemmer en kopi af produktionens Caddy-opsætning. Derefter genskabes **kun** produktionens Caddy-container med demosites: få sekunders afbrydelse af portal og API. Til sidst `verify` |
+| 8 | Afprøvning | `ssh $S 'bash -s -- verify' < infra/server/06-demo.sh` og manuel test af de tre roller og appen | Kun læsning |
+| 9 | README | Adresser og demobrugernes password | – |
+
+**Rollback:** `ssh $S 'bash -s -- down' < infra/server/06-demo.sh` sætter produktionens Caddy tilbage til den normale
+konfiguration og stopper demoen. Demoens data bevares (ingen `down -v`), så `up` kan starte den igen. Hvis produktionen
+fejler i trin 7's `verify`, køres `down` med det samme.
+
+**Isolation:** eget Compose-projekt (`campus-demo`), egen database-container og eget volume, egne databaselogins og egen
+JWT-hemmelighed (`preflight` stopper, hvis de er de samme som produktionens). Demo-containerne er ikke på produktionens
+netværk; kun produktionens Caddy kan nå dem via netværket `campus-demo-edge`. Portal og app kalder API'et på deres egen
+adresse (`/api`), så der er ingen CORS. AI er slået fra; Ollama installeres ikke på serveren.
+
+**Bemærk:** et senere produktionsdeploy (`v*`-tag) genstarter Caddy uden demosites. Kør så trin 7 igen.
 
 ## Android-APK: to muligheder
 
