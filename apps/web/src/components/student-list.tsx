@@ -1,6 +1,10 @@
 'use client';
 
-import type { Page, StudentRow } from '@campus-booking/shared';
+import {
+  type Page,
+  progressText,
+  type StudentRow,
+} from '@campus-booking/shared';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useApi } from '../lib/api';
@@ -72,8 +76,9 @@ export function StudentList({
                 </span>
               </span>
               <span className="text-sm text-muted">
-                Kørsel {s.drivingCompleted}/{s.drivingGoal} · Teori{' '}
-                {s.theoryCompleted}/{s.theoryGoal} · {s.upcoming} kommende
+                Kørsel {progressText(s.drivingCompleted, s.drivingGoal)} · Teori{' '}
+                {progressText(s.theoryCompleted, s.theoryGoal)} · {s.upcoming}{' '}
+                kommende
               </span>
             </Link>
           </li>

@@ -7,10 +7,10 @@ export default function MyTimes() {
   return (
     <>
       <PageHeader
-        title="Mine tider"
-        intro="Dine køretimer. Afbestilling er gratis indtil 24 timer før start."
+        title="Mine bookinger"
+        intro="Dine køretimer og teorihold. Afbestilling er gratis indtil 24 timer før start."
       />
-      <MyBookings type="driving" />
+      <MyBookings />
     </>
   );
 }

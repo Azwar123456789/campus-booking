@@ -18,6 +18,8 @@ import {
   time,
 } from './format.ts';
 import { fallbackErrorMessage } from './api.ts';
+import { groupBookings } from './bookings.ts';
+import { progressText } from './format.ts';
 
 const HOUR = 60 * 60 * 1000;
 
@@ -114,5 +116,60 @@ describe('formatting', () => {
       'Forkert e-mail eller adgangskode.',
     );
     assert.equal(fallbackErrorMessage(500), 'Noget gik galt. Prøv igen.');
+  });
+});
+
+describe('groupBookings', () => {
+  const now = Date.parse('2026-12-16T12:00:00Z');
+  const b = (id: string, status: string, type: string, startsAt: string) => ({
+    id,
+    status: status as 'booked',
+    lesson: { type: type as 'driving', startsAt },
+  });
+  const list = [
+    b('next', 'booked', 'driving', '2026-12-17T08:00:00Z'),
+    b('later', 'booked', 'theory', '2026-12-20T08:00:00Z'),
+    b('done-old', 'completed', 'driving', '2026-12-01T08:00:00Z'),
+    b('done-new', 'no_show', 'theory', '2026-12-10T08:00:00Z'),
+    b('started', 'booked', 'driving', '2026-12-16T11:00:00Z'),
+    b('cancel', 'cancelled', 'driving', '2026-12-18T08:00:00Z'),
+  ];
+
+  it('puts the next appointment first and the most recent earlier one first', () => {
+    const g = groupBookings(list, now);
+    assert.deepEqual(
+      g.upcoming.map((x) => x.id),
+      ['next', 'later'],
+    );
+    assert.deepEqual(
+      g.earlier.map((x) => x.id),
+      ['started', 'done-new', 'done-old'],
+    );
+    assert.deepEqual(
+      g.cancelled.map((x) => x.id),
+      ['cancel'],
+    );
+  });
+
+  it('filters on driving or theory', () => {
+    const g = groupBookings(list, now, 'theory');
+    assert.deepEqual(
+      g.upcoming.map((x) => x.id),
+      ['later'],
+    );
+    assert.deepEqual(
+      g.earlier.map((x) => x.id),
+      ['done-new'],
+    );
+    assert.equal(g.cancelled.length, 0);
+  });
+});
+
+describe('progressText', () => {
+  it('shows extra lessons beyond the goal separately', () => {
+    assert.equal(progressText(6, 19), '6 af 19');
+    assert.equal(progressText(19, 19), '19 af 19');
+    assert.equal(progressText(20, 19), '19 af 19 + 1 ekstra');
+    assert.equal(progressText(3, 0), '3 af 0');
   });
 });

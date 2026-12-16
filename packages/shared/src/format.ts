@@ -50,3 +50,13 @@ export const minutes = (startIso: string, endIso: string): number =>
 /** A driving lesson ("lektion") is 45 minutes; a 90-minute booking is two lessons (ADR-036). */
 export const lessonUnits = (startIso: string, endIso: string): number =>
   Math.floor(minutes(startIso, endIso) / 45);
+
+/**
+ * "6 af 19", or "19 af 19 + 1 ekstra" once the goal is passed: extra lessons beyond the plan are not
+ * an error in the count, so they are shown separately instead of as "20 af 19".
+ */
+export function progressText(done: number, goal: number): string {
+  if (goal > 0 && done > goal)
+    return `${goal} af ${goal} + ${done - goal} ekstra`;
+  return `${done} af ${goal}`;
+}

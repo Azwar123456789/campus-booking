@@ -86,7 +86,7 @@ export default function BookDriving() {
     if (id.startsWith('mine:')) {
       setMessage({
         kind: 'ok',
-        text: 'Det er din egen booking. Du kan afbestille den under Mine tider.',
+        text: 'Det er din egen booking. Du kan afbestille den under Mine bookinger.',
       });
       return;
     }
@@ -141,7 +141,7 @@ export default function BookDriving() {
     <>
       {dialog}
       <PageHeader
-        title="Book kørsel"
+        title="Book køretid"
         intro="Vælg kørelærer og gear, og klik på en ledig tid."
       />
       <Card>

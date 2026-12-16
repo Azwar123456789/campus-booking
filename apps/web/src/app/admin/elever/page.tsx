@@ -1,5 +1,6 @@
 'use client';
 
+import { progressText } from '@campus-booking/shared';
 import Link from 'next/link';
 import { useState } from 'react';
 import { AiSummaries } from '../../../components/ai-summaries';
@@ -115,11 +116,11 @@ export default function Students() {
                             style={{ width: `${pct}%` }}
                           />
                         </div>
-                        {s.drivingCompleted}/{s.drivingGoal}
+                        {progressText(s.drivingCompleted, s.drivingGoal)}
                       </div>
                     </td>
                     <td className="py-2.5 pr-3">
-                      {s.theoryCompleted}/{s.theoryGoal}
+                      {progressText(s.theoryCompleted, s.theoryGoal)}
                     </td>
                     <td className="py-2.5 pr-3">{s.upcoming}</td>
                     <td className="py-2.5 pr-3">{s.noShows}</td>
