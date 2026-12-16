@@ -12,6 +12,12 @@
 # Production's own files (.env, Caddyfile, docker-compose.prod.yml) are never changed by this script, and no
 # volume is ever removed (no `down -v`).
 set -euo pipefail
+
+# Everything is inside main(), and main is only called on the last line. The script is usually piped in with
+# `ssh ... 'bash -s -- <action>' < 06-demo.sh`, so bash reads the script itself from stdin, line by line.
+# Wrapping it in a function makes bash read the whole file before anything runs; only then is stdin switched to
+# /dev/null, so docker commands cannot swallow the rest of the script (and the script no longer stops silently).
+main() {
 exec </dev/null
 ACTION=${1:-preflight}
 DEMO_DIR=$HOME/campus-demo # in deploy's home: no sudo needed, and separate from /opt/campus-booking
@@ -214,3 +220,6 @@ case "$ACTION" in
     exit 1
     ;;
 esac
+}
+
+main "$@"
