@@ -1,6 +1,6 @@
 # MOBILE_DEPLOYMENT – plan for udrulning af mobilappen og et isoleret demomiljø
 
-**Status:** filerne er forberedt og gennemgået (16.12), intet er udrullet endnu. Hvert trin, der ændrer serveren, DNS eller opretter konti,
+**Status 16.12:** trin 1–6 udført. Demoen kører på serveren og er kontrolleret internt; de offentlige adresser (trin 7) afventer. Hvert trin, der ændrer serveren, DNS eller opretter konti,
 kræver udviklerens udtrykkelige godkendelse.
 
 ## Krav
@@ -84,6 +84,18 @@ DNS, GitHub-pakker eller serveren, kræver udviklerens godkendelse. Produktionen
 gang), kører `preflight`, beder om GHCR-tokenet (indtastes direkte i SSH, logges ikke), kører `up` med den interne kontrol
 (`check`: rækker i databasen, login for de tre roller, ledige tider, bookinger, fremskridt, portal og app-build) og logger
 ud af GHCR igen. Output gemmes i `.verify/` (ignoreres af Git). Caddy (trin 7) er ikke med.
+
+**Verificeret 16.12 (trin 6, `.verify/demo-deploy-20261216T185253.log`):** images `demo-2026-12-16` hentet; egen
+database `campus_booking_demo` med roller (`campus_migrator`, `campus_app`, `campus_readonly`), migrationer og seed
+(2 administratorer, 12 kørelærere, 150 elever, 1.834 lektioner, 1.694 bookinger). Intern kontrol OK: API-health, login
+for elev, kørelærer og administrator, ledige køretimer, bookinger og fremskridt for eleven, portal og app-build (også
+direkte links). Serveren havde 2,1 GiB ledig RAM bagefter. Første forsøg stoppede med `ECONNREFUSED`, fordi migrationen
+startede, mens Postgres kørte `initdb`; rettet med `up --wait` og et TCP-healthcheck (commit `a6cc198`).
+
+**Trin 7 fra Mac'en:** `bash scripts/demo-caddy.sh` kører `06-demo.sh caddy` (tjek af konfigurationen, kopi af
+produktionens Caddy-opsætning, kun Caddy genskabes, automatisk tilbagerulning hvis produktionen ikke svarer, derefter
+`verify` med produktion, demo, certifikater, HTTP→HTTPS og ressourcer) og kontrollerer bagefter produktion og demo udefra.
+Fejler produktionen udefra, rulles Caddy tilbage med `caddy-off`; demoen fortsætter uden offentlige adresser.
 
 **Rollback:** `ssh $S 'bash -s -- down' < infra/server/06-demo.sh` sætter produktionens Caddy tilbage til den normale
 konfiguration og stopper demoen. Demoens data bevares (ingen `down -v`), så `up` kan starte den igen. Hvis produktionen
