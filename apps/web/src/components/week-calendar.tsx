@@ -26,7 +26,7 @@ const STYLE: Record<EventKind, string> = {
   theory: 'border-violet-300 bg-violet-50 text-violet-900 hover:bg-violet-100',
 };
 
-export const LEGEND: Record<EventKind, string> = {
+const LEGEND: Record<EventKind, string> = {
   free: 'Ledig',
   booked: 'Booket',
   mine: 'Din booking',

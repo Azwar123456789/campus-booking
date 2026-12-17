@@ -51,7 +51,7 @@ export const STUDENT_BOOKING_HOURS = {
 } as const;
 
 /** "HH:MM" in Danish time, independent of the server's own time zone. */
-export function danishTimeOfDay(date: Date): string {
+function danishTimeOfDay(date: Date): string {
   return new Intl.DateTimeFormat('en-GB', {
     timeZone: STUDENT_BOOKING_HOURS.timeZone,
     hour: '2-digit',
@@ -79,7 +79,6 @@ export const EVALUATION_SCALE = [
   { score: 4, emoji: '🙂', label: 'Godt' },
   { score: 5, emoji: '😃', label: 'Meget selvstændig' },
 ] as const;
-export type EvaluationScore = (typeof EVALUATION_SCALE)[number]['score'];
 
 export const BookingStatus = {
   Booked: 'booked',

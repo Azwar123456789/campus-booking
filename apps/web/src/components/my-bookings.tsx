@@ -24,7 +24,7 @@ const FILTERS: { value: BookingFilter; label: string }[] = [
 ];
 
 /** Driving and theory look different everywhere: icon and colour. */
-export function LessonTypeBadge({ type }: { type: 'driving' | 'theory' }) {
+function LessonTypeBadge({ type }: { type: 'driving' | 'theory' }) {
   return type === 'driving' ? (
     <span className="inline-flex items-center gap-1 rounded-full bg-brand-light px-2.5 py-0.5 text-xs font-semibold text-navy">
       <span aria-hidden="true">🚗</span> Kørsel
