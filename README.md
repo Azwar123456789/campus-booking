@@ -223,6 +223,8 @@ ikke kun i brugerfladen. Databasen har sine egne logins med mindste rettigheder:
 ### Anden dokumentation
 
 [`DEVELOPMENT.md`](docs/DEVELOPMENT.md) (arbejdsgang, regler, kommandoer) · [`DATABASE.md`](docs/DATABASE.md) ·
+[`DATABASE_TABLES.md`](docs/DATABASE_TABLES.md) (hver tabel: formål, nøgler, hvem der bruger den) ·
+[`DATABASER2_SEPARATION.md`](docs/DATABASER2_SEPARATION.md) (aktiv app vs. Databaser 2, forslag) ·
 [`SECURITY.md`](docs/SECURITY.md) · [`PERFORMANCE.md`](docs/PERFORMANCE.md) · [`DEPLOYMENT.md`](docs/DEPLOYMENT.md) ·
 [`PRODUCT_REQUIREMENTS.md`](docs/PRODUCT_REQUIREMENTS.md) (produktvision og P1/P2) · [`PROJECT_STATUS.md`](PROJECT_STATUS.md)
 
