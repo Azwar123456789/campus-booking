@@ -23,7 +23,7 @@ i `PRODUCT_REQUIREMENTS.md`).
 flowchart TB
   subgraph clients[Klienter]
     browser[Browser: elev, kørelærer, admin<br/>Next.js-portalen]
-    app[Mobilapp: kun elev<br/>React Native / Expo]
+    app[Mobilapp: elev og kørelærer<br/>React Native / Expo]
   end
   subgraph server[Hetzner CPX22 · Docker Compose]
     caddy[Caddy<br/>TLS via Let's Encrypt, reverse proxy]
@@ -42,7 +42,9 @@ flowchart TB
   api -- Bolt --> neo
 ```
 
-Mobilappen er ikke deployet endnu; planen står i [`MOBILE_DEPLOYMENT.md`](MOBILE_DEPLOYMENT.md). Begge klienter bruger
+Diagrammet viser produktionen (Databaser 2-versionen). Full-stack-versionen kører i et isoleret demomiljø på samme server:
+egen Compose-projekt med `demo-db`, `demo-api`, `demo-web` og `demo-app` (mobilappens web-build), bag produktionens Caddy
+(ADR-038, [`MOBILE_DEPLOYMENT.md`](MOBILE_DEPLOYMENT.md), [`devenv/03-arkitektur.md`](devenv/03-arkitektur.md)). Begge klienter bruger
 det samme API og de samme typer fra `@campus-booking/shared`; al forretningslogik ligger i API'et.
 
 | Container | Ansvar | Teknologi |
