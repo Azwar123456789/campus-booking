@@ -16,7 +16,8 @@ Alle data i projektet er syntetiske. Der findes ingen rigtige elever i databasen
 | --- | --- |
 | Studerende | **Azwar Zarar**, GitHub [Azwar123456789](https://github.com/Azwar123456789). Individuelt projekt |
 | Full-stack Applikationsudvikling med AI | Aflevering 18.12.2026. Kode på branchen `feat/fullstack-ai` (web, mobil, API) |
-| Endelig eksamensversion | Demo `demo-2026-12-16-v7` (16.12.2026): kontrolleret på serveren (`.verify/demo-deploy-20261216T225300.log`) og manuelt på desktop, iPhone Safari og Expo Go |
+| Deployet version | Demo `demo-2026-12-16-v7` (kode `5776bf7`, 16.12.2026): kontrolleret på serveren (`.verify/demo-deploy-20261216T225300.log`) og manuelt på desktop, iPhone Safari og Expo Go |
+| Seneste kode på GitHub | `feat/fullstack-ai` efter oprydningen 17.12 (fra `0834471`): kun dokumentation, oprydning af skabelonrester og ubrugte eksporter; ingen funktionelle ændringer. Verificeret lokalt (`npm run check`, `next build`, `expo export`) og af GitHub CI. Ikke udrullet, fordi appen er uændret |
 | Databaser 2 (KEA 9941202) | Synopsis 10.12.2026. Den færdige version er `main` med tagget `synopsis-2026-12-10` |
 | Kravmatrix | [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md): hvert krav fra eksamensbeskrivelsen med bevis og status |
 | AI-medvirken | Processen og fordelingen mellem udvikleren og AI: [`docs/AI_COLLABORATION.md`](docs/AI_COLLABORATION.md) |
@@ -70,14 +71,17 @@ tre kommende køretimer; elever booker starttider 08.00–17.00; en køretime er
 | Webportal (Databaser 2-versionen, produktion) | https://booking.campuskoreskole.dk | Live |
 | API (produktion) | https://api.booking.campuskoreskole.dk/api/health | Live |
 | **Full-stack-demo: webportal** (alle roller) | https://demo.booking.campuskoreskole.dk | Live siden 16.12.2026 |
-| **Full-stack-demo: mobilappen i browseren** (elev og kørelærer; virker på iPhone, Android og computer) | https://app.demo.booking.campuskoreskole.dk | Live siden 16.12.2026 |
+| **Full-stack-demo: mobilappen i browseren** (elev og kørelærer; Expo web-build, afprøvet i Safari på iPhone og på computer) | https://app.demo.booking.campuskoreskole.dk | Live siden 16.12.2026 |
 | Full-stack-demo: API | https://app.demo.booking.campuskoreskole.dk/api/health | Live siden 16.12.2026 |
-| Mobilapp til Android (APK) | – | Ikke bygget (valgfrit; web-buildet dækker adgangen) |
+| Mobilapp til Android (APK) | – | Ikke bygget. Profilen findes (`apps/mobile/eas.json`), men der er ikke kørt et EAS-build ([`MOBILE_DEPLOYMENT.md`](docs/MOBILE_DEPLOYMENT.md), "Android-APK") |
 
 Demoen er et isoleret miljø på samme server med egen database, egne logins og egen JWT-hemmelighed og kun syntetiske
-data ([`docs/MOBILE_DEPLOYMENT.md`](docs/MOBILE_DEPLOYMENT.md)). Mobilappen kan også køres med Expo Go (se Lokal installation).
+data ([`docs/MOBILE_DEPLOYMENT.md`](docs/MOBILE_DEPLOYMENT.md)). Mobilappen er deployet som Expo web-build (statiske filer bag Caddy) og kan desuden køres natively i Expo Go på en
+telefon (se Lokal installation); den er afprøvet i Expo Go på iPhone 16.12.
 
-AI-funktionen (elevopsummeringer) er slået fra i produktionen og i demoen (ingen sprogmodel på serveren); den kører lokalt med Ollama (se [For AI](#for-ai)).
+AI-funktionen (elevopsummeringer) er slået fra i produktionen og i demoen (ingen sprogmodel på serveren). Ollama-udbyderen er
+implementeret (`AI_PROVIDER=ollama`, ADR-030) og testet automatisk med en testudbyder (`ai.e2e-spec.ts`), men er **endnu ikke
+verificeret med en rigtig lokal model** (se [For AI](#for-ai)).
 
 ### Demo-brugere
 
@@ -104,7 +108,7 @@ Modulær monolit: ét API og to tynde klienter, der deler typer gennem `@campus-
 
 | Del | Teknologi | Hvorfor (ADR) |
 | --- | --- | --- |
-| API | NestJS 11 (MVC: controller → service → repository), TypeORM, class-validator, Passport-JWT, bcrypt | ADR-003, ADR-005, ADR-014, ADR-017 |
+| API | NestJS 11, modulær lagdelt arkitektur: controller → service → repository (MVC-mønsteret fra undervisningen uden View-lag; JSON-svaret erstatter view'et), TypeORM, class-validator, Passport-JWT, bcrypt | ADR-003, ADR-005, ADR-014, ADR-017 |
 | Database | PostgreSQL 18 med constraints, transaktioner og låse; migrations, ingen `synchronize` | ADR-004, ADR-007, ADR-016, ADR-022 |
 | Webportal | Next.js 16 (App Router), Tailwind CSS | ADR-012, ADR-035 |
 | Mobilapp | React Native med Expo, Expo Router (Stack + Tabs), `expo-secure-store`, `expo-symbols` | ADR-013, ADR-037 |
@@ -116,8 +120,8 @@ Modulær monolit: ét API og to tynde klienter, der deler typer gennem `@campus-
 Kræver Node 24, npm 11 og Docker (OrbStack). Til mobilappen: Expo Go på telefonen eller en browser.
 
 ```bash
-git clone https://github.com/Azwar123456789/campus-booking.git
-cd campus-booking
+git clone --branch feat/fullstack-ai https://github.com/Azwar123456789/campus-booking.git
+cd campus-booking                # Full-stack-versionen; main er den afleverede Databaser 2-version
 cp .env.example .env            # egne lokale passwords; CORS_ORIGINS=http://localhost:8081 til appen i browseren
 npm install
 npm run db:up                   # PostgreSQL 18
@@ -240,6 +244,7 @@ ikke kun i brugerfladen. Databasen har sine egne logins med mindste rettigheder:
 | [`docs/AI_COLLABORATION.md`](docs/AI_COLLABORATION.md) | Processen: lille opgave, branch, AI-forslag, review, tests og CI, PR; log over hvem der gjorde hvad |
 
 **Opsætning:** åbn repoet i Claude Code (eller en anden agent), som læser `CLAUDE.md`/`AGENTS.md` automatisk. Til en
-lokal model, som i undervisningen: Ollama + Continue i VS Code (`ollama pull qwen3:8b`, Continue peger på Ollama). AI-kode
+lokal model, som i undervisningen: Ollama + Continue i VS Code (`ollama pull qwen3:8b`, Continue peger på Ollama). Brugen af
+Ollama og Continue er ikke dokumenteret endnu. AI-kode
 kvalitetssikres på samme måde som al anden kode: typecheck, lint, tests og CI skal være grønne, og udvikleren skal kunne
 forklare ændringen, før den merges.

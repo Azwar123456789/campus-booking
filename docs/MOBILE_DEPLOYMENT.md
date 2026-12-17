@@ -1,6 +1,6 @@
 # MOBILE_DEPLOYMENT – plan for udrulning af mobilappen og et isoleret demomiljø
 
-**Status 16.12:** trin 1–7 udført; demoen er live. APK (trin 7 i den gamle plan) er fravalgt indtil videre. Hvert trin, der ændrer serveren, DNS eller opretter konti,
+**Status 16.12:** trin 1–7 udført; demoen er live. Android-APK'en (trin 7 i den gamle plan) er ikke bygget: profilen i `eas.json` findes, men der er ikke kørt et EAS-build. Hvert trin, der ændrer serveren, DNS eller opretter konti,
 kræver udviklerens udtrykkelige godkendelse.
 
 ## Krav

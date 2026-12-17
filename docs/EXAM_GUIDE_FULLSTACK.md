@@ -156,6 +156,7 @@ Til hver øvelse: lav en branch, lav ændringen, kør `npm run check`, og forkla
 | Spørgsmål | Hvor svaret står |
 | --- | --- |
 | Hvorfor ligger forretningslogikken i API'et og ikke i klienterne? | Afsnit 4–5; ADR-003 |
+| Er jeres API MVC? | Modulær lagdelt arkitektur: controller (HTTP) → service (regler) → repository (data). Det svarer til MVC fra undervisningen, men uden View-lag: et REST API svarer med JSON, og visningen ligger i portalen og appen |
 | Hvordan forhindrer I dobbeltbooking? Hvad hvis to trykker samtidig? | Afsnit 5; `bookings.e2e-spec.ts`; ADR-007, ADR-016 |
 | Hvordan virker JWT, og hvor gemmes tokenet? Hvad er risikoen? | Afsnit 4; ADR-017 |
 | Hvad er forskellen på autentificering og autorisation i jeres kode? | `JwtAuthGuard` vs. `RolesGuard` + ejerskab i services |

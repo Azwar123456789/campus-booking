@@ -7,6 +7,11 @@ NestJS + TypeORM-relationer, React Native-opsætning og navigation, tab-øvelsen
 **P** = projektets egne krav. Status: ☐ mangler · ◐ i gang · ☑ færdig og verificeret. Opdateret 2026-12-17.
 Aflevering: GitHub-link i Wiseflow 18.12.2026; der må pushes frem til eksamen.
 
+**Afsluttende verifikation 17.12.2026 (efter oprydning, commit `0834471`):** på udviklerens Mac er `npm run check`
+(Prettier, ESLint, TypeScript, unit-tests, e2e mod PostgreSQL inkl. sikkerhedstests), `migration:check`, `next build` og
+`expo export --platform web` bestået, og GitHub CI er grøn for `0834471`. Den deployede version er stadig Demo V7
+(`5776bf7`); ændringerne efter V7 er dokumentation og oprydning uden funktionelle ændringer.
+
 ### Projektet (E)
 
 | # | Krav | Bevis i projektet | Status |
@@ -63,7 +68,7 @@ Aflevering: GitHub-link i Wiseflow 18.12.2026; der må pushes frem til eksamen.
 | U3 | MVC-lag fra 1. semester: router, controller, repository | NestJS-decorators (router), controller, service, repository | ☑ |
 | U4 | React Native: View, Text, TextInput, FlatList, SectionList, ScrollView, Pressable, state, props, Flexbox | `apps/mobile/src` | ☑ afprøvet på iPhone 9.12 |
 | U5 | Navigation: Stack, Tabs, nested Stack, route parameters, `useFocusEffect` | `apps/mobile/src/app`, `src/lib/use-api.ts` | ☑ afprøvet på iPhone 9.12 |
-| U6 | Lokal AI: Ollama og Continue | AI-funktionen kan bruge Ollama (ADR-030); admin kan se og bestille opsummeringer i elevlisten (web, 16.12). Testet automatisk med testudbyderen (`ai.e2e-spec.ts`) | ◐ Ollama og Continue ikke afprøvet og dokumenteret endnu |
+| U6 | Lokal AI: Ollama og Continue | AI-funktionen kan bruge Ollama (ADR-030); admin kan se og bestille opsummeringer i elevlisten (web, 16.12). Testet automatisk med testudbyderen (`ai.e2e-spec.ts`) | ◐ Ollama-udbyderen er implementeret, men ikke verificeret med en rigtig lokal model; Continue ikke dokumenteret |
 | U7 | Afprøvning af endpoints med Bruno | `bruno/` (10 requests med assertions) | ◐ samlingen findes; ikke kørt i Bruno endnu |
 | U8 | Deployment i skyen | Hetzner, `DEPLOYMENT.md` | ☑ API og web |
 | U9 | Diagrammer: sekvens og tilstandsmaskine | `ARCHITECTURE.md`: bookingsekvens, bookingtilstande, appens navigation (Mermaid) | ☑ |
@@ -80,7 +85,7 @@ Aflevering: GitHub-link i Wiseflow 18.12.2026; der må pushes frem til eksamen.
 | P6 | Mobil P1: teorihold, vurderinger, design | – | ☐ hvis tid |
 | P7 | Mobil UI-rettelser (etape 3), fundet på iPhone 9.12 | `apps/mobile` | ☑ rettet 9.12 (fælles header og scroll-insets, ikoner) og afprøvet på iPhone. Log ud ligger nu på Profil (ikke afprøvet på iPhone). Tandhjulet er Expo Gos udviklerknap, ikke appens |
 | P8 | Kørelærerværktøjer (16.12): overblik, kalender, opret køretid med elevsøgning, booking direkte til elev (også af en eksisterende ledig tid), redigering og aflysning, fremmøde, noter og smiley-evaluering, Mine elever, Find elev, elevprofil; medarbejderlogin i mobilappen; tydelige succesdialoger | API, `apps/web/src/app/korelaerer`, `apps/mobile/src/app/(tabs)/{overblik,kalender,opret,elever}`, ADR-039 | ◐ implementeret og udrullet i demoen 16.12 (`demo-2026-12-16-v3`); `npm run check` grøn (e2e 103/103), CI og Demo images grønne; manuel test af de nye funktioner udestår |
-| P9 | Ensartet elev- og kørelærer-oplevelse på mobil og web (16.12 aften): Mine bookinger med kørsel og teori i Kommende/Tidligere/Afbestilte og filter Alle/Kørsel/Teori; Book teori som egen side; kørelærerens mobilfaner Overblik, Kalender, Opret, Elever, Profil; ekstra lektioner vist som "19 af 19 + 1 ekstra"; ugentlig gentagelse fjernet | `packages/shared/src/bookings.ts`, `apps/web/src/components/my-bookings.tsx`, `apps/mobile/src/app/(tabs)` | ◐ udrullet i demoen 16.12 som endelig eksamensversion (`demo-2026-12-16-v7`) med alle kontroller OK; lokalt grønt: `npm run check` (inkl. e2e), `next build`, `expo export`; CI #41 grøn; manuelt testet 16.12 af udvikleren på desktop, iPhone Safari og Expo Go (login og bundmenu godkendt) |
+| P9 | Ensartet elev- og kørelærer-oplevelse på mobil og web (16.12 aften): Mine bookinger med kørsel og teori i Kommende/Tidligere/Afbestilte og filter Alle/Kørsel/Teori; Book teori som egen side; kørelærerens mobilfaner Overblik, Kalender, Opret, Elever, Profil; ekstra lektioner vist som "19 af 19 + 1 ekstra"; ugentlig gentagelse fjernet | `packages/shared/src/bookings.ts`, `apps/web/src/components/my-bookings.tsx`, `apps/mobile/src/app/(tabs)` | ☑ udrullet i demoen 16.12 som endelig eksamensversion (`demo-2026-12-16-v7`) med alle kontroller OK; lokalt grønt: `npm run check` (inkl. e2e), `next build`, `expo export`; CI #41 grøn; manuelt testet 16.12 af udvikleren på desktop, iPhone Safari og Expo Go (login og bundmenu godkendt) |
 
 **Fravalgt:** realtime med WebSocket (kræves ikke; mere kompleksitet end værdi), offentlig signup og e-mailbekræftelse
 (køreskolen opretter eleverne), TanStack Query og Redux (intet konkret behov, ADR-037).
