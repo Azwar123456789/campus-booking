@@ -20,6 +20,7 @@ Alle data i projektet er syntetiske. Der findes ingen rigtige elever i databasen
 | Databaser 2 (KEA 9941202) | Synopsis 10.12.2026. Den færdige version er `main` med tagget `synopsis-2026-12-10` |
 | Kravmatrix | [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md): hvert krav fra eksamensbeskrivelsen med bevis og status |
 | AI-medvirken | Processen og fordelingen mellem udvikleren og AI: [`docs/AI_COLLABORATION.md`](docs/AI_COLLABORATION.md) |
+| Eksamensguides | Full-stack: [`docs/EXAM_GUIDE_FULLSTACK.md`](docs/EXAM_GUIDE_FULLSTACK.md) (projektkort, login-, booking-, Docker- og CI-flow). Development Environments: [`docs/EXAM_GUIDE_DEVENV.md`](docs/EXAM_GUIDE_DEVENV.md) og [`docs/devenv/`](docs/devenv/README.md) |
 
 **Hurtigt overblik (Full-stack):**
 
