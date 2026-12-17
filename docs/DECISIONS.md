@@ -48,6 +48,7 @@ Testes med parallelle requests.
 
 ## ADR-008 – Deployment
 **Status:** Accepteret som udgangspunkt 2026-11-25; aktuel pris og serveropsætning gennemgås med udvikleren før bestilling (Dag 2).
+_Ændret: serveren blev en CPX22 i Helsinki (ADR-026), og Nginx + Let's Encrypt blev erstattet af Caddy (ADR-034)._
 **Beslutning:** Hetzner CX23 (2 vCPU, 4 GB, x86, Ubuntu 24.04), Docker Compose, Nginx + Let's Encrypt,
 images bygget i GitHub Actions og lagt i GHCR, deploy via SSH. Kun port 22/80/443 åbne. DB-port ikke eksponeret;
 DataGrip via SSH-tunnel. Basal deploy allerede Dag 2.
@@ -76,7 +77,9 @@ Claude Code committer; Claude-appen skriver kun i repoet, når udvikleren beder 
 **Konsekvens:** Ingen kontekst går tabt mellem værktøjer eller sessioner.
 
 ## ADR-012 – Web: Next.js App Router, Tailwind CSS, TanStack Query
-**Status:** Besluttet 2026-11-25
+**Status:** Besluttet 2026-11-25. _Delvist ændret i praksis (noteret 2026-12-17): TanStack Query blev aldrig indført. Portalen
+bruger `fetch` gennem `apps/web/src/lib/api.ts` og en lille `useApi`-hook, samme valg som mobilappen (ADR-037). Next.js og
+Tailwind gælder uændret._
 **Kontekst:** Eksamen kræver Next.js. Web-appen er et internt værktøj for admin og kørelærere med lister, formularer og ugevisning.
 **Beslutning:** Next.js 16 med App Router og TypeScript. Tailwind CSS til styling. TanStack Query til data på klienten
 (cache, loading/fejl-tilstande, invalidering efter mutationer). Server components bruges til layout og første visning.
@@ -224,7 +227,7 @@ stadig er åben. Først derefter slås root- og password-login fra. Til sidst ve
 **Alternativer:** Offentlige images (enklere, men koden bliver synlig); en permanent PAT på serveren (en hemmelighed med lang levetid).
 
 ## ADR-025 – HTTPS med Let's Encrypt
-**Status:** Besluttet 2026-11-26 (D10)
+**Status:** Besluttet 2026-11-26 (D10). **Erstattet af ADR-034** (2026-12-07): Caddy henter og fornyer certifikaterne selv.
 **Beslutning:** Certbot i en container med webroot-metoden udsteder et certifikat, der dækker `booking.`, `api.booking.`
 og `app.booking.`. Fornyelse kører automatisk to gange i døgnet, og Nginx genindlæses efter en fornyelse.
 **Verifikation (PR b):** `certbot renew --dry-run` skal lykkes, og fornyelsesjobbet skal være aktivt.

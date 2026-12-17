@@ -4,7 +4,7 @@
 
 Kilder: **E** = eksamensbeskrivelsen "Eksamensprojekt – krav og format", **U** = undervisningsmaterialet (NestJS og MVC,
 NestJS + TypeORM-relationer, React Native-opsætning og navigation, tab-øvelsen, MVC-præsentationen, Express/Bruno-øvelser),
-**P** = projektets egne krav. Status: ☐ mangler · ◐ i gang · ☑ færdig og verificeret. Opdateret 2026-12-16.
+**P** = projektets egne krav. Status: ☐ mangler · ◐ i gang · ☑ færdig og verificeret. Opdateret 2026-12-17.
 Aflevering: GitHub-link i Wiseflow 18.12.2026; der må pushes frem til eksamen.
 
 ### Projektet (E)
@@ -28,7 +28,7 @@ Aflevering: GitHub-link i Wiseflow 18.12.2026; der må pushes frem til eksamen.
 | F10 | Censor: fulde navn og GitHub-brugernavn | README | ☑ |
 | F11 | Brugere: formål og brug | README "For brugere" | ☑ |
 | F12 | Brugere: hvor den er deployet, og hvordan man prøver den (også mobil) | README "Her kører den" | ☑ |
-| F13 | Brugere: brugernavne og passwords | README "Demo-brugere": brugernavne; passwordet står ikke i Git og oplyses i afleveringen | ◐ udviklerens valg; skal stå i Wiseflow-afleveringen |
+| F13 | Brugere: brugernavne og passwords | README "Demo-brugere": tre e-mails og det særskilte demo-password (kun demomiljøet; begrundelse i `SECURITY.md`, "Demo-login i README") | ☑ 17.12 |
 | F14 | Udviklere: lokal installation af front- og backend | README "Lokal installation" (API, web, mobil) | ☑ |
 | F15 | Udviklere: arkitektur og teknologivalg | README-tabel, `ARCHITECTURE.md` med diagrammer, `DECISIONS.md` | ☑ |
 | F16 | Udviklere: naming conventions og mappestruktur | README "Mappestruktur" og "Navngivning" | ☑ |
@@ -41,10 +41,18 @@ Aflevering: GitHub-link i Wiseflow 18.12.2026; der må pushes frem til eksamen.
 | # | Krav | Bevis i projektet | Status |
 | --- | --- | --- | --- |
 | F20 | Struktureret AI-proces med kvalitetssikring | `AI_COLLABORATION.md` (udvikleren / AI), `CLAUDE.md`, branches, PR'er, CI | ☑ |
-| F21 | Kunne bruge AI under eksamen til fejlrettelser og nye features | Øvelser i små ændringer gennem alle lag | ☐ |
-| F22 | Navigere i og forklare arkitekturen | `ARCHITECTURE.md`, `EXAM_GUIDE.md` (udvides til Full-stack) | ◐ |
-| F23 | Repo privat; eksaminator og censor får adgang; link i Wiseflow 18.12 | – | ☐ |
-| F24 | 5 min præsentation + 20 min eksamination med praktiske ændringer i kørende kode | – | ☐ |
+| F21 | Kunne bruge AI under eksamen til fejlrettelser og nye features | Øvelser i `docs/EXAM_GUIDE_FULLSTACK.md` (afsnit "Øv disse ændringer") | ☐ øvelserne er beskrevet, ikke gennemført |
+| F22 | Navigere i og forklare arkitekturen | `ARCHITECTURE.md`, `docs/EXAM_GUIDE_FULLSTACK.md` (projektkort, login-, booking-, Docker- og CI-flow) | ◐ guiden er skrevet 17.12; forståelsen øves frem til 5.1 |
+| F23 | Repo privat; eksaminator og censor får adgang; link i Wiseflow 18.12 | – | ☐ udvikleren inviterer og afleverer |
+| F24 | 5 min præsentation + 20 min eksamination med praktiske ændringer i kørende kode | Forslag til præsentation i `docs/EXAM_GUIDE_FULLSTACK.md` | ☐ øves |
+
+**Uafklarede eller afhængige krav (17.12):**
+
+- F23 afhænger af udvikleren: eksaminator og censor skal inviteres til det private repo (deres GitHub-brugernavne kendes
+  ikke i repoet), og linket skal i Wiseflow senest 18.12.
+- F21 og F24 er mundtlige og kan kun forberedes, ikke opfyldes i repoet.
+- U6 og U7: Ollama, Continue og Bruno er installeret eller forberedt, men der er ingen dokumenteret kørsel.
+- Den officielle eksamensbeskrivelse ligger ikke i repoet; matrixen gengiver kravene, som udvikleren har beskrevet dem.
 
 ### Undervisningen (U)
 
@@ -72,7 +80,7 @@ Aflevering: GitHub-link i Wiseflow 18.12.2026; der må pushes frem til eksamen.
 | P6 | Mobil P1: teorihold, vurderinger, design | – | ☐ hvis tid |
 | P7 | Mobil UI-rettelser (etape 3), fundet på iPhone 9.12 | `apps/mobile` | ☑ rettet 9.12 (fælles header og scroll-insets, ikoner) og afprøvet på iPhone. Log ud ligger nu på Profil (ikke afprøvet på iPhone). Tandhjulet er Expo Gos udviklerknap, ikke appens |
 | P8 | Kørelærerværktøjer (16.12): overblik, kalender, opret køretid med elevsøgning, booking direkte til elev (også af en eksisterende ledig tid), redigering og aflysning, fremmøde, noter og smiley-evaluering, Mine elever, Find elev, elevprofil; medarbejderlogin i mobilappen; tydelige succesdialoger | API, `apps/web/src/app/korelaerer`, `apps/mobile/src/app/(tabs)/{overblik,kalender,opret,elever}`, ADR-039 | ◐ implementeret og udrullet i demoen 16.12 (`demo-2026-12-16-v3`); `npm run check` grøn (e2e 103/103), CI og Demo images grønne; manuel test af de nye funktioner udestår |
-| P9 | Ensartet elev- og kørelærer-oplevelse på mobil og web (16.12 aften): Mine bookinger med kørsel og teori i Kommende/Tidligere/Afbestilte og filter Alle/Kørsel/Teori; Book teori som egen side; kørelærerens mobilfaner Overblik, Kalender, Opret, Elever, Profil; ekstra lektioner vist som "19 af 19 + 1 ekstra"; ugentlig gentagelse fjernet | `packages/shared/src/bookings.ts`, `apps/web/src/components/my-bookings.tsx`, `apps/mobile/src/app/(tabs)` | ◐ udrullet i demoen 16.12 som endelig eksamensversion (`demo-2026-12-16-v7`) med alle kontroller OK; lokalt grønt: `npm run check` (inkl. e2e), `next build`, `expo export`; CI #41 grøn; manuelt testet på iPhone; kendt kosmetisk fejl: fanetekstens nederste kant i Safari (`MOBILE_DEPLOYMENT.md`) |
+| P9 | Ensartet elev- og kørelærer-oplevelse på mobil og web (16.12 aften): Mine bookinger med kørsel og teori i Kommende/Tidligere/Afbestilte og filter Alle/Kørsel/Teori; Book teori som egen side; kørelærerens mobilfaner Overblik, Kalender, Opret, Elever, Profil; ekstra lektioner vist som "19 af 19 + 1 ekstra"; ugentlig gentagelse fjernet | `packages/shared/src/bookings.ts`, `apps/web/src/components/my-bookings.tsx`, `apps/mobile/src/app/(tabs)` | ◐ udrullet i demoen 16.12 som endelig eksamensversion (`demo-2026-12-16-v7`) med alle kontroller OK; lokalt grønt: `npm run check` (inkl. e2e), `next build`, `expo export`; CI #41 grøn; manuelt testet 16.12 af udvikleren på desktop, iPhone Safari og Expo Go (login og bundmenu godkendt) |
 
 **Fravalgt:** realtime med WebSocket (kræves ikke; mere kompleksitet end værdi), offentlig signup og e-mailbekræftelse
 (køreskolen opretter eleverne), TanStack Query og Redux (intet konkret behov, ADR-037).
@@ -108,9 +116,9 @@ Pensumhenvisninger står i `CURRICULUM.md`. Verifikation: `bash scripts/verify-d
 | DB21 | Udviklingsmiljø i Docker Compose | D, S | `infra/docker-compose.yml` | ☑ |
 | DB22 | Produktionsmiljø i skyen (web-app + database) | D, S | Hetzner CPX22: portal, API, PostgreSQL 18, MongoDB 7, Neo4j 5 bag Caddy/HTTPS. `verify-production.sh` 8.12 kl. 14.06: 30/30 API-tjek, portal, lukkede porte, `SERVER CHECK COMPLETE`, `PRODUCTION VERIFIED`; migrator 11/11; backup | ☑ |
 | DB23 | Backup og testet gendannelse | U (Security) | `scripts/db-backup.sh` | ☑ |
-| DB24 | Synopsis 3–5 normalsider: kontekst, valg, refleksion | K | Afleveres 10/12 | ☐ |
-| DB25 | Projektet tilgængeligt i Git under eksamen | K | GitHub + tag `synopsis-2026-12-10` | ◐ |
-| DB26 | Mundtlig: 10 min oplæg + 15 min eksamination | K | Øves 11/12 | ☐ |
+| DB24 | Synopsis 3–5 normalsider: kontekst, valg, refleksion | K | Afleveres 10/12 | ☑ afleveret 10.12 |
+| DB25 | Projektet tilgængeligt i Git under eksamen | K | GitHub + tag `synopsis-2026-12-10` | ☑ tag `synopsis-2026-12-10` på `4f43424` |
+| DB26 | Mundtlig: 10 min oplæg + 15 min eksamination | K | Øves 11/12 | ☑ bestået 12.12 (karakter 10) |
 
 ## Afsluttende kontrol (2026-12-08)
 

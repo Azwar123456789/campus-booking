@@ -1,6 +1,7 @@
 # SECURITY – sikkerhedsnoter
 
-Udbygges Dag 3 (auth) og Dag 9 (OWASP-tjek). Beslutninger om tokens, cookies og CSRF står i ADR-017.
+Opdateret 2026-12-17. Beslutninger om tokens, cookies og CSRF står i ADR-017; serverhærdning i ADR-023; databaselogins i
+ADR-028. Afsnittene nedenfor er dateret, så det fremgår, hvornår hvert tjek er lavet.
 
 ## Afhængigheder (`npm audit`, 2026-11-25)
 
@@ -50,7 +51,7 @@ kan en angriber ikke slette data, ændre skemaet eller nå operativsystemet.
 | Critical: kommando-/argumentinjektion **på Windows** ([GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m) m.fl.) | `cross-spawn` 7.0.6 via eslint, jest, expo og i produktion via `typeorm` → `glob` → `foreground-child` | Kræver Windows og angriberstyrede argumenter. Serveren kører Linux, og argumenterne er vores egne | Rettet med `npm audit fix` (ingen `--force`, kun versioner inden for de tilladte intervaller) |
 | Moderate: `glob` ≤ 14.0.5, `minimatch` 7–11 (DoS ved mønstre, ignore-bypass) | `typeorm` 0.3.31 (produktion), `@expo/fingerprint` (mobilens build-værktøj) | Kræver, at en angriber styrer glob-mønstrene. TypeORM bruger kun vores eget mønster til migrations | Accepteret. Rettelsen kræver TypeORM 1.x (breaking); `npm audit fix --force` bruges ikke. Revurderes ved næste TypeORM-opgradering |
 
-CI og `verify-db-exam.sh` fejler på high/critical i produktionsafhængigheder (`npm audit --omit=dev --audit-level=high`).
+`verify-db-exam.sh` (trinnet `audit`) fejler på high/critical i produktionsafhængigheder (`npm audit --omit=dev --audit-level=high`). GitHub CI kører **ikke** `npm audit` (rettet 17.12; tidligere stod der fejlagtigt, at CI gjorde det).
 
 
 ## Demo-adgangskode (2026-12-08)
@@ -91,3 +92,35 @@ beslutning, ingen er implementeret):
 3. **Deaktivere demoskrivning** efter eksamen eller lukke serveren, når de 14 dage er gået (ADR-026).
 
 Anbefaling til eksamen: skift passwordet, og vælg evt. 1. Efter eksamen: 2 som del af P1, før rigtige elever kommer på.
+
+
+## Sikkerhedskontroller, der faktisk køres (kontrolleret 2026-12-17)
+
+| Kontrol | Hvor den kører | Hvad den beviser |
+| --- | --- | --- |
+| `auth.e2e-spec.ts` | `npm run check` og GitHub CI (hver PR) | 401 uden token og med manipuleret token, 400 ved ugyldigt input, ingen password-hash i svar (forkert login-portal afvises: `evaluations.e2e-spec.ts`, "booking portal") |
+| `privileges.e2e-spec.ts` | `npm run check` og CI efter `npm run db:roles` | App-loginet kan ikke køre `DELETE` eller DDL; readonly kan kun læse |
+| `staff-tools.e2e-spec.ts`, `bookings.e2e-spec.ts`, `evaluations.e2e-spec.ts` | `npm run check` og CI | Rollekontrol og ejerskab: elever ser ikke andres data, kørelærere kun egne lektioner (403/404) |
+| `database-constraints.e2e-spec.ts` | `npm run check` og CI | Constraints afviser ugyldige data, også uden om API'et |
+| `migration:check` | CI | Skemaet svarer til migrationerne (ingen skjulte skemaændringer) |
+| `npm audit --omit=dev --audit-level=high` | Kun `verify-db-exam.sh` (lokalt) | Ingen high/critical i produktionsafhængigheder |
+| `verify-production.sh` | Manuelt fra Mac'en | HTTPS, certifikat, lukkede porte 3000/5432/27017/7474/7687, gammelt password afvist |
+| `06-demo.sh preflight`, `check` og `verify` | Ved hver demo-udrulning (`demo-deploy.sh`) | Demoen bruger ikke produktionens `JWT_SECRET` eller databasepassword, `AI_PROVIDER=disabled`; demoens login og endpoints; produktionen svarer; TLS og HTTP→HTTPS |
+
+Ikke automatiseret: secrets-scanning (gjort manuelt 8.12, se ovenfor), rate limiting (findes ikke) og audit-log (findes ikke).
+
+## Demo-login i README (F13)
+
+Eksamensbeskrivelsen for Full-stack kræver brugernavne og passwords i README. Derfor står demoens password i README
+(besluttet af udvikleren 17.12.2026). Det er sikkert nok, fordi:
+
+- Passwordet blev genereret af `infra/server/06-demo.sh init` kun til demomiljøet og har aldrig været brugt andre steder.
+- Demoen har egen database, egne databaselogins og egen `JWT_SECRET` (ADR-038). `06-demo.sh preflight` stopper udrulningen, hvis demoens `JWT_SECRET` eller databasepassword er det samme som produktionens. Et demo-token virker derfor ikke i produktionen.
+- Produktionens demobrugere har et andet password (roteret 8.12), som ikke står i repoet.
+- Demoen indeholder kun syntetiske data, app-loginet har ingen `DELETE`-ret, og AI er slået fra.
+- Repoet er privat; kun eksaminator og censor får adgang.
+
+Risiko: passwordet ligger i Git-historikken for altid. Efter eksamen (5.1.2027) roteres det med
+`rotate-demo-password.ts`, eller demoen lukkes (`06-demo.sh down`). Begge dele kræver udviklerens godkendelse.
+
+Princippet er derfor: **ingen produktionshemmeligheder i Git**. Demo-passwordet er en bevidst, dokumenteret undtagelse.

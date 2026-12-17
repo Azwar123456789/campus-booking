@@ -1,8 +1,48 @@
 # PROJECT_STATUS
 
-_Sidst opdateret: 2026-12-08 aften. Den tekniske del af Databaser 2 er afsluttet og verificeret i produktion._
+_Sidst opdateret: 2026-12-17. Full-stack AI: endelig eksamensversion er Demo V7. Databaser 2 er afsluttet (karakter 10)._
 
 ## Overblik
+
+| | |
+| --- | --- |
+| Full-stack Applikationsudvikling med AI | Aflevering 18.12.2026 (GitHub-link i Wiseflow), mundtlig eksamen 5.1.2027. Branch `feat/fullstack-ai`. Kravmatrix: `docs/REQUIREMENTS.md` |
+| Development Environments | Rapport (10–15 normalsider) afleveres 5.1.2027. Materiale: `docs/devenv/` |
+| Databaser 2 (KEA 9941202) | Afsluttet med karakteren 10. Afleveret version: `main` og tagget `synopsis-2026-12-10` (`4f43424`). Ændres ikke |
+| Produktion (Databaser 2-versionen) | https://booking.campuskoreskole.dk og https://api.booking.campuskoreskole.dk på Hetzner CPX22, Helsinki. Uændret siden 8.12 |
+| Full-stack-demo | https://demo.booking.campuskoreskole.dk (portal) og https://app.demo.booking.campuskoreskole.dk (mobilappens web-build og API). Isoleret: egen database, egne logins, egen JWT-hemmelighed (ADR-038) |
+| Endelig demoversion | `demo-2026-12-16-v7` (kode `5776bf7`), udrullet 16.12 kl. 22.53 |
+| Feature freeze | Fra 16.12 kl. 21.38: ingen nye funktioner, kun rettelser, oprydning og dokumentation |
+
+## Verifikation af Full-stack (16.–17.12)
+
+| Hvornår | Hvad | Resultat |
+| --- | --- | --- |
+| 16.12 | `npm run check` på udviklerens Mac (format, lint, typecheck, unit, e2e) | Grøn; e2e 103/103 før gentagelsestestene blev fjernet |
+| 16.12 | Lokalt `next build` og `expo export` (web) | Grønne |
+| 16.12 | GitHub CI #41 og kørslen for V6/V7 | Grønne (CI #40 fejlede på Docker Hubs login til `postgres:18`, ikke på koden; løst med AWS-spejlet, `4e203c9`) |
+| 16.12 | Demo images for V6/V7 | Grønne (V4 blev aldrig bygget: Docker Hub 429; løst i `80f0450`) |
+| 16.12 22.53 | `demo-deploy.sh` V7: `preflight`, `check`, `verify` (`.verify/demo-deploy-20261216T225300.log`) | Alle tjek OK: 150 elever, 12 kørelærere, 2 admins, 1.835 lektioner, 1.696 bookinger; login for de tre roller; produktionen svarer; TLS gyldigt til marts 2027 |
+| 16.12 aften | Manuel test af udvikleren | Desktop, iPhone Safari og Expo Go: login og bundmenu godkendt |
+| 17.12 | Kontrol af demo-links (HTTP) | `app.demo…/api/health` svarer `{"status":"ok","database":"up"}`; portal og app svarer |
+
+## Rollback af demoen
+
+`DEMO_TAG=demo-2026-12-16-v5 bash scripts/demo-deploy.sh` (V5 er sidste version før fanerettelsen). Data, konti og
+passwords bevares; Caddy genstartes ikke.
+
+## Åbne punkter
+
+1. Wiseflow 18.12: link til branchen, invitation af eksaminator og censor til det private repo.
+2. Kør Bruno-samlingen og AI-opsummeringen med Ollama én gang lokalt, og notér resultatet (`REQUIREMENTS.md` U6, U7).
+3. Development Environments-rapporten (`docs/devenv/`).
+4. Efter eksamen: rotér demo-passwordet eller luk demoen (kræver godkendelse).
+
+---
+
+# Databaser 2 (afsluttet, historik fra 8.12)
+
+## Overblik (8.12)
 
 | | |
 | --- | --- |

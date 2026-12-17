@@ -40,7 +40,9 @@ Beslutninger og deres begrundelser står i [`DECISIONS.md`](DECISIONS.md); produ
 - **Produktionen** (Hetzner: deploy, `.env`, cron, databaser) ændres kun med udviklerens udtrykkelige godkendelse.
 - **Spørg først** ved arkitekturændringer, sikkerhedsbeslutninger, betalte tjenester, destruktive handlinger (sletning,
   force-push, `DROP`, nulstilling af en database) og alt på produktionsserveren.
-- **Ingen secrets i Git.** Kun `.env.example` med pladsholdere. Passwords skrives aldrig i dokumentation, logs eller chat.
+- **Ingen produktionshemmeligheder i Git.** Kun `.env.example` med pladsholdere. Produktionens passwords, nøgler og tokens
+  skrives aldrig i dokumentation, logs eller chat. Eneste undtagelse er demomiljøets særskilte demo-password i README,
+  som Full-stack-eksamen kræver (F13, begrundet i `SECURITY.md`).
 - **Ingen rigtige persondata.** Kun fiktive demodata fra seed-scriptet (`…@example.com`).
 - **Skemaændringer** altid som en ny migration, aldrig `synchronize`. `migration:check` skal være grøn.
 - **Constraints, transaktioner og sikkerhedsregler** må ikke svækkes for at få en test grøn; find årsagen.

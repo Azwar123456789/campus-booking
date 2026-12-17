@@ -20,6 +20,16 @@ at den ikke ødelægger projektet. Denne fil beskriver processen og logger, hvor
 7. **Merge** først når CI er grøn og udvikleren kan forklare ændringen.
 8. **Log** nedenfor.
 
+## Den faktisk brugte proces i Full-stack-fasen (9.–17.12)
+
+Processen ovenfor (issue → branch → prompt) blev brugt i starten (issues og milestones 25.11, PR #12–#24). I
+Full-stack-fasen kom opgaverne i stedet som skriftlige prompts fra udvikleren i Claude-chatten, ofte med eksplicitte krav
+og begrænsninger (fx 16.12 kl. 21.00 og feature freeze kl. 21.38). Arbejdet skete direkte på `feat/fullstack-ai` (PR #22
+mod `main`, ikke merget). Ingen commit i fasen henviser til et GitHub-issue; om der findes issues for perioden,
+kontrolleres med `gh issue list --state all`. Kvalitetssikringen var den samme: lokale kørsler af `npm run check`,
+`next build` og `expo export` på udviklerens Mac, GitHub CI, og manuel test på desktop, iPhone og Expo Go før hver
+udrulning. Det er beskrevet her, så processen ikke fremstår mere formel, end den var.
+
 ## Fordeling af arbejdet (fra 2026-12-09)
 
 Hver større opgave logges med, hvad **udvikleren selv** har gjort (beslutninger, afprøvning, review, verifikation,
@@ -38,6 +48,10 @@ en `Co-Authored-By`-linje; denne log er dokumentationen af AI-assistancen. Ældr
 | 2026-12-16 | Udrulning af demomiljøet (trin 1–6) | Godkendte DNS, images og serverændringer, oprettede DNS-poster og GitHub-token, kørte scripts på Mac'en og indtastede selv tokenet; godkendte Caddy-trinnet særskilt | Fandt og rettede tre fejl: workflowet kunne ikke startes fra branchen (nu på `demo-*`-tags), scriptet stoppede lydløst gennem `ssh … bash -s` (`exec </dev/null`), og migrationen startede før Postgres var klar (`up --wait`, TCP-healthcheck). Lavede `init`, `preflight`, `check`, `verify`, `caddy-off` og Mac-scripts med automatisk tilbagerulning. Testet med simulerede servere og en lokal PostgreSQL; den rigtige kørsel gav `Internal check OK` |
 | 2026-12-16 | Kørelærerværktøjer, medarbejderlogin i appen, succesdialoger | Testede demoen manuelt og beskrev de ønskede funktioner (booking for elev, gentagelse, redigering, elevsøgning og -profil, medarbejderlogin, pop-ups); skal køre `npm run check` og teste manuelt | Genbrugte bookingmotoren (én transaktion for tid + booking), nye endpoints, e2e-tests for regler og adgang, kørelærerportalens sider, mobilappens medarbejderfaner, succesdialog på web og mobil, ADR-039. Kørt her: typecheck (api inkl. tests, web, mobil), Prettier, web unit-tests, `expo export`. Ikke kørt her: Jest/e2e og ESLint |
 | 2026-12-16 | Ensartet mobil og web, kørelærerens mobilfaner, oprydning | Beskrev ønskerne efter test af demoen (samlet bookingliste, fem faner, fjernelse af gentagelse, pop-ups) og rammerne (kun branchen, ingen nye migrationer); skal køre det samlede tjek og teste manuelt | Fjernede ugentlig gentagelse i API, DTO, UI, tests og docs; `groupBookings` og `progressText` i `shared` med unit tests; ny fælles bookingliste på web; mobilens Mine bookinger, Book teori, Kalender med lektionshandlinger (book til elev, redigér, aflys, fremmøde, smileys og note) og Opret. Kørt her: typecheck (api, web, mobil), Prettier, ESLint for mobil, shared-tests 14/14, `expo export`. Ikke kørt her: Jest/e2e, web-ESLint og `next build` |
+| 2026-12-16 aften | CI og demo-images fejlede på Docker Hub | Hentede selv fejlloggene med `gh` og gemte dem i `.verify/`, så AI'en kunne læse dem; krævede rodårsag før ændringer | Læste loggene: CI #40 fejlede, før koden kørte (Docker Hub afviste `postgres:18`), og Demo images fik 429 Too Many Requests. Første forslag (køre igen) virkede ikke; derefter AWS-spejlet af de officielle images i CI og Dockerfiles og Dockers indbyggede builder (`4e203c9`, `80f0450`). Kørte kun Prettier her; CI beviste rettelsen |
+| 2026-12-16 aften | SSH-afbrydelse under udrulning af V6 | Bemærkede at scriptet prøvede `init` på et eksisterende miljø og bad om forklaring | Fandt fejlen: `ssh … test -e` gav samme svar ved SSH-fejl som ved manglende fil, så scriptet gik til `init`; `init`'s egen sikring stoppede den. Rettet, så SSH-fejl (kode 255) stopper udrulningen (`e54344f`), testet med en simuleret SSH-fejl |
+| 2026-12-16 aften | Bundmenuen i Safari (V6 → V5 → V7) | Testede på iPhone og afviste V6, som var værre; godkendte rollback og V7; besluttede at stoppe dér | AI'ens første rettelse (`4a1f244`, linjehøjde) kunne ikke afprøves på en iPhone og gjorde det værre. Analysen af skærmbilledet pegede på Safaris værktøjslinje; V7 (`5776bf7`) gav bundmenuen luft på web. Lært: en visuel rettelse er ikke verificeret, før den er set på den rigtige enhed |
+| 2026-12-17 | Eksamensaudit, oprydning og dokumentation | Gennemgik auditten (også med ChatGPT), godkendte omfanget af oprydningen, besluttede at demo-passwordet skal stå i README (F13) | Audit af alle filer mod de tre fag, krydstjek af 37 routes mod controllerne, oprydning af skabelonrester, opdatering af status- og sikkerhedsdokumenter, materiale til Development Environments-rapporten |
 
 ## Log (til og med 2026-12-08)
 

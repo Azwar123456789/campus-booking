@@ -80,14 +80,19 @@ AI-funktionen (elevopsummeringer) er slået fra i produktionen og i demoen (inge
 
 ### Demo-brugere
 
-Gælder kun Full-stack-demoen. Alle tre konti har samme password, som ikke står i repoet: det oplyses i afleveringen
-i Wiseflow (eller af den studerende). Kontiene giver kun adgang til syntetiske data i demomiljøet.
+Gælder **kun** Full-stack-demoen (`demo.booking.campuskoreskole.dk` og `app.demo.booking.campuskoreskole.dk`). De tre
+konti har samme password: **`Demo-c762b70b`**. Det er et særskilt demo-password, genereret til demomiljøet, som har egen
+database, egne databaselogins og egen JWT-hemmelighed (ADR-038). Det virker ikke i produktionen, og ingen
+produktionshemmeligheder står i repoet. Kontiene giver kun adgang til syntetiske data. Passwordet roteres eller demoen
+lukkes efter eksamen ([`docs/SECURITY.md`](docs/SECURITY.md#demo-login-i-readme-f13)).
 
 | Rolle | E-mail | Login |
 | --- | --- | --- |
-| Elev | `emma.hansen@example.com` | Mobilappen, eller portalens elevlogin |
+| Elev | `emma.hansen@example.com` | Mobilappen (Elev), eller portalens elevlogin |
 | Kørelærer | `anna.kjaer@example.com` | Portalens personalelogin, eller mobilappen (Medarbejder) |
 | Administrator | `admin@example.com` | Portalens personalelogin |
+
+Alle 150 syntetiske elever og 12 kørelærere i demoen har samme password; de tre ovenfor er dem, demoen er gennemgået med.
 
 ## For udviklere
 
@@ -173,6 +178,7 @@ scripts/             Verifikation, backup, performance
 
 ### Endpoints
 
+Kontrolleret mod alle 10 controllers 17.12.2026 (37 routes; roller fra `@Roles()` og ejerskabstjek i services).
 Alle routes ligger under `/api`, svarer med JSON og kræver `Authorization: Bearer <token>`, undtagen login og health.
 Lister er altid paginerede (`page`, `limit` ≤ 100, `hasMore`). Fejl har en maskinlæsbar `error`-kode (fx `LESSON_FULL`):
 404 ikke fundet, 403 ikke tilladt, 400 ugyldigt input, 409 brud på en bookingregel.
