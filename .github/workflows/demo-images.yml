@@ -1,0 +1,68 @@
+# Builds the images for the isolated demo environment (docs/MOBILE_DEPLOYMENT.md), only when a tag named
+# demo-* is pushed by hand, e.g. `git tag demo-2026-12-16 && git push origin demo-2026-12-16`.
+# (workflow_dispatch alone is not enough: GitHub only offers it for workflows on the default branch, and this
+# one lives on feat/fullstack-ai.) Images get the git tag as their tag, plus `demo`. Never :latest, and no
+# deploy job: production is not touched. deploy.yml reacts to v* tags only, CI to main and pull requests.
+# Starting the demo on the server is a separate, manual step (infra/server/06-demo.sh).
+name: Demo images
+
+on:
+  push:
+    tags: ['demo-*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/campus-booking-api
+  WEB_IMAGE: ghcr.io/${{ github.repository_owner }}/campus-booking-web
+  APP_IMAGE: ghcr.io/${{ github.repository_owner }}/campus-booking-app
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - id: meta
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then tag="$GITHUB_REF_NAME"; else tag="demo-${GITHUB_SHA::12}"; fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "IMAGE=${IMAGE,,}" >> "$GITHUB_ENV"
+          echo "WEB_IMAGE=${WEB_IMAGE,,}" >> "$GITHUB_ENV"
+          echo "APP_IMAGE=${APP_IMAGE,,}" >> "$GITHUB_ENV"
+      # Dockers indbyggede builder (ingen buildx-container fra Docker Hub, som gav 429 Too Many Requests 16.12).
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ steps.meta.outputs.tag }}
+            ${{ env.IMAGE }}:demo
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/web/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ${{ env.WEB_IMAGE }}:${{ steps.meta.outputs.tag }}
+            ${{ env.WEB_IMAGE }}:demo
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/mobile/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ${{ env.APP_IMAGE }}:${{ steps.meta.outputs.tag }}
+            ${{ env.APP_IMAGE }}:demo
+      - run: echo "DEMO_TAG=${{ steps.meta.outputs.tag }}" >> "$GITHUB_STEP_SUMMARY"

@@ -25,6 +25,7 @@ export const BookingErrorCode = {
   LessonNotCompletable: 'LESSON_NOT_COMPLETABLE',
   LessonNotCancellable: 'LESSON_NOT_CANCELLABLE',
   NoteNotAllowed: 'NOTE_NOT_ALLOWED',
+  LessonHasBookings: 'LESSON_HAS_BOOKINGS',
   // Progress and AI (ADR-030)
   AiDisabled: 'AI_DISABLED',
   AiUnavailable: 'AI_UNAVAILABLE',

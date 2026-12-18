@@ -7,6 +7,8 @@ import { dateTime, gearLabel, useNow } from '../lib/format';
 import type { CalendarLesson } from '../lib/types';
 import { addDays, lessonUnits, minutes, startOfWeek } from '../lib/week';
 import { Modal, useConfirm } from './confirm';
+import { EditLesson } from './edit-lesson';
+import { useSuccess } from './success';
 import { LessonActions } from './lesson-actions';
 import { Button, Notice } from './ui';
 import {
@@ -82,6 +84,7 @@ export function StaffCalendar({
   const [openId, setOpenId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [dialog, confirm] = useConfirm();
+  const success = useSuccess();
   const open = lessons.data?.find((l) => l.id === openId) ?? null;
 
   async function cancel(l: CalendarLesson) {
@@ -103,8 +106,18 @@ export function StaffCalendar({
     });
     if (!ok) return;
     try {
-      await api(`/lessons/${l.id}/cancellation`, { method: 'POST' });
+      const result = await api<{ cancelledBookings: number }>(
+        `/lessons/${l.id}/cancellation`,
+        { method: 'POST' },
+      );
       setOpenId(null);
+      success({
+        title: 'Lektionen er aflyst',
+        text:
+          result.cancelledBookings > 0
+            ? `${result.cancelledBookings} booking(er) er aflyst sammen med lektionen.`
+            : 'Tiden kan ikke længere bookes.',
+      });
     } catch (e) {
       setError(errorText(e));
     }
@@ -206,6 +219,18 @@ export function StaffCalendar({
                 </h3>
                 <LessonActions lesson={open} onDone={lessons.reload} />
               </div>
+            )}
+          {open.status === 'scheduled' &&
+            new Date(open.startsAt).getTime() > now &&
+            open.participants.length === 0 && (
+              <details className="mt-5 rounded-lg border border-line p-3">
+                <summary className="cursor-pointer text-sm font-semibold text-navy">
+                  Redigér tiden
+                </summary>
+                <div className="mt-3">
+                  <EditLesson lesson={open} onSaved={lessons.reload} />
+                </div>
+              </details>
             )}
           {open.status === 'scheduled' &&
             new Date(open.startsAt).getTime() > now && (

@@ -9,6 +9,7 @@ import {
 } from '@campus-booking/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
+import type { AuthUser } from '../auth/auth-user';
 import { isPostgresError, PgError } from '../common/postgres-errors';
 import { Lesson } from '../lessons/entities/lesson.entity';
 import { User } from '../users/entities/user.entity';
@@ -46,105 +47,136 @@ export class BookingsService {
     lessonId: string,
     now: Date = new Date(),
     gear?: Transmission,
+    bookedBy?: AuthUser,
   ): Promise<Booking> {
-    return this.dataSource.transaction(async (manager) => {
-      // Lock 1: the student (SELECT ... FOR UPDATE).
-      const student = await manager.findOne(User, {
-        where: { id: studentId },
-        lock: { mode: 'pessimistic_write' },
-      });
-      if (!student || !student.isActive) {
-        throw new BookingError(
-          BookingErrorCode.StudentNotFound,
-          'Student not found',
-        );
-      }
-      if (student.role !== Role.Student) {
-        throw new BookingError(
-          BookingErrorCode.NotAStudent,
-          'Only students can book lessons',
-        );
-      }
+    return this.dataSource.transaction((manager) =>
+      this.bookInTransaction(manager, studentId, lessonId, now, gear, bookedBy),
+    );
+  }
 
-      // Lock 2: the lesson (SELECT ... FOR UPDATE).
-      const lesson = await manager.findOne(Lesson, {
-        where: { id: lessonId },
-        lock: { mode: 'pessimistic_write' },
-      });
-      if (!lesson) {
-        throw new BookingError(
-          BookingErrorCode.LessonNotFound,
-          'Lesson not found',
-        );
-      }
-      if (lesson.status !== LessonStatus.Scheduled) {
-        throw new BookingError(
-          BookingErrorCode.LessonNotBookable,
-          'Only scheduled lessons can be booked',
-        );
-      }
-      if (lesson.startsAt.getTime() <= now.getTime()) {
-        throw new BookingError(
-          BookingErrorCode.LessonInPast,
-          'The lesson has already started',
-        );
-      }
-      assertStudentBookingHours(lesson.type, lesson.startsAt);
-      const transmission = chooseGear(lesson.transmission, gear);
+  /**
+   * The booking itself, inside a transaction the caller owns. LessonsService uses it to create a
+   * lesson and book it for a student in ONE transaction: if the booking fails, the lesson is not created.
+   *
+   * `bookedBy` is set when an instructor or admin books for a student. Then the student's
+   * self-service limits (start 08:00–17:00, at most N upcoming driving lessons) do not apply, but every
+   * rule that protects the data does: only the lesson's own instructor (or an admin), capacity, no double
+   * booking and no overlapping lessons for the student.
+   */
+  async bookInTransaction(
+    manager: EntityManager,
+    studentId: string,
+    lessonId: string,
+    now: Date,
+    gear?: Transmission,
+    bookedBy?: AuthUser,
+  ): Promise<Booking> {
+    // Lock 1: the student (SELECT ... FOR UPDATE).
+    const student = await manager.findOne(User, {
+      where: { id: studentId },
+      lock: { mode: 'pessimistic_write' },
+    });
+    if (!student || !student.isActive) {
+      throw new BookingError(
+        BookingErrorCode.StudentNotFound,
+        'Student not found',
+      );
+    }
+    if (student.role !== Role.Student) {
+      throw new BookingError(
+        BookingErrorCode.NotAStudent,
+        'Only students can book lessons',
+      );
+    }
 
-      const alreadyBooked = await manager.exists(Booking, {
-        where: { lessonId, studentId, status: BookingStatus.Booked },
-      });
-      if (alreadyBooked) {
+    // Lock 2: the lesson (SELECT ... FOR UPDATE).
+    const lesson = await manager.findOne(Lesson, {
+      where: { id: lessonId },
+      lock: { mode: 'pessimistic_write' },
+    });
+    if (!lesson) {
+      throw new BookingError(
+        BookingErrorCode.LessonNotFound,
+        'Lesson not found',
+      );
+    }
+    if (lesson.status !== LessonStatus.Scheduled) {
+      throw new BookingError(
+        BookingErrorCode.LessonNotBookable,
+        'Only scheduled lessons can be booked',
+      );
+    }
+    if (lesson.startsAt.getTime() <= now.getTime()) {
+      throw new BookingError(
+        BookingErrorCode.LessonInPast,
+        'The lesson has already started',
+      );
+    }
+    if (
+      bookedBy &&
+      bookedBy.role !== Role.Admin &&
+      lesson.instructorId !== bookedBy.id
+    ) {
+      throw new BookingError(
+        BookingErrorCode.NotYourLesson,
+        'Only the lesson’s instructor or an admin can book it for a student',
+      );
+    }
+    if (!bookedBy) assertStudentBookingHours(lesson.type, lesson.startsAt);
+    const transmission = chooseGear(lesson.transmission, gear);
+
+    const alreadyBooked = await manager.exists(Booking, {
+      where: { lessonId, studentId, status: BookingStatus.Booked },
+    });
+    if (alreadyBooked) {
+      throw new BookingError(
+        BookingErrorCode.AlreadyBooked,
+        'You have already booked this lesson',
+      );
+    }
+
+    const taken = await manager.count(Booking, {
+      where: { lessonId, status: BookingStatus.Booked },
+    });
+    if (taken >= lesson.capacity) {
+      throw new BookingError(BookingErrorCode.LessonFull, 'Lesson is full');
+    }
+
+    if (await this.hasOverlappingBooking(manager, studentId, lesson)) {
+      throw new BookingError(
+        BookingErrorCode.StudentOverlap,
+        'You already have a lesson at that time',
+      );
+    }
+
+    if (lesson.type === LessonType.Driving && !bookedBy) {
+      const activeDriving = await this.countActiveDriving(
+        manager,
+        studentId,
+        now,
+      );
+      if (activeDriving >= this.rules.maxActiveDriving) {
+        throw new BookingError(
+          BookingErrorCode.MaxActiveDriving,
+          `You can have at most ${this.rules.maxActiveDriving} upcoming driving lessons`,
+        );
+      }
+    }
+
+    try {
+      return await manager.save(
+        manager.create(Booking, { lessonId, studentId, transmission }),
+      );
+    } catch (error) {
+      // Should be unreachable because of the locks; the index is the safety net.
+      if (isPostgresError(error, PgError.UniqueViolation)) {
         throw new BookingError(
           BookingErrorCode.AlreadyBooked,
           'You have already booked this lesson',
         );
       }
-
-      const taken = await manager.count(Booking, {
-        where: { lessonId, status: BookingStatus.Booked },
-      });
-      if (taken >= lesson.capacity) {
-        throw new BookingError(BookingErrorCode.LessonFull, 'Lesson is full');
-      }
-
-      if (await this.hasOverlappingBooking(manager, studentId, lesson)) {
-        throw new BookingError(
-          BookingErrorCode.StudentOverlap,
-          'You already have a lesson at that time',
-        );
-      }
-
-      if (lesson.type === LessonType.Driving) {
-        const activeDriving = await this.countActiveDriving(
-          manager,
-          studentId,
-          now,
-        );
-        if (activeDriving >= this.rules.maxActiveDriving) {
-          throw new BookingError(
-            BookingErrorCode.MaxActiveDriving,
-            `You can have at most ${this.rules.maxActiveDriving} upcoming driving lessons`,
-          );
-        }
-      }
-
-      try {
-        return await manager.save(
-          manager.create(Booking, { lessonId, studentId, transmission }),
-        );
-      } catch (error) {
-        // Should be unreachable because of the locks; the index is the safety net.
-        if (isPostgresError(error, PgError.UniqueViolation)) {
-          throw new BookingError(
-            BookingErrorCode.AlreadyBooked,
-            'You have already booked this lesson',
-          );
-        }
-        throw error;
-      }
-    });
+      throw error;
+    }
   }
 
   /** The student's own bookings, soonest lesson first. */

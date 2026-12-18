@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { api, errorText, useApi } from '../lib/api';
 import { useNow } from '../lib/format';
 import type { Area, LessonView, Participant } from '../lib/types';
+import { useSuccess } from './success';
 import { Button, Notice, SmileyPicker, input } from './ui';
 
 /** Completion (attendance) and smiley evaluation of one lesson, for its instructor or an admin. */
@@ -20,6 +21,7 @@ export function LessonActions({
   const areas = useApi<Area[]>('/evaluation-areas');
   const now = useNow();
   const [noShow, setNoShow] = useState<string[]>([]);
+  const success = useSuccess();
   const [error, setError] = useState<string | null>(null);
   const started = new Date(lesson.startsAt).getTime() <= now;
   const active = (participants.data ?? []).filter((p) => p.status === 'booked');
@@ -32,6 +34,13 @@ export function LessonActions({
       await api(`/lessons/${lesson.id}/completion`, {
         method: 'POST',
         body: { noShowStudentIds: noShow },
+      });
+      success({
+        title: 'Lektionen er registreret',
+        text:
+          noShow.length > 0
+            ? `Gennemført. ${noShow.length} elev(er) registreret som udeblevet.`
+            : 'Gennemført. Du kan nu evaluere eleven.',
       });
       onDone();
     } catch (e) {
@@ -109,6 +118,7 @@ function EvaluationForm({
 }) {
   const [scores, setScores] = useState<Record<string, number>>({});
   const [comment, setComment] = useState(participant.instructorNote ?? '');
+  const success = useSuccess();
   const [state, setState] = useState<{
     kind: 'ok' | 'error';
     text: string;
@@ -124,9 +134,10 @@ function EvaluationForm({
           comment: comment || undefined,
         },
       });
-      setState({
-        kind: 'ok',
-        text: 'Evalueringen er gemt og kan ses af eleven.',
+      setState(null);
+      success({
+        title: 'Evalueringen er gemt',
+        text: 'Eleven kan nu se evalueringen og din kommentar.',
       });
       onSaved();
     } catch (e) {

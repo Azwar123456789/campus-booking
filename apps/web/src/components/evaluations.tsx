@@ -43,17 +43,17 @@ const lessonRange = (n: SessionNumber) =>
 export function EvaluationHistory({
   evaluations,
   numbers,
+  emptyText = 'Din kørelærer har endnu ikke evalueret nogen køretimer.',
 }: {
   evaluations: Evaluation[] | undefined;
   numbers: Map<string, SessionNumber>;
+  emptyText?: string;
 }) {
   if (!evaluations) return <p className="text-sm text-muted">Indlæser …</p>;
   if (evaluations.length === 0)
     return (
       <Card>
-        <p className="text-sm text-muted">
-          Din kørelærer har endnu ikke evalueret nogen køretimer.
-        </p>
+        <p className="text-sm text-muted">{emptyText}</p>
       </Card>
     );
   const recent = evaluations.slice(0, 8).reverse();

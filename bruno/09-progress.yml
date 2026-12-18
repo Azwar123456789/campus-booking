@@ -1,0 +1,15 @@
+info:
+  name: 09 Elevens fremskridt
+  type: http
+  seq: 9
+http:
+  method: get
+  url: '{{baseUrl}}/students/{{studentId}}/progress'
+  auth:
+    type: bearer
+    token: '{{token}}'
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: '200'

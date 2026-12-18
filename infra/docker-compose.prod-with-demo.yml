@@ -1,0 +1,19 @@
+# Override for PRODUCTION's Caddy, used only while the demo environment runs (docs/MOBILE_DEPLOYMENT.md):
+#   docker compose -f docker-compose.prod.yml -f docker-compose.prod-with-demo.yml --env-file .env up -d --no-deps caddy
+# Production's own Caddyfile is unchanged; Caddyfile.with-demo imports it and adds the demo sites.
+# Without this file (the normal deploy), Caddy knows nothing about the demo.
+services:
+  caddy:
+    environment:
+      DEMO_WEB_DOMAIN: ${DEMO_WEB_DOMAIN:?set DEMO_WEB_DOMAIN}
+      DEMO_APP_DOMAIN: ${DEMO_APP_DOMAIN:?set DEMO_APP_DOMAIN}
+    volumes:
+      - ./Caddyfile.with-demo:/etc/caddy/Caddyfile:ro
+      - ./Caddyfile:/etc/caddy/prod.caddy:ro
+      - ./Caddyfile.demo:/etc/caddy/demo.caddy:ro
+    networks: [default, demo-edge]
+
+networks:
+  demo-edge:
+    external: true
+    name: campus-demo-edge

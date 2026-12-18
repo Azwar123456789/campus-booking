@@ -43,4 +43,12 @@ export class CreateLessonDto {
   @IsOptional()
   @IsUUID()
   instructorId?: string;
+
+  /**
+   * Optional: book the new lesson directly for this student, in the same transaction. If the booking
+   * breaks a rule (overlap, inactive student), nothing is created.
+   */
+  @IsOptional()
+  @IsUUID()
+  studentId?: string;
 }

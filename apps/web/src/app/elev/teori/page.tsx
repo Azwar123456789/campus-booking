@@ -2,8 +2,9 @@
 
 import { useState } from 'react';
 import { useConfirm } from '../../../components/confirm';
-import { MyBookings } from '../../../components/my-bookings';
+import Link from 'next/link';
 import { PageHeader } from '../../../components/portal-shell';
+import { useSuccess } from '../../../components/success';
 import { Button, Card, Notice } from '../../../components/ui';
 import { api, errorText, useApi } from '../../../lib/api';
 import { DAY, dateTime, iso } from '../../../lib/format';
@@ -21,12 +22,12 @@ export default function Theory() {
     ...period,
   });
   const classes = useApi<Page<LessonView>>(`/lessons?${query.toString()}`);
+  const success = useSuccess();
   const [message, setMessage] = useState<{
     kind: 'ok' | 'error';
     text: string;
   } | null>(null);
   const [dialog, confirm] = useConfirm();
-  const [version, setVersion] = useState(0);
 
   async function join(l: LessonView) {
     const ok = await confirm({
@@ -43,23 +44,31 @@ export default function Theory() {
     if (!ok) return;
     try {
       await api(`/lessons/${l.id}/bookings`, { method: 'POST', body: {} });
-      setMessage({
-        kind: 'ok',
-        text: `Tilmeldt teori ${dateTime(l.startsAt)}.`,
+      setMessage(null);
+      success({
+        title: 'Du er tilmeldt teori',
+        text: <span className="capitalize">{dateTime(l.startsAt)}</span>,
       });
     } catch (e) {
       setMessage({ kind: 'error', text: errorText(e) });
     }
     classes.reload();
-    setVersion((v) => v + 1);
   }
 
   return (
     <>
       {dialog}
       <PageHeader
-        title="Teori"
-        intro="Teorihold oprettet af køreskolen. Fremmøde registreres af underviseren."
+        title="Book teori"
+        intro="Teorihold med ledige pladser. Fremmøde registreres af underviseren."
+        actions={
+          <Link
+            href="/elev/tider"
+            className="rounded-full border border-navy/20 bg-white px-4 py-1.5 text-sm font-semibold text-navy hover:bg-brand-light"
+          >
+            Mine bookinger
+          </Link>
+        }
       />
       {message && <Notice kind={message.kind}>{message.text}</Notice>}
       <Card title="Hold med ledige pladser">
@@ -90,7 +99,6 @@ export default function Theory() {
           </p>
         )}
       </Card>
-      <MyBookings key={version} type="theory" />
     </>
   );
 }

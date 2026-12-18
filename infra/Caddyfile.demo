@@ -1,0 +1,39 @@
+# Demo sites for the full-stack exam (docs/MOBILE_DEPLOYMENT.md). Synthetic data only.
+
+# The booking portal of the full-stack version. /api/* goes to the demo API: one origin, no CORS.
+{$DEMO_WEB_DOMAIN} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Robots-Tag "noindex"
+		-Server
+	}
+	handle /api/* {
+		reverse_proxy demo-api:3000
+	}
+	handle {
+		reverse_proxy demo-web:3000
+	}
+}
+
+# The student app's web build, and the API at the same address for the web build and the Android app.
+{$DEMO_APP_DOMAIN} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Robots-Tag "noindex"
+		-Server
+	}
+	handle /api/* {
+		reverse_proxy demo-api:3000
+	}
+	handle {
+		reverse_proxy demo-app:80
+	}
+}

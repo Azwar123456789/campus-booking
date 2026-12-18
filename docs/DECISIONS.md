@@ -8,6 +8,8 @@ der erstatter den gamle (og den gamle markeres "Erstattet af ADR-xxx").
 ## ADR-001 – Projektnavn og repository
 **Status:** Besluttet 2026-11-25
 **Beslutning:** Projekt, mappe og privat GitHub-repo hedder `campus-booking`.
+_Ændret 2026-12-18: repoet er gjort offentligt, fordi underviseren krævede det til Full-stack-afleveringen. Hele historikken
+blev kontrolleret for hemmeligheder først (`SECURITY.md`)._
 
 ## ADR-002 – Monorepo med npm workspaces
 **Kontekst:** Tre apps (API, web, mobil) deler typer (roller, API-svar).
@@ -48,6 +50,7 @@ Testes med parallelle requests.
 
 ## ADR-008 – Deployment
 **Status:** Accepteret som udgangspunkt 2026-11-25; aktuel pris og serveropsætning gennemgås med udvikleren før bestilling (Dag 2).
+_Ændret: serveren blev en CPX22 i Helsinki (ADR-026), og Nginx + Let's Encrypt blev erstattet af Caddy (ADR-034)._
 **Beslutning:** Hetzner CX23 (2 vCPU, 4 GB, x86, Ubuntu 24.04), Docker Compose, Nginx + Let's Encrypt,
 images bygget i GitHub Actions og lagt i GHCR, deploy via SSH. Kun port 22/80/443 åbne. DB-port ikke eksponeret;
 DataGrip via SSH-tunnel. Basal deploy allerede Dag 2.
@@ -76,7 +79,9 @@ Claude Code committer; Claude-appen skriver kun i repoet, når udvikleren beder 
 **Konsekvens:** Ingen kontekst går tabt mellem værktøjer eller sessioner.
 
 ## ADR-012 – Web: Next.js App Router, Tailwind CSS, TanStack Query
-**Status:** Besluttet 2026-11-25
+**Status:** Besluttet 2026-11-25. _Delvist ændret i praksis (noteret 2026-12-17): TanStack Query blev aldrig indført. Portalen
+bruger `fetch` gennem `apps/web/src/lib/api.ts` og en lille `useApi`-hook, samme valg som mobilappen (ADR-037). Next.js og
+Tailwind gælder uændret._
 **Kontekst:** Eksamen kræver Next.js. Web-appen er et internt værktøj for admin og kørelærere med lister, formularer og ugevisning.
 **Beslutning:** Next.js 16 med App Router og TypeScript. Tailwind CSS til styling. TanStack Query til data på klienten
 (cache, loading/fejl-tilstande, invalidering efter mutationer). Server components bruges til layout og første visning.
@@ -224,7 +229,7 @@ stadig er åben. Først derefter slås root- og password-login fra. Til sidst ve
 **Alternativer:** Offentlige images (enklere, men koden bliver synlig); en permanent PAT på serveren (en hemmelighed med lang levetid).
 
 ## ADR-025 – HTTPS med Let's Encrypt
-**Status:** Besluttet 2026-11-26 (D10)
+**Status:** Besluttet 2026-11-26 (D10). **Erstattet af ADR-034** (2026-12-07): Caddy henter og fornyer certifikaterne selv.
 **Beslutning:** Certbot i en container med webroot-metoden udsteder et certifikat, der dækker `booking.`, `api.booking.`
 og `app.booking.`. Fornyelse kører automatisk to gange i døgnet, og Nginx genindlæses efter en fornyelse.
 **Verifikation (PR b):** `certbot renew --dry-run` skal lykkes, og fornyelsesjobbet skal være aktivt.
@@ -441,3 +446,83 @@ målet (`driving_lessons_goal`) er et antal lektioner à 45 minutter, som i den 
   en produktvisning, ikke en del af databasesammenligningen.
 **Alternativer:** gemme antal lektioner på bookingen (dobbelt data, kan komme ud af trit med tiderne); tælle bookinger og
 omregne målet (forkert, når der findes 45-minutters ekstra kørsel); hente deltagere pr. lektion i kalenderen (N+1 kald).
+
+## ADR-037 – Mobilapp for elever (Full-stack, etape 1)
+**Status:** Besluttet 2026-12-09 af udvikleren.
+**Kontekst:** Full-stack-eksamen kræver en mobil frontend i React Native ved siden af Next.js-portalen. De to frontends må
+have forskellige roller. Løsningen skal bygge på undervisningens teknologier, så udvikleren selv kan forklare og ændre den.
+**Beslutning:**
+- **Kun elever** bruger appen; kørelærere og administration bruger webportalen. Login sender `portal: 'student'`, så et
+  personalelogin får samme 401 som en forkert adgangskode.
+- **Expo, TypeScript og Expo Router** med strukturen fra undervisningens tab-øvelse: root Stack (login eller elevområde,
+  styret af `Stack.Protected`), Tab Navigator (Tider, Mine bookinger, Fremskridt) og en nested Stack i Tider (liste →
+  detaljer med route parameters). `useFocusEffect` genindlæser listen, når skærmen kommer i fokus.
+- **Almindelig `fetch`** gennem én API-klient (`src/lib/api.ts`) og React state/context. Ingen TanStack Query eller
+  Redux; appen har få skærme, og API'et ejer al forretningslogik.
+- **Fælles typer:** API'ets svarformer, fejltekster og datoformatering ligger i `@campus-booking/shared` og bruges af
+  både portal og app, så de ikke kan komme ud af trit.
+- **Token:** på iOS/Android i `expo-secure-store` (Keychain/Keystore). SecureStore findes ikke i browseren, så
+  web-buildet bruger `sessionStorage` som portalen (`token-storage.web.ts`; Metro vælger filen efter platform).
+- **CORS kun til udvikling:** `CORS_ORIGINS` (fx `http://localhost:8081`) lader app'en i browseren kalde API'et lokalt.
+  Ikke sat i produktion, så produktionen er uændret; en native app bruger ikke CORS.
+**Alternativer:** React Navigation direkte (undervist, men Expo Router er Expos anbefalede standard og bygger på det);
+TanStack Query (cache og retry, men mere at forklare uden et konkret behov); `localStorage` på web (overlever lukning af
+fanen, men ligger længere tid til rådighed for et injiceret script); httpOnly-cookie (bedst mod XSS, men kræver
+cookie-login og CSRF-beskyttelse i API'et – P2).
+**Konsekvens:** Appen genbruger de eksisterende endpoints uden ændringer. Distribution til censor (web-build og
+Android-APK) afgøres i en senere etape.
+
+**Tilføjelse, etape 2 (2026-12-09):**
+- **Data hentes ved fokus:** én lille hook, `useApi(path)`, henter data med `useFocusEffect`, når skærmen kommer i fokus,
+  og igen når stien ændres (nye filtre). Kun det nyeste svar må opdatere skærmen. Lister er derfor opdaterede efter en
+  booking eller afbestilling uden en cache som TanStack Query.
+- **Bekræftelse:** bookingskærmen er selv bekræftelsestrinnet ("Bekræft booking"). Afbestilling sker i to tryk på
+  bookingkortet. `Alert.alert` er fravalgt, fordi den ikke virker i web-buildet.
+- **Forretningsregler bliver i API'et:** appen viser fristen for afbestilling og elevens bookingtider ud fra de fælles
+  funktioner i `@campus-booking/shared`, men API'et afgør altid og svarer med en fejlkode, som appen oversætter.
+
+**Tilføjelse, etape 3 (2026-12-09):**
+- **Årsag til skjult indhold på iPhone:** på iOS 26 tegner Expo Routers native Stack en gennemsigtig "Liquid Glass"-header,
+  når ingen baggrund er sat, og skærmens indhold starter under den. Fanernes JavaScript-header er uigennemsigtig, derfor
+  virkede Fremskridt. Løsning uden hardcodede afstande: fælles `headerOptions` med baggrundsfarve til både Tabs og Stack
+  (ens header overalt) og `contentInsetAdjustmentBehavior="automatic"` på alle scroll-lister, så iOS selv lægger plads til
+  header og safe area (`src/constants/layout.ts`).
+- **Ikoner:** `expo-symbols`, som allerede var installeret: SF Symbols på iPhone, Material Symbols på Android og web.
+- **Log ud** ligger på Fremskridt i stedet for i headeren. Tandhjulet øverst til højre er Expo Gos udviklerværktøj og
+  findes ikke i appen eller i et rigtigt build.
+
+## ADR-038 – Isoleret demomiljø til Full-stack-eksamen
+**Status:** Besluttet 2026-12-10 af udvikleren (forberedt i repoet; udrulning kræver godkendelse).
+**Kontekst:** Eksamen kræver, at web og mobil er deployet, og at README har demologins. Produktionen kører den
+afleverede Databaser 2-version og må ikke ændres af Full-stack-arbejdet.
+**Beslutning:** Et separat Compose-projekt (`campus-demo`) på samme server med egen PostgreSQL, egne databaselogins,
+egen JWT-hemmelighed og images med `demo-*`-tags fra et workflow uden deploy-job. Produktionens Caddy får demosites via en
+overstyringsfil, så produktionens Caddyfile og compose-fil er uændrede. Mobilappens web-build serveres på samme adresse som
+demo-API'et (ingen CORS); APK'en kalder samme adresse. Kun PostgreSQL: MongoDB og Neo4j er Databaser 2-delen.
+**Alternativer:** ny server (koster penge); demoen i produktionens database (blander data og logins); Expo Hosting (ny
+tjeneste og konto; web-buildet skal alligevel bruge vores API).
+**Konsekvens:** Én Postgres, ét API, én Next.js og en lille Caddy mere på serveren; hukommelsen måles før og efter.
+Demoen stoppes efter eksamen med `06-demo.sh down`.
+
+## ADR-039 – Kørelærerens værktøjer: booking for elever, gentagelse, redigering og elevprofiler
+**Status:** Besluttet 2026-12-16 af udvikleren (efter manuel test af demoen).
+**Kontekst:** Kørelærere skal kunne booke direkte til en elev, gentage og redigere tider, finde elever og se deres
+forløb, på web og mobil, uden at reglerne mod dobbeltbooking og overlap svækkes.
+**Beslutning:**
+- Personalets booking går gennem den samme bookingmotor som elevens (`BookingsService.bookInTransaction`): samme låse
+  (elev → lektion), kapacitet, ingen dobbeltbooking og intet overlap for eleven. Elevens egne selvbetjeningsgrænser
+  (start 08–17, højst N kommende køretimer) gælder ikke for personalet. En kørelærer kan kun booke sine egne tider.
+- `POST /lessons` med `studentId` opretter tid og booking i én transaktion (alt eller intet); EXCLUDE-constrainten
+  afviser fortsat overlap. *Ændret 16.12 om aftenen:* ugentlig gentagelse (`repeatWeeks`) blev fjernet igen efter
+  udviklerens test; kørelæreren opretter tider enkeltvis, som i PRODUCT_REQUIREMENTS.
+- `PATCH /lessons/:id` kun for fremtidige tider uden aktive bookinger (en booket elev skal ikke få flyttet sin tid
+  uden at blive spurgt).
+- Elevsøgning og elevprofil (`GET /students`, `/students/:id/profile`) for kørelærere og administratorer. Alle
+  kørelærere kan se alle elever, fordi skolen er lille og eleverne kører med flere lærere; elever har ingen adgang.
+- Mobilappen får et medarbejderlogin; `Tabs.Protected` giver hver rolle sine egne skærme. Mobilappen fik senere de
+  samme kørelærerfunktioner som webportalen (samme endpoints).
+- Succes vises i en tydelig dialog først efter API'ets svar.
+**Alternativer:** et separat "book for elev"-endpoint (mere kode, samme regler to steder); at oprette tid og booking
+i to kald (en fejlet booking ville efterlade en ledig tid, og appens login har ikke DELETE); profiler kun for
+kørelærerens egne elever (skjuler forløbet hos andre lærere).
+**Konsekvens:** Én bookingmotor at forklare og teste; nye e2e-tests i `staff-tools.e2e-spec.ts`.

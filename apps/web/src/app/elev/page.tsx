@@ -75,13 +75,19 @@ export default function StudentOverview() {
               href="/elev/book"
               className="rounded-full bg-cta px-5 py-2 text-sm font-semibold text-navy hover:bg-cta-dark"
             >
-              Book kørsel
+              Book køretid
+            </Link>
+            <Link
+              href="/elev/teori"
+              className="rounded-full border border-white/40 px-5 py-2 text-sm font-semibold hover:bg-white/10"
+            >
+              Book teori
             </Link>
             <Link
               href="/elev/tider"
               className="rounded-full border border-white/40 px-5 py-2 text-sm font-semibold hover:bg-white/10"
             >
-              Mine tider
+              Mine bookinger
             </Link>
           </div>
         </section>

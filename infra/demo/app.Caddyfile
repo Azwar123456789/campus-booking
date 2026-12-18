@@ -1,0 +1,8 @@
+# Serves the app's web build inside the demo network. TLS and /api routing happen in the main Caddy.
+:80 {
+	root * /srv
+	encode zstd gzip
+	# A single-page app: every path that is not a file gets index.html, and Expo Router shows the screen.
+	try_files {path} /index.html
+	file_server
+}

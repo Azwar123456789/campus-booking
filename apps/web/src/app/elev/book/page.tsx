@@ -4,6 +4,7 @@ import { isWithinStudentBookingHours } from '@campus-booking/shared';
 import { useMemo, useState } from 'react';
 import { useConfirm } from '../../../components/confirm';
 import { PageHeader } from '../../../components/portal-shell';
+import { useSuccess } from '../../../components/success';
 import { Card, Notice, input } from '../../../components/ui';
 import {
   Legend,
@@ -35,6 +36,7 @@ export default function BookDriving() {
   const [chosen, setChosen] = useState<string | null>(null);
   const instructorId = chosen ?? preferred;
   const [gear, setGear] = useState<'manual' | 'automatic'>('manual');
+  const success = useSuccess();
   const [message, setMessage] = useState<{
     kind: 'ok' | 'error';
     text: string;
@@ -84,7 +86,7 @@ export default function BookDriving() {
     if (id.startsWith('mine:')) {
       setMessage({
         kind: 'ok',
-        text: 'Det er din egen booking. Du kan afbestille den under Mine tider.',
+        text: 'Det er din egen booking. Du kan afbestille den under Mine bookinger.',
       });
       return;
     }
@@ -119,9 +121,14 @@ export default function BookDriving() {
         method: 'POST',
         body: { transmission: gear },
       });
-      setMessage({
-        kind: 'ok',
-        text: `Booket: ${dateTime(lesson.startsAt)} med ${lesson.instructor.firstName}.`,
+      setMessage(null);
+      success({
+        title: 'Tiden er booket',
+        text: (
+          <span className="capitalize">
+            {dateTime(lesson.startsAt)} med {lesson.instructor.firstName}
+          </span>
+        ),
       });
     } catch (e) {
       setMessage({ kind: 'error', text: errorText(e) });
@@ -134,7 +141,7 @@ export default function BookDriving() {
     <>
       {dialog}
       <PageHeader
-        title="Book kørsel"
+        title="Book køretid"
         intro="Vælg kørelærer og gear, og klik på en ledig tid."
       />
       <Card>

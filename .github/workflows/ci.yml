@@ -20,7 +20,8 @@ jobs:
     # Same Postgres major version as locally and in production (ADR-021), used by the e2e tests.
     services:
       postgres:
-        image: postgres:18
+        # Docker Hubs officielle image via AWS-spejlet: Docker Hub afviste anonyme pulls fra GitHub-runneren 16.12.
+        image: public.ecr.aws/docker/library/postgres:18
         env:
           POSTGRES_USER: campus
           POSTGRES_PASSWORD: ci-only-password

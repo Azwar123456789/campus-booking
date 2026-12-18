@@ -1,0 +1,4 @@
+# Production's Caddyfile plus the demo sites. Only mounted by docker-compose.prod-with-demo.yml.
+# prod.caddy starts with the global options block, so it must be imported first.
+import prod.caddy
+import demo.caddy

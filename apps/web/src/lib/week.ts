@@ -31,11 +31,4 @@ export const sameDay = (a: Date, b: Date) =>
   a.getMonth() === b.getMonth() &&
   a.getDate() === b.getDate();
 
-export const minutes = (startIso: string, endIso: string) =>
-  Math.round(
-    (new Date(endIso).getTime() - new Date(startIso).getTime()) / 60_000,
-  );
-
-/** A driving lesson ("lektion") is 45 minutes; a 90-minute booking is two lessons. */
-export const lessonUnits = (startIso: string, endIso: string) =>
-  Math.floor(minutes(startIso, endIso) / 45);
+export { lessonUnits, minutes } from '@campus-booking/shared';

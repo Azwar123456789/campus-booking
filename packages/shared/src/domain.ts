@@ -51,7 +51,7 @@ export const STUDENT_BOOKING_HOURS = {
 } as const;
 
 /** "HH:MM" in Danish time, independent of the server's own time zone. */
-export function danishTimeOfDay(date: Date): string {
+function danishTimeOfDay(date: Date): string {
   return new Intl.DateTimeFormat('en-GB', {
     timeZone: STUDENT_BOOKING_HOURS.timeZone,
     hour: '2-digit',
@@ -79,7 +79,6 @@ export const EVALUATION_SCALE = [
   { score: 4, emoji: '🙂', label: 'Godt' },
   { score: 5, emoji: '😃', label: 'Meget selvstændig' },
 ] as const;
-export type EvaluationScore = (typeof EVALUATION_SCALE)[number]['score'];
 
 export const BookingStatus = {
   Booked: 'booked',
@@ -88,3 +87,26 @@ export const BookingStatus = {
   NoShow: 'no_show',
 } as const;
 export type BookingStatus = (typeof BookingStatus)[keyof typeof BookingStatus];
+
+/** Danish labels for a booking's status, used by the web portal and the mobile app. */
+export const BOOKING_STATUS_LABELS: Record<BookingStatus, string> = {
+  booked: 'Booket',
+  completed: 'Gennemført',
+  no_show: 'Udeblevet',
+  cancelled: 'Afbestilt',
+};
+
+/**
+ * Hours before the start when a student can no longer cancel. The API's default for
+ * BOOKING_CANCELLATION_HOURS (ADR-018); the API checks the rule, the clients only use it to explain it.
+ */
+export const DEFAULT_CANCELLATION_HOURS = 24;
+
+/** True when the booking can no longer be cancelled by the student (the API has the final say). */
+export function isPastCancellationDeadline(
+  startsAt: string,
+  now: number,
+  hours: number = DEFAULT_CANCELLATION_HOURS,
+): boolean {
+  return new Date(startsAt).getTime() - now < hours * 60 * 60 * 1000;
+}

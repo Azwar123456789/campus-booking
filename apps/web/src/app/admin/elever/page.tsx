@@ -1,6 +1,9 @@
 'use client';
 
+import { progressText } from '@campus-booking/shared';
+import Link from 'next/link';
 import { useState } from 'react';
+import { AiSummaries } from '../../../components/ai-summaries';
 import { PageHeader } from '../../../components/portal-shell';
 import { Button, Card, Notice, input } from '../../../components/ui';
 import { useApi } from '../../../lib/api';
@@ -27,6 +30,7 @@ export default function Students() {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<'active' | 'inactive' | 'all'>('active');
   const [page, setPage] = useState(1);
+  const [selected, setSelected] = useState<StudentRow | null>(null);
   const query = new URLSearchParams({
     page: String(page),
     limit: String(PAGE_SIZE),
@@ -80,6 +84,7 @@ export default function Students() {
                 <th className="py-2 pr-3 font-medium">Teori</th>
                 <th className="py-2 pr-3 font-medium">Kommende</th>
                 <th className="py-2 pr-3 font-medium">Udeblivelser</th>
+                <th className="py-2 pr-3 font-medium">AI</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -93,9 +98,12 @@ export default function Students() {
                 return (
                   <tr key={s.id} className={s.isActive ? '' : 'text-muted'}>
                     <td className="py-2.5 pr-3">
-                      <span className="font-medium">
+                      <Link
+                        href={`/admin/elever/${s.id}`}
+                        className="font-medium text-brand underline"
+                      >
                         {s.firstName} {s.lastName}
-                      </span>
+                      </Link>
                       <span className="block text-xs text-muted">
                         {s.email}
                       </span>
@@ -108,14 +116,22 @@ export default function Students() {
                             style={{ width: `${pct}%` }}
                           />
                         </div>
-                        {s.drivingCompleted}/{s.drivingGoal}
+                        {progressText(s.drivingCompleted, s.drivingGoal)}
                       </div>
                     </td>
                     <td className="py-2.5 pr-3">
-                      {s.theoryCompleted}/{s.theoryGoal}
+                      {progressText(s.theoryCompleted, s.theoryGoal)}
                     </td>
                     <td className="py-2.5 pr-3">{s.upcoming}</td>
                     <td className="py-2.5 pr-3">{s.noShows}</td>
+                    <td className="py-2.5 pr-3">
+                      <Button
+                        variant="secondary"
+                        onClick={() => setSelected(s)}
+                      >
+                        Opsummering
+                      </Button>
+                    </td>
                   </tr>
                 );
               })}
@@ -140,6 +156,14 @@ export default function Students() {
           </Button>
         </div>
       </Card>
+      {selected && (
+        <AiSummaries
+          key={selected.id}
+          studentId={selected.id}
+          name={`${selected.firstName} ${selected.lastName}`}
+          onClose={() => setSelected(null)}
+        />
+      )}
     </>
   );
 }

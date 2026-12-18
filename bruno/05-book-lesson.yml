@@ -1,0 +1,28 @@
+info:
+  name: 05 Book køretime
+  type: http
+  seq: 5
+http:
+  method: post
+  url: '{{baseUrl}}/lessons/{{lessonId}}/bookings'
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "transmission": "manual"
+      }
+  auth:
+    type: bearer
+    token: '{{token}}'
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.status === 201) bru.setVar("bookingId", res.body.id);
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: '201'

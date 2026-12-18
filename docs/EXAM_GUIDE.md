@@ -1,5 +1,8 @@
 # EXAM_GUIDE – Databaser 2: forstå, forklare og demonstrere Campus Booking
 
+> **Databaser 2 er afsluttet (12.12.2026, karakter 10).** Guiden bevares som historik. Til de aktuelle fag:
+> [`EXAM_GUIDE_FULLSTACK.md`](EXAM_GUIDE_FULLSTACK.md) og [`EXAM_GUIDE_DEVENV.md`](EXAM_GUIDE_DEVENV.md).
+
 Guiden er skrevet til mig selv som forberedelse til den mundtlige eksamen (12.12.2026: 10 min oplæg, 15 min
 eksamination). Hvert emne har samme opbygning: **problem** i Campus Booking, **hvor** det er implementeret, **sådan
 virker det**, **demo**, **hvorfor** og **afvejninger**, og **spørgsmål**, jeg kan forvente. Demoerne kører på lokale

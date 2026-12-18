@@ -21,6 +21,11 @@ export interface LessonView {
   instructor: { id: string; firstName: string; lastName: string };
 }
 
+/** POST /api/lessons: the new lesson and, if it was booked directly, who for. */
+export interface CreatedLessonView extends LessonView {
+  bookedFor: { id: string; firstName: string; lastName: string } | null;
+}
+
 export interface ParticipantView {
   bookingId: string;
   status: BookingStatus;

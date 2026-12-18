@@ -1,0 +1,12 @@
+info:
+  name: 10 Bookinger uden token
+  type: http
+  seq: 10
+http:
+  method: get
+  url: '{{baseUrl}}/bookings'
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: '401'

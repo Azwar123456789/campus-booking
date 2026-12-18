@@ -1,5 +1,6 @@
 'use client';
 
+import { progressText } from '@campus-booking/shared';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
@@ -117,9 +118,7 @@ export function ProgressBar({
     <div>
       <div className="mb-1 flex justify-between text-sm">
         <span>{label}</span>
-        <span className="font-medium">
-          {done} af {goal}
-        </span>
+        <span className="font-medium">{progressText(done, goal)}</span>
       </div>
       <div
         className="h-2.5 rounded-full bg-surface"

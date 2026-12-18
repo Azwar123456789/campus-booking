@@ -1,27 +1,13 @@
+import { dayKey } from '@campus-booking/shared';
 import { useState } from 'react';
 
-const TZ = 'Europe/Copenhagen';
-
-export const dayLabel = (iso: string) =>
-  new Date(iso).toLocaleDateString('da-DK', {
-    timeZone: TZ,
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-  });
-
-export const time = (iso: string) =>
-  new Date(iso).toLocaleTimeString('da-DK', {
-    timeZone: TZ,
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-
-export const dateTime = (iso: string) => `${dayLabel(iso)} kl. ${time(iso)}`;
-
-export const dayKey = (iso: string) =>
-  new Date(iso).toLocaleDateString('sv-SE', { timeZone: TZ });
-
+export {
+  dateTime,
+  dayKey,
+  dayLabel,
+  gearLabel,
+  time,
+} from '@campus-booking/shared';
 /** Groups items by Copenhagen calendar day, keeping their order. */
 export function byDay<T>(items: T[], at: (item: T) => string): [string, T[]][] {
   const groups = new Map<string, T[]>();
@@ -31,15 +17,6 @@ export function byDay<T>(items: T[], at: (item: T) => string): [string, T[]][] {
   }
   return [...groups.entries()];
 }
-
-export const gearLabel = (t: string | null) =>
-  t === 'automatic'
-    ? 'Automatgear'
-    : t === 'manual'
-      ? 'Manuelt gear'
-      : t === 'both'
-        ? 'Manuelt og automatgear'
-        : '';
 
 export const iso = (msFromNow: number) =>
   new Date(Date.now() + msFromNow).toISOString();

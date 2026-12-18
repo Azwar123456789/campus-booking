@@ -1,0 +1,17 @@
+info:
+  name: 07 Mine bookinger
+  type: http
+  seq: 7
+http:
+  method: get
+  url: '{{baseUrl}}/bookings'
+  auth:
+    type: bearer
+    token: '{{token}}'
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: '200'
+    - expression: res.body
+      operator: isArray

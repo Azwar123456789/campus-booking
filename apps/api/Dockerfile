@@ -2,7 +2,8 @@
 # never on the developer's ARM Mac. Build context = repo root (npm workspaces, one lockfile).
 
 # --- 1. Build: all dependencies, compile shared + api ---
-FROM node:24-bookworm-slim AS build
+# Officielle Docker Hub-images via AWS-spejlet (Docker Hub gav 429 til GitHubs runnere).
+FROM public.ecr.aws/docker/library/node:24-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY packages/shared/package.json packages/shared/
@@ -13,7 +14,7 @@ COPY apps/api apps/api
 RUN npm run build -w @campus-booking/shared && npm run build -w @campus-booking/api
 
 # --- 2. Runtime: production dependencies and compiled JavaScript only (no source, no dev tools) ---
-FROM node:24-bookworm-slim AS runtime
+FROM public.ecr.aws/docker/library/node:24-bookworm-slim AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
 COPY package.json package-lock.json ./
