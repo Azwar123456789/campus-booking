@@ -8,6 +8,8 @@ der erstatter den gamle (og den gamle markeres "Erstattet af ADR-xxx").
 ## ADR-001 – Projektnavn og repository
 **Status:** Besluttet 2026-11-25
 **Beslutning:** Projekt, mappe og privat GitHub-repo hedder `campus-booking`.
+_Ændret 2026-12-18: repoet er gjort offentligt, fordi underviseren krævede det til Full-stack-afleveringen. Hele historikken
+blev kontrolleret for hemmeligheder først (`SECURITY.md`)._
 
 ## ADR-002 – Monorepo med npm workspaces
 **Kontekst:** Tre apps (API, web, mobil) deler typer (roller, API-svar).

@@ -15,7 +15,7 @@ Alle data i projektet er syntetiske. Der findes ingen rigtige elever i databasen
 | | |
 | --- | --- |
 | Studerende | **Azwar Zarar**, GitHub [Azwar123456789](https://github.com/Azwar123456789). Individuelt projekt |
-| Full-stack Applikationsudvikling med AI | Aflevering 18.12.2026. Kode på branchen `feat/fullstack-ai` (web, mobil, API) |
+| Full-stack Applikationsudvikling med AI | Aflevering 18.12.2026. Kode på branchen `feat/fullstack-ai` (web, mobil, API) i dette offentlige repository |
 | Deployet version | Demo `demo-2026-12-16-v7` (kode `5776bf7`, 16.12.2026): kontrolleret på serveren (`.verify/demo-deploy-20261216T225300.log`) og manuelt på desktop, iPhone Safari og Expo Go |
 | Seneste kode på GitHub | `feat/fullstack-ai` efter oprydningen 17.12 (fra `0834471`): kun dokumentation, oprydning af skabelonrester og ubrugte eksporter; ingen funktionelle ændringer. Verificeret lokalt (`npm run check`, `next build`, `expo export`) og af GitHub CI. Ikke udrullet, fordi appen er uændret |
 | Databaser 2 (KEA 9941202) | Synopsis 10.12.2026. Den færdige version er `main` med tagget `synopsis-2026-12-10` |

@@ -118,9 +118,32 @@ Eksamensbeskrivelsen for Full-stack kræver brugernavne og passwords i README. D
 - Demoen har egen database, egne databaselogins og egen `JWT_SECRET` (ADR-038). `06-demo.sh preflight` stopper udrulningen, hvis demoens `JWT_SECRET` eller databasepassword er det samme som produktionens. Et demo-token virker derfor ikke i produktionen.
 - Produktionens demobrugere har et andet password (roteret 8.12), som ikke står i repoet.
 - Demoen indeholder kun syntetiske data, app-loginet har ingen `DELETE`-ret, og AI er slået fra.
-- Repoet er privat; kun eksaminator og censor får adgang.
+- Repoet er offentligt (krav fra underviseren 18.12.2026), så alle kan se passwordet. Det giver kun adgang til demoens
+  syntetiske data; app-loginet kan ikke slette data eller ændre skemaet.
 
 Risiko: passwordet ligger i Git-historikken for altid. Efter eksamen (5.1.2027) roteres det med
 `rotate-demo-password.ts`, eller demoen lukkes (`06-demo.sh down`). Begge dele kræver udviklerens godkendelse.
 
 Princippet er derfor: **ingen produktionshemmeligheder i Git**. Demo-passwordet er en bevidst, dokumenteret undtagelse.
+
+## Sikkerhedskontrol før offentliggørelse (2026-12-18)
+
+Underviseren krævede 18.12.2026, at repoet er offentligt. Før det blev gjort, blev hele Git-historikken kontrolleret:
+47 refs (alle lokale og remote branches og 9 tags), 147 commits og 947 unikke filversioner.
+
+| Kontrol | Resultat |
+| --- | --- |
+| Filer i historikken med følsomme navne (`.env`, `*.pem`, `*.key`, SSH-nøgler, dumps, backups, keystores) | Ingen; kun `.env.example`-filer og scriptet `db-backup.sh` |
+| Private nøgler (`BEGIN … PRIVATE KEY`) | Ingen |
+| GitHub-, AWS-, OpenAI/Anthropic- og Slack-tokens | Ingen |
+| JWT'er og bcrypt-hashes | Ingen |
+| Forbindelsesstrenge med password | Kun pladsholdere i `.env.example` (`change-me-…`) |
+| Tildelte hemmeligheder (`JWT_SECRET`, `*_PASSWORD`, `TOKEN`, `API_KEY`) | Kun pladsholdere og CI's engangsværdier til testdatabasen i `ci.yml` (`ci-only-…`) |
+| Test-passwords | `Correct-horse-1` i e2e-tests; kun til den lokale testdatabase |
+| Demo-password | Kun i README (bevidst, F13); kun demomiljøet |
+| Produktionens passwords og `JWT_SECRET` | Aldrig committet; findes kun i serverens `.env` og GitHub Secrets |
+| E-mailadresser | Kun `@example.com` (syntetiske), `info@campuskoreskole.dk` (virksomhedens offentlige adresse), commits med GitHubs noreply-adresse |
+| Persondata | Kun syntetiske navne og telefonnumre fra seed og tests; ingen rigtige elever eller kunder |
+| Serverens IP-adresse | Står i `DEPLOYMENT.md`; den er i forvejen offentlig via DNS. SSH kun med nøgle, root-login slået fra |
+
+Ikke i Git og derfor ikke offentligt: `.env`-filer, `.verify/`-logs, backups og GHCR-images (private).

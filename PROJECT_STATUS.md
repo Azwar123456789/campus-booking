@@ -33,7 +33,7 @@ passwords bevares; Caddy genstartes ikke.
 
 ## Åbne punkter
 
-1. Wiseflow 18.12: link til branchen, invitation af eksaminator og censor til det private repo.
+1. Wiseflow 18.12: link til branchen `feat/fullstack-ai` i det offentlige repo (offentligt efter underviserens krav 18.12).
 2. Kør Bruno-samlingen og AI-opsummeringen med Ollama én gang lokalt, og notér resultatet (`REQUIREMENTS.md` U6, U7).
 3. Development Environments-rapporten (`docs/devenv/`).
 4. Efter eksamen: rotér demo-passwordet eller luk demoen (kræver godkendelse).

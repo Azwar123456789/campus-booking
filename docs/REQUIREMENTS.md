@@ -48,13 +48,12 @@ Aflevering: GitHub-link i Wiseflow 18.12.2026; der må pushes frem til eksamen.
 | F20 | Struktureret AI-proces med kvalitetssikring | `AI_COLLABORATION.md` (udvikleren / AI), `CLAUDE.md`, branches, PR'er, CI | ☑ |
 | F21 | Kunne bruge AI under eksamen til fejlrettelser og nye features | Øvelser i `docs/EXAM_GUIDE_FULLSTACK.md` (afsnit "Øv disse ændringer") | ☐ øvelserne er beskrevet, ikke gennemført |
 | F22 | Navigere i og forklare arkitekturen | `ARCHITECTURE.md`, `docs/EXAM_GUIDE_FULLSTACK.md` (projektkort, login-, booking-, Docker- og CI-flow) | ◐ guiden er skrevet 17.12; forståelsen øves frem til 5.1 |
-| F23 | Repo privat; eksaminator og censor får adgang; link i Wiseflow 18.12 | – | ☐ udvikleren inviterer og afleverer |
+| F23 | Repo tilgængeligt for eksaminator og censor; link i Wiseflow 18.12 | Underviseren krævede 18.12, at repoet er **offentligt**. Sikkerhedskontrol af hele historikken (`SECURITY.md`, 18.12) før offentliggørelse | ◐ offentligt og link i Wiseflow: udvikleren 18.12 |
 | F24 | 5 min præsentation + 20 min eksamination med praktiske ændringer i kørende kode | Forslag til præsentation i `docs/EXAM_GUIDE_FULLSTACK.md` | ☐ øves |
 
 **Uafklarede eller afhængige krav (17.12):**
 
-- F23 afhænger af udvikleren: eksaminator og censor skal inviteres til det private repo (deres GitHub-brugernavne kendes
-  ikke i repoet), og linket skal i Wiseflow senest 18.12.
+- F23: repoet gøres offentligt (underviserens krav 18.12), og udvikleren afleverer linket i Wiseflow senest 18.12.
 - F21 og F24 er mundtlige og kan kun forberedes, ikke opfyldes i repoet.
 - U6 og U7: Ollama, Continue og Bruno er installeret eller forberedt, men der er ingen dokumenteret kørsel.
 - Den officielle eksamensbeskrivelse ligger ikke i repoet; matrixen gengiver kravene, som udvikleren har beskrevet dem.

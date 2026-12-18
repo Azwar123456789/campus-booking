@@ -156,4 +156,5 @@ Next.js-proces mere.
 
 - Hukommelse på CPX22: mål før og efter; stop demomiljøet efter eksamen.
 - Demokonti i README: kun syntetiske data og eget miljø, egne passwords, egen JWT-hemmelighed. Ingen rigtige elever.
-- Repoet er privat: eksaminator og censor skal inviteres på GitHub for at læse README og koden.
+- Repoet er offentligt (krav fra underviseren 18.12.2026), så README med demo-login kan læses af alle. Derfor står kun
+  demomiljøets særskilte password i README; demoen roteres eller lukkes efter eksamen.
